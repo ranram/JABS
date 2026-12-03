@@ -577,9 +577,8 @@ export function defaultBestOfForGame(
   return gameOverride?.defaultBestOf ?? matchFormatPolicies.defaultBestOf;
 }
 
-export function scoreLimitForBestOf(gameId: string | undefined, bestOf: number): number {
-  const profile = resolveGameProfile(gameId);
-  return Math.min(profile.maxScore, Math.max(1, Math.ceil(bestOf / 2)));
+export function scoreLimitForBestOf(_gameId: string | undefined, bestOf: number): number {
+  return Math.max(1, Math.ceil(bestOf / 2));
 }
 
 export function scoreLimitForMatch({

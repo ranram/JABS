@@ -164,6 +164,7 @@ export function useQuickScoreActions({
         bestOf: scoreState.bestOf,
         expected: {
           state: baseline.state,
+          bestOf: baseline.startggBestOf,
           playerOneEntrantId: baseline.playerOne.entrantId,
           playerTwoEntrantId: baseline.playerTwo.entrantId,
           playerOneScore: baseline.playerOne.score,

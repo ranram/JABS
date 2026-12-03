@@ -22,6 +22,7 @@ export type StartggQuickReportInput = {
   gameId: string;
   bestOf: number;
   expected: {
+    bestOf?: number;
     state?: string;
     playerOneEntrantId: string;
     playerTwoEntrantId: string;

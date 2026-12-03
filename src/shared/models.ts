@@ -155,6 +155,7 @@ export type SelectedSetState = {
   assetCatalogSlug?: string;
   matchFormat?: 'best-of' | 'first-to' | 'topanga';
   bestOf: number;
+  startggBestOf?: number;
   broadcast?: BroadcastPresentation;
   gameHistory?: SetGameResult[];
   playerOne: PlayerState;
