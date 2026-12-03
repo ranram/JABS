@@ -233,7 +233,6 @@ it('keeps diagnostic operation labels compatible across renderer and native code
   }
   expect(requestOperation('/api/players/private-ID?token=private')).toBe('player-record');
   expect(requestOperation('/api/custom-scoreboards/private-ID')).toBe('custom-scoreboard-record');
-  expect(requestOperation('/api/broadcast/stingers/video/winner?name=private')).toBe('stinger-video');
   expect(requestOperation('/private/unknown')).toBe('other-local-request');
 });
 

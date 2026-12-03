@@ -37,7 +37,7 @@ export function useScoreboardTextFit({ name, sponsor, themeId }: ScoreboardText)
 
       // Measure full font heights, including fallback scripts, within the fixed HUD area.
       for (let pass = 0; pass < 2; pass += 1) {
-        const requiredHeight = identity.getBoundingClientRect().height;
+        const requiredHeight = identity.offsetHeight;
         const requiredWidth = text.scrollWidth;
         const scale = Math.min(1, availableHeight / requiredHeight, availableWidth / requiredWidth);
         if (scale >= 1) break;

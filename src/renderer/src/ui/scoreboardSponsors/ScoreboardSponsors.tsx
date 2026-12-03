@@ -6,14 +6,22 @@ export const ScoreboardSponsorsContext = createContext<
   { urls: Array<string | undefined>; available: boolean } | undefined
 >(undefined);
 
-export function ScoreboardSponsors({ selectedSet, children }: { selectedSet?: SelectedSetState; children: ReactNode }) {
-  const enabled = Boolean(
-    selectedSet &&
+export function ScoreboardSponsors({
+  selectedSet,
+  children,
+  enabled = true
+}: {
+  selectedSet?: SelectedSetState;
+  children: ReactNode;
+  enabled?: boolean;
+}) {
+  const available = Boolean(
+    enabled && selectedSet &&
     [selectedSet.playerOne, selectedSet.playerTwo].some((player) => player.sponsor?.trim() || player.prefix?.trim())
   );
-  const urls = useScoreboardSponsorLogos(selectedSet, enabled);
+  const urls = useScoreboardSponsorLogos(selectedSet, available);
   return (
-    <ScoreboardSponsorsContext.Provider value={{ urls, available: enabled }}>
+    <ScoreboardSponsorsContext.Provider value={{ urls, available }}>
       {children}
     </ScoreboardSponsorsContext.Provider>
   );

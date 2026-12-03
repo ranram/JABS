@@ -111,5 +111,12 @@ describe('Versus and Top 8 overlay settings', () => {
     expect(parsed.tournamentName).toBe('Finals');
     expect(parsed.showBackground).toBe(true);
     expect(parsed.flipPlayerTwoPortraits).toBe(false);
+    expect(parsed.alignCharacterEyes).toBe(true);
+    expect(parsed.portraitZoom).toBe(80);
+    expect(topEightMatchupsStateSchema.safeParse({ ...topEightSettings, portraitZoom: 59 }).success).toBe(false);
+    expect(topEightMatchupsStateSchema.safeParse({ ...topEightSettings, portraitZoom: 125 }).success).toBe(true);
+    expect(
+      topEightMatchupsStateSchema.parse({ ...topEightSettings, alignCharacterEyes: false }).alignCharacterEyes
+    ).toBe(false);
   });
 });

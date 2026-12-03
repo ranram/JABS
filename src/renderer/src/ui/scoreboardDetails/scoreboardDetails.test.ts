@@ -2,6 +2,7 @@
 import { createElement as h } from 'react';
 import { beforeAll, expect, it } from 'vitest';
 import { gameProfiles } from '@shared/gameProfiles';
+import { scoreboardPhotoLayout } from '@shared/scoreboardPhotos';
 import { createTestOverlayState } from '@shared/testFixtures';
 import { mountView } from '../../hooks/hookTestHarness';
 import { initializeI18n } from '../../i18n';
@@ -39,6 +40,16 @@ it('lays out the available player details for the game and applies the selected 
   const groups = [...view.container.querySelectorAll<HTMLElement>('.scoreboard-detail-group')];
   expect(groups[0].style.left).toBe(groups[1].style.right);
   expect(groups[0].style.width).toBe(groups[1].style.width);
+  const reference = scoreboardPhotoLayout(set)!;
+  const left = Number.parseFloat(groups[0].style.left) * 19.2;
+  const right = left + Number.parseFloat(groups[0].style.width) * 19.2;
+  expect(left).toBeCloseTo(reference.sides.left.bounds[0]);
+  expect(right).toBeGreaterThan(500);
+  expect(
+    reference.protectedAreas.some(
+      ({ bounds: [x, y, width, height] }) => x < right && x + width > left && y < 180 && y + height > 150
+    )
+  ).toBe(false);
   set.gameId = 'guilty-gear-strive';
   set.assetCatalogSlug = 'guilty-gear-strive';
   profile = gameProfiles['guilty-gear-strive'];

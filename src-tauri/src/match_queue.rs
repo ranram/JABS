@@ -1,8 +1,10 @@
 pub(crate) mod engine;
+pub(crate) mod addition;
 mod routes;
 mod results;
 mod refresh;
 mod selection;
+mod multistream;
 pub use results::ResultStatus;
 #[cfg(test)]
 mod tests;
@@ -40,12 +42,33 @@ pub struct Context {
 }
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct BoardDetails {
+    pub round: String,
+    pub flags: [String; 2],
+    pub scores: [Option<u32>; 2],
+}
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Entry {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub board_details: Option<BoardDetails>,
+    #[serde(default, skip_deserializing, skip_serializing_if = "Option::is_none")]
+    pub temporary_names: Option<[String; 2]>,
+    #[serde(default)]
+    pub countries: [Option<String>; 2],
     pub set_id: String,
     pub player_one: String,
     pub player_two: String,
     pub entrant_one_id: String,
     pub entrant_two_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scoreboard_players: Option<[crate::state::Player; 2]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub best_of: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub startgg_best_of: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scoreboard_scores: Option<[u32; 2]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub round: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -71,6 +94,10 @@ pub struct ReportedResult {
     pub score_two: u32,
     pub disqualification: bool,
 }
+fn entrant_known(id: &str, name: &str) -> bool {
+    !id.starts_with("set-") && !name.trim().eq_ignore_ascii_case("TBD")
+}
+
 impl Entry {
     pub fn from_set(set: &SelectedSet) -> Result<Self, String> {
         if set.player_one.entrant_id.is_empty()
@@ -80,11 +107,18 @@ impl Entry {
             return Err("Invalid match queue entry.".into());
         }
         Ok(Self {
+            board_details: None,
+            temporary_names: None,
+            countries: [set.player_one.country.clone(), set.player_two.country.clone()],
             set_id: set.set_id.clone().ok_or("Load a start.gg set first.")?,
             player_one: if set.player_one.entrant_id.starts_with("set-") { "TBD".into() } else { set.player_one.name.clone() },
             player_two: if set.player_two.entrant_id.starts_with("set-") { "TBD".into() } else { set.player_two.name.clone() },
             entrant_one_id: set.player_one.entrant_id.clone(),
             entrant_two_id: set.player_two.entrant_id.clone(),
+            scoreboard_players: Some([set.player_one.clone(), set.player_two.clone()]),
+            best_of: Some(set.best_of),
+            startgg_best_of: set.startgg_best_of,
+            scoreboard_scores: Some([set.player_one.score, set.player_two.score]),
             round: set.round.clone(),
             phase: set.phase.clone(),
             result_status: results::result_status(set),
@@ -105,6 +139,10 @@ pub enum PauseReason { Inactivity, EventChanged, Disconnected, MatchChanged }
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
+    #[serde(default)]
+    pub multistream_count: u8,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub multistream_style: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub context: Option<Context>,
     pub entries: Vec<Entry>,
@@ -122,9 +160,12 @@ pub struct Snapshot {
     #[serde(default)]
     pub refresh_failed: bool,
 }
+
 impl Default for Snapshot {
     fn default() -> Self {
         Self {
+            multistream_style: None,
+            multistream_count: 0,
             context: None,
             entries: vec![],
             cursor: None,
@@ -215,7 +256,7 @@ impl QueueStore {
     fn publish(&self, inner: &Inner) {
         let _ = self
             .updates
-            .send(serde_json::json!({"event":"match-queue", "payload":inner.snapshot}).to_string());
+            .send(serde_json::json!({"event":"match-queue", "payload":inner.snapshot.view()}).to_string());
     }
     fn mutate(
         &self,
@@ -349,6 +390,11 @@ impl QueueStore {
         );
         Ok(())
     }
+    pub(crate) fn forget_client(&self, client_id: &str) -> Result<(), String> {
+        self.inner.lock().map_err(|_| "The match queue is unavailable.")?.clients.remove(client_id);
+        Ok(())
+    }
+
     pub fn report_token(&self, set_id: &str) -> Option<u64> {
         let inner = self.inner.lock().ok()?;
         (inner.snapshot.mode == Mode::Report && current_id(&inner.snapshot) == Some(set_id))
@@ -416,7 +462,8 @@ fn reset_result(inner: &mut Inner) {
     inner.snapshot.remaining_ms = None;
 }
 fn validate(s: &mut Snapshot) -> Result<(), String> {
-    if !(1..=30).contains(&s.delay_minutes)
+    if !matches!(s.multistream_count, 0 | 2..=4)
+        || !(1..=30).contains(&s.delay_minutes)
         || s.entries.len() > 100
         || s.cursor.is_some_and(|i| i >= s.entries.len())
     {
@@ -428,7 +475,7 @@ fn validate(s: &mut Snapshot) -> Result<(), String> {
             || c.event_name.chars().count() > 200
             || c.tournament_slug.is_empty()
             || c.tournament_slug.len() > 300
-            || !crate::state::is_game_id(&c.game_id)
+            || !crate::state::is_supported_game_id(&c.game_id)
             || c.asset_catalog_slug
                 .as_ref()
                 .is_some_and(|v| !crate::catalogs::valid_game_asset_catalog_slug(v))
@@ -455,9 +502,13 @@ fn validate(s: &mut Snapshot) -> Result<(), String> {
     Ok(())
 }
 fn save(database: &Database, s: &Snapshot) -> Result<(), String> {
+    let mut persisted = s.clone();
+    for entry in &mut persisted.entries {
+        entry.temporary_names = None;
+    }
     database.save_broadcast_surface(
         SURFACE,
-        &serde_json::to_string(s).map_err(|_| "Unable to save the match queue.")?,
+        &serde_json::to_string(&persisted).map_err(|_| "Unable to save the match queue.")?,
         &crate::database::now_rfc3339()?,
     )
 }

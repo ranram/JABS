@@ -56,8 +56,8 @@ mod tests {
         let upstream = format!("http://{}", listener.local_addr().unwrap());
         let app = Router::new()
             .route(
-                "/overlay/stingers",
-                get(|| async { axum::response::Html("<main>stingers</main>") }),
+                "/overlay/team-battle",
+                get(|| async { axum::response::Html("<main>team-battle</main>") }),
             )
             .route(
                 "/src/font.ttf",
@@ -66,9 +66,9 @@ mod tests {
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
         for (path, mime, body) in [
             (
-                "/overlay/stingers?apiPort=4279",
+                "/overlay/team-battle?apiPort=4279",
                 "text/html; charset=utf-8",
-                &b"<main>stingers</main>"[..],
+                &b"<main>team-battle</main>"[..],
             ),
             ("/src/font.ttf", "font/ttf", &b"\0\x01\0\0font"[..]),
         ] {

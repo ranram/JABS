@@ -26,8 +26,11 @@ describe('overlay presentation routing', () => {
       gameId: 'guilty-gear-strive',
       template: 'strive-daredevil'
     });
+    expect(resolveOverlayPresentation('/overlay/active/main', 'e-s-laf')?.template).toBe('es-laf-crest');
     expect(resolveOverlayPresentation('/overlay/not-a-game/main', 'tekken-8')).toBeUndefined();
     const surfaces: Record<LocalHandoffUrl, (path: string) => unknown> = {
+      'team-battle': (path) => path === '/overlay/team-battle',
+      multistream: (path) => path === '/overlay/multistream',
       score: (path) => resolveOverlayPresentation(path, 'tekken-8'),
       winner: announcementSurfaceFromOverlayPath,
       champion: announcementSurfaceFromOverlayPath,
@@ -37,7 +40,6 @@ describe('overlay presentation routing', () => {
       'stats-player-2': isPlayerStatsOverlayPath,
       'top-eight-matchups': isTopEightMatchupsOverlayPath,
       bracket: isBracketOverlayPath,
-      stingers: (path) => path === '/overlay/stingers',
       'queue-ticker': (path) => path === '/overlay/queue-ticker'
     };
     for (const [kind, resolve] of Object.entries(surfaces)) {

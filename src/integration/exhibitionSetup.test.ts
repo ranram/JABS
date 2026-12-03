@@ -185,15 +185,6 @@ it.each([false, true])('clears the current players without saving profiles (star
   expect(fieldLabel('editor-display-name')).toBe(linked ? 'Display name' : 'Exhibition title');
   expect(fieldLabel('editor-logo-asset')).toBe(linked ? 'Logo' : 'Exhibition logo');
   expect(fieldLabel('editor-logo-enabled')).toBe(linked ? 'Show tournament / sponsor logo' : 'Show exhibition logo');
-  const columns = view.container.querySelector('.stream-control-grid')!;
-  expect(columns.children).toHaveLength(4);
-  expect(columns.children[0].querySelector('[data-testid="editor-one-name"]')).not.toBeNull();
-  expect(columns.children[1].querySelector('[data-testid="report-startgg-result"]')).not.toBeNull();
-  expect(columns.children[1].querySelector('details')).toBeNull();
-  expect(columns.children[3].classList.contains('stream-secondary-controls')).toBe(true);
-  expect(columns.children[3].querySelector('[data-testid="stream-appearance"]')).not.toBeNull();
-  expect(columns.children[1].firstElementChild?.classList.contains('stream-match-fields')).toBe(true);
-  expect(columns.children[2].querySelector('[data-testid="editor-two-name"]')).not.toBeNull();
   expect(name()).toBe('Alpha');
   if (linked) {
     const phase = view.container.querySelector<HTMLInputElement>('[data-testid="editor-phase"]')!;
@@ -309,8 +300,6 @@ it('plays best-of, first-to and Topanga exhibitions and clears the game after un
   const view = await mountView(() => h(MantineProvider, { env: 'test' }, h(OperatorDashboard)));
   for (const side of ['one', 'two']) {
     const details = view.container.querySelector(`[data-testid="editor-${side}-details"]`)!;
-    expect(details.tagName).toBe('DIV');
-    expect(details.querySelector('summary')).toBeNull();
     expect(details.querySelector(`[data-testid="editor-${side}-country"]`)).not.toBeNull();
     expect(details.querySelector(`[data-testid="editor-${side}-pronouns"]`)).not.toBeNull();
   }
@@ -526,8 +515,17 @@ it('plays best-of, first-to and Topanga exhibitions and clears the game after un
   expect(gameInput('Game').value).toBe('');
   expect(gameInput('Game').readOnly).toBe(false);
   expect(live.selectedSet.gameName).toBeUndefined();
-  await chooseGame('Samurai Shodown');
+  await chooseGame("E's Laf++");
   expect(transport.selectGame).toHaveBeenCalledTimes(2);
+  expect(transport.selectGame).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      gameId: 'e-s-laf',
+      gameName: "E's Laf++",
+      videogameId: undefined,
+      assetCatalogSlug: 'e-s-laf'
+    })
+  );
+  expect(gameInput('Scoreboard style').value).toBe('Fatal Shift [ESL++]');
   expect(transport.notice).not.toHaveBeenCalledWith(expect.objectContaining({ color: 'red' }));
   await view.unmount();
 }, 15_000);

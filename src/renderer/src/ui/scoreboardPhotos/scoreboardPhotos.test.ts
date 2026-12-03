@@ -150,6 +150,25 @@ it('does no photo work while disabled and uses placeholders for missing or faile
   expect(view.container.querySelector('svg')).toBeNull();
   expect(transport.resolve).toHaveBeenCalledTimes(calls);
 });
+it('keeps Fatal Shift portraits aligned to the game HUD in extend-above mode', async () => {
+  const gameId = 'e-s-laf';
+  transport.enabled = true;
+  transport.framing = 'extendAbove';
+  transport.resolve.mockResolvedValue({ photos: [photo('one'), photo('two')] });
+  const selectedSet = createTestOverlayState(gameId).selectedSet;
+  const onTopInsetChange = vi.fn();
+  const view = await mountView(() => h(ScoreboardPlayerPhotos, { selectedSet, onTopInsetChange }));
+  try {
+    const layer = view.container.querySelector(`[data-scoreboard-photo-layout="${gameId}"]`)!;
+    expect(layer.querySelectorAll('mask path')).toHaveLength(2);
+    expect(layer.querySelectorAll('[data-photo-framing="contained"]')).toHaveLength(2);
+    expect(layer.querySelector('[data-photo-extension]')).toBeNull();
+    expect(onTopInsetChange).toHaveBeenLastCalledWith(0);
+  } finally {
+    await view.unmount();
+  }
+});
+
 it('keeps identities through swaps and late loads without reloading media for scores, styling, or game geometry', async () => {
   transport.enabled = true;
   transport.resolve.mockResolvedValue({ photos: [photo('one'), photo('two')] });

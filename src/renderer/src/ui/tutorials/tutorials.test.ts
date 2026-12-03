@@ -307,16 +307,16 @@ it('waits for navigation targets, explains unavailable steps, and cancels pendin
 
 it('opens the library without creating players and renders bold while keeping HTML as text', async () => {
   const content = fixture(`
-    <button data-tutorial="matches-menu" aria-expanded="false">Matches</button>
-    <div data-matches-dropdown hidden><button data-tutorial="players">Players</button></div>
+    <button data-tutorial="players-menu" aria-expanded="false">Players</button>
+    <div data-players-dropdown hidden><button data-tutorial="players">Players</button></div>
   `);
-  const matches = content.querySelector<HTMLButtonElement>('[data-tutorial="matches-menu"]')!;
+  const players = content.querySelector<HTMLButtonElement>('[data-tutorial="players-menu"]')!;
   const reveal = vi.fn(() => {
-    const expanded = matches.getAttribute('aria-expanded') !== 'true';
-    matches.setAttribute('aria-expanded', String(expanded));
-    content.querySelector<HTMLElement>('[data-matches-dropdown]')!.hidden = !expanded;
+    const expanded = players.getAttribute('aria-expanded') !== 'true';
+    players.setAttribute('aria-expanded', String(expanded));
+    content.querySelector<HTMLElement>('[data-players-dropdown]')!.hidden = !expanded;
   });
-  matches.addEventListener('click', reveal);
+  players.addEventListener('click', reveal);
   const opened = vi.fn(() => {
     const library = document.createElement('div');
     library.className = 'player-library-panel';
@@ -362,7 +362,7 @@ it('opens the library without creating players and renders bold while keeping HT
       'Players & profiles <img src=x onerror="alert(1)"> <svg onload="alert(1)"> <strong>literal</strong> **unfinished'
     );
     expect(opened).not.toHaveBeenCalled();
-    expect(matches.getAttribute('aria-expanded')).toBe('true');
+    expect(players.getAttribute('aria-expanded')).toBe('true');
     popover!.next();
     await act(async () => {});
     expect(opened).toHaveBeenCalledOnce();

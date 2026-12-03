@@ -1,5 +1,6 @@
+import { useOperatorWorkspaces } from './useOperatorWorkspaces';
+import { TeamBattlePanel } from '../teamBattle/TeamBattlePanel';
 import { ResultConflictBanner } from './ResultConflictBanner';
-import { useStingerPlaybackActions } from '../stingers/useStingerPlaybackActions';
 import { useTutorialActive } from '../tutorials/tutorialActivity';
 import { ImportEventPlayers } from '../players/ImportEventPlayers';
 import { useStreamDeck } from '../../integrations/useStreamDeck';
@@ -14,7 +15,6 @@ import { DestructiveButton } from '../DestructiveButton';
 import type { NoticeSink } from './operatorNotice';
 import {
   Badge,
-  Box,
   Button,
   Group,
   Modal,
@@ -30,12 +30,11 @@ import {
 } from '@mantine/core';
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { resolveStartggGameProfileId, type GameId, type GameProfile } from '@shared/gameProfiles';
+import { gameProfiles, resolveStartggGameProfileId, type GameId, type GameProfile } from '@shared/gameProfiles';
 import type { CountryOption, LogoAsset, SelectedSetState } from '@shared/models';
 import { PaginationControls } from './ScoreControls';
 import { sortByLabel } from './operatorUtils';
 import { OtherOverlaysPanel } from './WorkspacePanels';
-import { StingersPanel } from '../stingers/StingersPanel';
 import { ThumbnailGenerator } from './ThumbnailGenerator';
 import { useThumbnailDraft } from './useThumbnailDraft';
 import { TopEightGenerator } from './TopEightGenerator';
@@ -54,21 +53,15 @@ import type { CharacterCatalogOptions } from './useCharacterCatalogOptions';
 import { PanelHeader } from '../PanelHeader';
 import {
   OperatorIcon,
-  TreeStructureIcon,
   PlugsConnectedIcon,
   FlagCheckeredIcon,
   GameControllerIcon,
   KeyIcon,
-  SquaresFourIcon,
-  StackIcon,
-  TrophyIcon,
-  YoutubeLogoIcon
 } from '../icons';
 
 type StartggPanelProps = {
   bracket: BracketController;
   keyboardShortcuts: { enabled: boolean; setEnabled(value: boolean): void };
-  reloadWarning?: string;
   tokenInputRef: RefObject<HTMLInputElement | null>;
   tokenConfigured: boolean;
   tokenStorageAvailable: boolean;
@@ -96,6 +89,7 @@ type StartggPanelProps = {
   onSaveToken(): void;
   onRemoveToken(): void;
   onClearPlayers?(): void | boolean | Promise<void | boolean>;
+  multistream?: ReactNode;
   streamDeckControls?: StreamDeckMatchControls;
   onReloadSelectedSet(): void;
   onPatchBroadcast?(patch: Partial<NonNullable<SelectedSetState['broadcast']>>): void;
@@ -110,7 +104,6 @@ type StartggPanelProps = {
 export function StartggPanel({
   bracket,
   keyboardShortcuts,
-  reloadWarning,
   tokenInputRef,
   tokenConfigured,
   tokenStorageAvailable,
@@ -137,6 +130,7 @@ export function StartggPanel({
   onSaveToken,
   onRemoveToken,
   onClearPlayers,
+  multistream,
   streamDeckControls,
   onReloadSelectedSet,
   onPatchBroadcast,
@@ -181,7 +175,8 @@ export function StartggPanel({
   const [setSelectorOpen, setSetSelectorOpen] = useState(false);
   const [playersOpen, setPlayersOpen] = useState(false);
   const refreshSelector = useRef(bracket.actions.loadSets);
-  refreshSelector.current = () => bracket.state.setScope ? bracket.actions.loadSets() : Promise.resolve();
+  refreshSelector.current = () =>
+    bracket.state.setScope && !loading ? bracket.actions.loadSets(undefined, 1, true) : Promise.resolve();
   useEffect(() => {
     if (setSelectorOpen) void refreshSelector.current();
   }, [setSelectorOpen]);
@@ -190,13 +185,6 @@ export function StartggPanel({
   }, [tournamentLoaded]);
   const closeSetSelector = () => setSetSelectorOpen(false);
   const queue = useContext(MatchQueueContext);
-  const playStinger = useStingerPlaybackActions();
-  function configureStingers() {
-    queue?.close();
-    setSetSelectorOpen(false);
-    setPlayersOpen(false);
-    setWorkspace('stingers');
-  }
   const shortcutConfirmation = useWorkspaceShortcuts({
     enabled: keyboardShortcuts.enabled,
     navigationBlocked: loading || Boolean(streamPending),
@@ -211,8 +199,6 @@ export function StartggPanel({
     onOpenPlayers: () => setPlayersOpen(true),
     onClearPlayers,
     onResetScores: streamDeckControls?.reset,
-    onPlayStinger: playStinger,
-    onConfigureStingers: configureStingers
   });
   useStreamDeck({
     selectedSet: activeSet,
@@ -228,7 +214,6 @@ export function StartggPanel({
     queue,
     confirmation: shortcutConfirmation,
     controls: streamDeckControls,
-    playStinger
   });
   const selectedEvent = events.find((event) => String(event.id) === selectedEventId);
   const locale = i18n.resolvedLanguage ?? i18n.language;
@@ -254,14 +239,7 @@ export function StartggPanel({
     activeSet
   });
   const assetCatalogSlug = gameContext.assetCatalogSlug;
-  // Keep the English navigation order in every language, with brackets first.
-  const workspaces = [
-    { id: 'bracket', label: t('operator:workspaces.bracket'), icon: TreeStructureIcon },
-    { id: 'custom-scoreboard', label: t('operator:workspaces.customScoreboard'), icon: SquaresFourIcon },
-    { id: 'overlays', label: t('operator:workspaces.otherOverlays'), icon: StackIcon },
-    { id: 'top-eight', label: t('operator:workspaces.topEight'), icon: TrophyIcon },
-    { id: 'thumbnail', label: t('operator:workspaces.thumbnail'), icon: YoutubeLogoIcon }
-  ];
+  const workspaces = useOperatorWorkspaces();
   const [topEightGameSelection, setTopEightGameSelection] = useState<GameAssetSelection>();
   const [thumbnailGameSelection, setThumbnailGameSelection] = useState<GameAssetSelection>();
   const topEight = useTopEightDraft(gameContext.gameId ?? activeSet?.gameId);
@@ -276,6 +254,24 @@ export function StartggPanel({
     tournamentLoaded ? assetCatalogSlug : thumbnail.draft.assetCatalogSlug,
     tournamentLoaded ? eventGameSelection : thumbnailGameSelection
   );
+  const workspaceDraft = workspace === 'top-eight'
+    ? topEight.draft
+    : workspace === 'thumbnail' ? thumbnail.draft : undefined;
+  const workspaceGame = workspace === 'top-eight'
+    ? topEightGameSelection
+    : workspace === 'thumbnail' ? thumbnailGameSelection : undefined;
+  const artworkCatalogSlug = workspaceDraft?.assetCatalogSlug ?? assetCatalogSlug;
+  const eventGame = artworkCatalogSlug === assetCatalogSlug && selectedEventId ? selectedEvent?.videogame : undefined;
+  const standaloneGame = !tournamentLoaded && workspaceGame?.assetCatalogSlug === artworkCatalogSlug
+    ? workspaceGame : undefined;
+  const selectedSetGame = !tournamentLoaded && activeSet &&
+    (activeSet.assetCatalogSlug || activeSet.videogameId || activeSet.gameName) &&
+    (activeSet.assetCatalogSlug ?? activeSet.gameId) === artworkCatalogSlug ? activeSet : undefined;
+  const artworkGame = artworkCatalogSlug && (eventGame || standaloneGame || selectedSetGame) ? {
+    name: eventGame?.name ?? (standaloneGame ? workspaceDraft?.gameName : selectedSetGame?.gameName)
+      ?? gameProfiles[artworkCatalogSlug as GameId]?.label ?? artworkCatalogSlug.replaceAll('-', ' '),
+    videogameId: eventGame?.id ?? standaloneGame?.videogameId ?? selectedSetGame?.videogameId
+  } : undefined;
   useAssetRefreshOnReturn();
   useEffect(() => {
     if (!tournamentLoaded || !assetCatalogSlug) return;
@@ -380,7 +376,7 @@ export function StartggPanel({
 
       <Tabs
         className="operator-workspaces"
-        value={workspace === 'stingers' ? null : workspace}
+        value={workspace}
         onChange={(value) => value && setWorkspace(value)}
         keepMounted={false}
         mt="md"
@@ -388,15 +384,10 @@ export function StartggPanel({
         <div ref={stickyHeader} className="workspace-sticky-header">
           <WorkspaceMaintenanceBar
             activeSet={activeSet}
-            assetCatalogSlug={
-              workspace === 'top-eight'
-                ? topEight.draft.assetCatalogSlug
-                : workspace === 'thumbnail'
-                  ? thumbnail.draft.assetCatalogSlug
-                  : assetCatalogSlug
-            }
+            assetCatalogSlug={artworkCatalogSlug}
+            importGame={artworkGame}
             keyboardShortcuts={keyboardShortcuts}
-            reloadWarning={reloadWarning}
+            reloadWarning={!activeSet?.setId ? t('editor.selectMatch') : streamPending ? t('editor.waitSave') : undefined}
             loading={loading}
             reloadingAssets={reloadingAssets}
             reloadSelectedSetDisabled={reloadSelectedSetDisabled}
@@ -434,6 +425,14 @@ export function StartggPanel({
           </SetSelectorLauncherContext.Provider>
         </Tabs.Panel>
 
+        <Tabs.Panel value="team-battle" pt="md">
+          <TeamBattlePanel onMessage={onMessage} countries={countries} localBaseUrl={localBaseUrl} />
+        </Tabs.Panel>
+
+        <Tabs.Panel value="multistream" pt="md">
+          {multistream}
+        </Tabs.Panel>
+
         <Tabs.Panel value="custom-scoreboard" pt="md" keepMounted>
           <CustomScoreboardPanel
             activeSet={streamDraft ?? activeSet}
@@ -462,14 +461,9 @@ export function StartggPanel({
           />
         </Tabs.Panel>
 
-        {workspace === 'stingers' && (
-          <Box component="section" className="stingers-workspace" pt="md" aria-label={t('operator:workspaces.stingers')}>
-            <StingersPanel activeSet={activeSet} />
-          </Box>
-        )}
-
         <Tabs.Panel value="top-eight" pt="md">
           <TopEightGenerator
+            onStandingsGame={setTopEightGameSelection}
             gameContextReady={!tournamentLoaded || Boolean(selectedEvent?.videogame)}
             gameSelector={
               <GameSelect
@@ -479,7 +473,7 @@ export function StartggPanel({
                 preparation={topEightPreparation}
                 onChange={(game) => {
                   const context = standaloneGameContext(game);
-                  setTopEightGameSelection({ videogameId: game.id, assetCatalogSlug: context.assetCatalogSlug });
+                  setTopEightGameSelection({ videogameId: game.videogameId, assetCatalogSlug: context.assetCatalogSlug });
                   topEight.setGameContext(context.gameId, context.gameName, context.assetCatalogSlug);
                 }}
               />
@@ -505,7 +499,7 @@ export function StartggPanel({
                 preparation={thumbnailPreparation}
                 onChange={(game) => {
                   const context = standaloneGameContext(game);
-                  setThumbnailGameSelection({ videogameId: game.id, assetCatalogSlug: context.assetCatalogSlug });
+                  setThumbnailGameSelection({ videogameId: game.videogameId, assetCatalogSlug: context.assetCatalogSlug });
                   thumbnail.setGameContext(context.gameId, context.gameName, context.assetCatalogSlug);
                 }}
               />

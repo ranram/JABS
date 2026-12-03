@@ -77,7 +77,7 @@ pub(super) async fn clear_selected_set(
     let game = match (preview.game_id.as_deref(), preview.asset_catalog_slug.as_deref()) {
         (None, None) => None,
         (Some(game_id), Some(catalog_slug))
-            if crate::state::is_game_id(game_id) && crate::catalogs::valid_game_asset_catalog_slug(catalog_slug) =>
+            if crate::state::is_supported_game_id(game_id) && crate::catalogs::valid_game_asset_catalog_slug(catalog_slug) =>
         {
             Some((game_id, catalog_slug))
         }

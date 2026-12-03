@@ -12,16 +12,18 @@ mod character_setup;
 pub use character_setup::{prepare_character_files, built_in_roster, local_character_roster, repair_existing_character_folders};
 pub use character_assets::{
     canonical_character_for_catalog, has_game_character_asset,
-    is_character_for_game, list_game_character_assets, resolve_game_character_asset,
-    resolve_game_character_portrait, valid_game_asset_catalog_slug,
+    is_character_for_game, list_game_character_assets, resolve_game_character_asset, resolve_game_character_portrait,
+    valid_game_asset_catalog_slug,
 };
-use character_assets::{character_asset_directory, character_portrait_directory};
+use character_assets::character_asset_directory;
 pub(crate) use character_assets::{selected_character_artwork, GameCharacterAsset};
 pub(crate) use character_assets::character_names_match_for_game;
+pub(crate) use character_assets::{character_asset_slot, normalize_character_label};
+pub(crate) use character_setup::placeholder_filename;
 
 const LOCATION_JSON: &str = include_str!("../resources/location_catalog.json");
 const PRIDE_FLAGS_JSON: &str = include_str!("../../src/shared/prideFlags.json");
-const MAX_CATALOG_RASTER_BYTES: u64 = 20 * 1024 * 1024;
+pub(crate) const MAX_CATALOG_RASTER_BYTES: u64 = 20 * 1024 * 1024;
 
 #[derive(Deserialize)]
 struct LocationCountry {
@@ -59,7 +61,6 @@ pub struct LogoAsset {
 #[serde(rename_all = "camelCase")]
 pub struct AssetCatalogCounts {
     character_art: usize,
-    character_portraits: usize,
     tournament_logos: usize,
     sponsor_logos: usize,
     player_photos: usize,
@@ -108,6 +109,10 @@ fn pride_flags() -> &'static Vec<PrideFlagDefinition> {
     })
 }
 
+pub fn is_pride_flag(id: &str) -> bool {
+    pride_flags().iter().any(|flag| flag.id == id)
+}
+
 pub fn country_options() -> Vec<CountryOption<'static>> {
     locations().iter().map(|country| CountryOption {
         code: &country.code,
@@ -148,7 +153,7 @@ pub fn validate_player_location(player: &mut Player) -> Result<(), String> {
         let normalized = display_flag.trim().to_lowercase();
         if normalized.is_empty() {
             player.display_flag = None;
-        } else if pride_flags().iter().any(|flag| flag.id == normalized) {
+        } else if is_pride_flag(&normalized) {
             player.display_flag = Some(normalized);
         } else {
             return Err("Choose a valid display flag from the list.".to_owned());
@@ -207,9 +212,6 @@ pub fn asset_catalog_summary(
         character_art: catalog_asset_ids_result(
             &character_asset_directory(game_asset_directory, game_id),
         )?.len(),
-        character_portraits: catalog_asset_ids_result(
-            &character_portrait_directory(game_asset_directory, game_id),
-        )?.len(),
         tournament_logos: logos.len(),
         sponsor_logos,
         player_photos,
@@ -234,18 +236,22 @@ fn resolve_raster_path(
     if !valid_id(asset_id) {
         return None;
     }
-    let mime = match asset_id.rsplit_once('.')?.1.to_ascii_lowercase().as_str() {
-        "png" => "image/png",
-        "jpg" | "jpeg" => "image/jpeg",
-        "webp" => "image/webp",
-        _ => return None,
-    };
+    let mime = raster_mime_type(asset_id)?;
     let path = directory.join(asset_id);
     let metadata = std::fs::symlink_metadata(&path).ok()?;
     (metadata.file_type().is_file()
         && metadata.len() > 0
         && metadata.len() <= MAX_CATALOG_RASTER_BYTES)
         .then_some((path, mime))
+}
+
+pub(crate) fn raster_mime_type(asset_id: &str) -> Option<&'static str> {
+    match asset_id.rsplit_once('.')?.1.to_ascii_lowercase().as_str() {
+        "png" => Some("image/png"),
+        "jpg" | "jpeg" => Some("image/jpeg"),
+        "webp" => Some("image/webp"),
+        _ => None,
+    }
 }
 
 pub fn valid_raster_bytes(bytes: &[u8], mime: &str) -> bool {
@@ -403,6 +409,17 @@ pub(crate) fn valid_media_id(value: &str) -> bool {
                 || matches!(character, '.' | '_' | '-' | ' ' | '&' | '(' | ')' | '[' | ']')
         })
         && matches!(extension.to_ascii_lowercase().as_str(), "png" | "jpg" | "jpeg" | "webp")
+}
+
+pub(crate) fn is_regular_artwork_filename(value: &str) -> bool {
+    if value.len() > 255 || !valid_media_id(value) {
+        return false;
+    }
+    let device = value.split('.').next().unwrap_or_default().trim_end().to_ascii_uppercase();
+    !matches!(device.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        && !(device.len() == 4
+            && (device.starts_with("COM") || device.starts_with("LPT"))
+            && matches!(device.as_bytes()[3], b'1'..=b'9'))
 }
 
 fn logo_label(value: &str) -> String {

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 type QuickScoreProps = {
   resultControls?: ReactNode;
+  layout?: 'card' | 'row';
   label: string;
   side?: PlayerSide;
   score: number;
@@ -13,10 +14,10 @@ type QuickScoreProps = {
   onChange(score: number): void;
 };
 
-export function QuickScore({ label, side, score, maxScore, disabled, onChange, resultControls }: QuickScoreProps) {
+export function QuickScore({ label, side, score, maxScore, disabled, onChange, resultControls, layout = 'card' }: QuickScoreProps) {
   const { t } = useTranslation('operator');
   return (
-    <Paper data-player-side={side} className="quick-score operator-inset" radius="md" p="sm" withBorder>
+    <Paper data-player-side={side} className="quick-score operator-inset" data-layout={layout} radius="md" p="sm" withBorder>
       <Stack gap={2}>
         <Text className="quick-score-label" size="sm" fw={700}>
           {label}

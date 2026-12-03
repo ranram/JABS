@@ -6,14 +6,14 @@ import {
   customScoreboardRegion,
   customScoreboardRegionBounds,
   defaultCustomScoreboardFont,
-  maxCustomScoreboardFlagSlant,
   type CustomScoreboard,
   type CustomScoreboardRegion,
   type CustomScoreboardRegionId
 } from '@shared/customScoreboards';
 import { normalizeXHandle } from '@shared/playerLibrary';
 import type { PlayerState, SelectedSetState } from '@shared/models';
-import { displayFlagLabel, displayFlagUrl, sponsorLine } from './overlayPlayerPresentation';
+import { useDisplayFlagLabel, displayFlagUrl, sponsorLine } from './overlayPlayerPresentation';
+import { SlantedFlagArtwork } from './scoreboardThemes/SlantedFlagArtwork';
 import { useMatchFormatLabel } from './useMatchFormatLabel';
 import { displayPhaseName, matchPlayerName } from '@shared/matchContext';
 import { customScoreboardEntrance } from './customScoreboardEntrance';
@@ -38,10 +38,12 @@ type CustomScoreboardCanvasProps = {
   frameUrl: string;
   selectedSet?: SelectedSetState;
   logoUrl?: string;
+  showScores?: boolean;
   editingRegion?: CustomScoreboardRegionId;
   editorLabel?: string;
   onSelectRegion?(region: CustomScoreboardRegionId): void;
   onMoveRegion?(region: CustomScoreboardRegionId, x: number, y: number): void;
+  showPhotoMasks?: boolean;
   animateEntrance?: boolean;
 };
 
@@ -50,13 +52,16 @@ function CustomScoreboardCanvasContent({
   frameUrl,
   selectedSet,
   logoUrl,
+  showScores = scoreboard.visibility.scores !== false,
   editingRegion,
   editorLabel,
   onSelectRegion,
   onMoveRegion,
+  showPhotoMasks = true,
   animateEntrance = false
 }: CustomScoreboardCanvasProps) {
   const { t } = useTranslation(['operator', 'common']);
+  const displayFlagLabel = useDisplayFlagLabel();
   const appearanceStyle = useAppearanceStyle('scoreboard');
   const sponsorLogos = [usePlayerSponsorLogo('left'), usePlayerSponsorLogo('right')];
   const [photoTopInset, setPhotoTopInset] = useState(0);
@@ -81,6 +86,8 @@ function CustomScoreboardCanvasContent({
     '--custom-font-family': fontFamily,
     '--custom-text': scoreboard.typography.textColor,
     '--custom-sponsor': scoreboard.typography.sponsorColor,
+    '--custom-score-one': scoreboard.typography.scoreOneColor,
+    '--custom-score-two': scoreboard.typography.scoreTwoColor,
     '--custom-name-size': `${scoreboard.typography.nameSize / 19.2}cqw`,
     '--custom-meta-size': `${scoreboard.typography.metaSize / 19.2}cqw`,
     '--custom-score-size': `${scoreboard.typography.scoreSize / 19.2}cqw`,
@@ -119,6 +126,7 @@ function CustomScoreboardCanvasContent({
     const flagRegion = customScoreboardRegion(scoreboard, ids.flag)
     const flagUrl =
       player && scoreboard.visibility.flags ? displayFlagUrl(player.country, player.displayFlag) : undefined;
+    const flagLabel = player ? displayFlagLabel(player.country, player.displayFlag) : t('editor.displayFlag');
     const sponsor = player ? sponsorLine(player) : t('players.fields.prefix');
     const seed = scoreboardSeed(selectedSet, playerIndex, scoreboard.visibility.seeds);
     const rawHandle = normalizeXHandle(player?.xHandle);
@@ -154,7 +162,7 @@ function CustomScoreboardCanvasContent({
         className: ' is-meta',
         kind: 'seed'
       },
-      { id: ids.score, value: String(player?.score ?? 0), className: ' is-score' }
+      { id: ids.score, value: showScores ? String(player?.score ?? 0) : '', className: ' is-score' }
     ];
     return (
       <>
@@ -173,13 +181,15 @@ function CustomScoreboardCanvasContent({
           <span
             {...regionProps(ids.flag, ' custom-scoreboard-element is-flag')}
             role="img"
-            aria-label={player ? displayFlagLabel(player.country, player.displayFlag) : t('editor.displayFlag')}
+            aria-label={flagLabel}
           >
-            {flagUrl && flagRegion.flagSlant ? (
+            {flagUrl && scoreboard.visibility.slantFlags && flagRegion.flagSlant ? (
               <span
                 className="custom-scoreboard-frame-mask custom-scoreboard-slanted-flag"
-                style={slantedFlagStyle(flagUrl, frameUrl, flagRegion, side)}
-              />
+                style={slantedFlagStyle(frameUrl, flagRegion, side)}
+              >
+                <SlantedFlagArtwork url={flagUrl} label={flagLabel} right={side === 'two'} />
+              </span>
             ) : flagUrl ? (
               <img
                 className="custom-scoreboard-frame-mask"
@@ -239,6 +249,7 @@ function CustomScoreboardCanvasContent({
         <CustomScoreboardFrame frameUrl={frameUrl} inset={photoTopInset} />
       </div>
       <ScoreboardPlayerPhotos
+        showPhotoMasks={showPhotoMasks}
         selectedSet={selectedSet}
         logoUrl={logoUrl}
         animateEntrance={animateEntrance && !onMoveRegion}
@@ -292,15 +303,14 @@ function CustomScoreboardCanvasContent({
 }
 
 function slantedFlagStyle(
-  flagUrl: string,
   frameUrl: string,
   { width, height, flagSlant, clipFlagToFrame, ...position }: CustomScoreboardRegion,
   side: 'one' | 'two'
 ): CSSProperties {
-  const cut = `${(60 * height / width) * (flagSlant ?? 0) / maxCustomScoreboardFlagSlant}%`
+  const cut = `${(60 * height / width) * (flagSlant ?? 0) / 100}%`;
   return {
     ...(clipFlagToFrame ? frameMaskStyle(frameUrl, { ...position, width, height }) : undefined),
-    '--scoreboard-flag-image': `url(${JSON.stringify(flagUrl)})`,
+    '--flag-cut': cut,
     '--flag-bleed': `${height * 0.24 / 19.2}cqw`,
     '--flag-edge-width': `${(width - height * 1.28) / 38.4}cqw`,
     clipPath: side === 'one'

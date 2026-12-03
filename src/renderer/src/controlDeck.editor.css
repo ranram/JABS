@@ -322,3 +322,38 @@
   color: #918b9a;
   font-size: 10px;
 }
+
+.quick-score[data-layout='row'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 6px 10px;
+}
+
+.quick-score[data-layout='row']::before {
+  content: none;
+}
+
+.quick-score[data-layout='row'] > .mantine-Stack-root {
+  flex: 1 1 8rem;
+  min-width: 0;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.quick-score[data-layout='row'] .quick-score-label {
+  overflow-wrap: anywhere;
+}
+
+.quick-score[data-layout='row'] .quick-score-value {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.quick-score[data-layout='row'] > .mantine-Group-root {
+  gap: 4px;
+}

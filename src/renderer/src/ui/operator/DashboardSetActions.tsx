@@ -1,6 +1,4 @@
-import { Alert, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { HintedButton } from './HintedButton';
 import { SetActionsModal } from './SetActionsModal';
 import type { useQuickScoreActions } from './useQuickScoreActions';
 import { localizedReadinessReason } from './operatorUtils';
@@ -21,6 +19,7 @@ export function DashboardSetActions({ quickScore: q, ...props }: Props) {
     queue?.state?.context?.eventId === queue?.context?.eventId
       ? (queue?.state?.entries.findIndex((e) => e.setId === q.target?.id) ?? -1)
       : -1;
+  const anotherEvent = Boolean(queue?.state?.context && queue.state.context.eventId !== queue.context?.eventId);
   return (
     <SetActionsModal
       {...props}
@@ -40,40 +39,22 @@ export function DashboardSetActions({ quickScore: q, ...props }: Props) {
       onChangeCharacters={q.changeCharacters}
       onResetScores={q.resetScores}
       onReport={(outcome) => void q.report(outcome)}
+      queueError={queue?.error}
       queueAction={
-        queue && (
-          <Stack gap="xs">
-            <HintedButton
-              reason={
-                queue.state?.context && queue.state.context.eventId !== queue.context?.eventId
-                  ? t('queue.otherEvent')
-                  : undefined
-              }
-              fullWidth
-              variant="default"
-              loading={queue.busy}
-              disabled={
-                !queue.state ||
-                !queue.context ||
-                !q.target ||
-                Boolean(queue.state.context && queue.state.context.eventId !== queue.context.eventId)
-              }
-              onClick={() => {
-                if (position >= 0) {
-                  q.close();
-                  queue.open();
-                } else if (q.target) void queue.add(q.target.id);
-              }}
-            >
-              {position >= 0 ? t('queue.queued', { position: position + 1 }) : t('queue.add')}
-            </HintedButton>
-            {queue.error && (
-              <Alert color="red">
-                <Text size="sm">{queue.error}</Text>
-              </Alert>
-            )}
-          </Stack>
-        )
+        queue && {
+          title: position >= 0 ? t('queue.queued', { position: position + 1 }) : t('queue.add'),
+          description: t(position >= 0 ? 'setActions.queuedHelp' : 'setActions.queueHelp'),
+          queued: position >= 0,
+          reason: anotherEvent ? t('queue.otherEvent') : undefined,
+          loading: queue.busy,
+          disabled: !queue.state || !queue.context || !q.target || anotherEvent,
+          onClick: () => {
+            if (position >= 0) {
+              q.close();
+              queue.open();
+            } else if (q.target) void queue.add(q.target.id);
+          }
+        }
       }
     />
   );

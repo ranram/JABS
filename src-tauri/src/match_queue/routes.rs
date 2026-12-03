@@ -22,7 +22,7 @@ pub fn router() -> Router<Arc<RuntimeState>> {
 }
 fn result(value: Result<Snapshot, String>) -> Response {
     match value {
-        Ok(s) => secure_json(Json(s)),
+        Ok(s) => secure_json(Json(s.view())),
         Err(error) => secure_json((
             StatusCode::CONFLICT,
             Json(serde_json::json!({"error":error})),
@@ -57,73 +57,17 @@ async fn add(
     if let Some(response) = reject_untrusted_mutation(&headers) {
         return response;
     }
-    let context = &body.context;
-    let mut check = Snapshot {
-        context: Some(context.clone()),
-        ..Snapshot::default()
-    };
-    if let Err(error) = validate(&mut check) {
-        return result(Err(error));
-    }
     let batch = body.set_ids.is_some();
     let set_ids = match (body.set_id, body.set_ids) {
         (Some(id), None) => vec![id],
         (None, Some(ids)) => ids,
         _ => return result(Err("Invalid match queue entry.".into())),
     };
-    if set_ids.is_empty()
-        || set_ids.len() > 100
-        || set_ids.iter().any(|id| id.is_empty() || id.len() > 80)
-    {
-        return result(Err("Invalid match queue entry.".into()));
-    }
-    let mut entries = Vec::new();
-    for set_id in set_ids {
-        let request = crate::local_server::SelectedSetBody {
-            set_id,
-            game_id: context.game_id.clone(),
-            asset_catalog_slug: context.asset_catalog_slug.clone(),
-            event_id: Some(context.event_id.clone()),
-            tournament_slug: Some(context.tournament_slug.clone()),
-            queue_context: None,
-            restore_overrides: false,
-            preserve_broadcast: false,
-        };
-        match crate::local_server::fetch_selected_set(&runtime, &request).await {
-            Ok(Some(mut set)) => {
-                if set.event_id.as_deref() != Some(&context.event_id) {
-                    return result(Err("The queued set belongs to another event.".into()));
-                }
-                crate::state::censor_untrusted_selected_set(&mut set);
-                if batch && set.state.as_deref() == Some("3") {
-                    continue;
-                }
-                match Entry::from_set(&set) {
-                    Ok(entry) => entries.push(entry),
-                    Err(error) => return result(Err(error)),
-                }
-            }
-            Ok(None) => return result(Err("Set not found.".into())),
-            Err(error) => return crate::local_server::startgg_error(error),
-        }
-    }
-    if batch && entries.is_empty() {
-        return result(runtime.match_queue.current());
-    }
-    if batch {
-        result(runtime.match_queue.add_many(
-            &runtime.database,
-            body.revision,
-            body.context,
-            entries,
-        ))
-    } else {
-        result(runtime.match_queue.add(
-            &runtime.database,
-            body.revision,
-            body.context,
-            entries.remove(0),
-        ))
+    use super::addition::AddError;
+    match super::addition::add_sets(&runtime, body.revision, body.context, set_ids, batch, false).await {
+        Ok(queue) => result(Ok(queue)),
+        Err(AddError::Queue(error)) => result(Err(error)),
+        Err(AddError::Startgg(error)) => crate::local_server::startgg_error(error),
     }
 }
 
@@ -136,6 +80,11 @@ struct Action {
     order: Option<Vec<String>>,
     mode: Option<Mode>,
     delay_minutes: Option<u32>,
+    board_details: Option<BoardDetails>,
+    entrant_ids: Option<[String; 2]>,
+    temporary_names: Option<[String; 2]>,
+    multistream_count: Option<u8>,
+    multistream_style: Option<String>,
 }
 async fn action(
     State(runtime): State<Arc<RuntimeState>>,
@@ -155,6 +104,31 @@ async fn action(
             )
             .await,
         ),
+        "board-details" => result(runtime.match_queue.update_board(
+            &runtime.database,
+            body.revision,
+            body.set_id.as_deref(),
+            body.entrant_ids,
+            body.board_details,
+            body.temporary_names,
+        )),
+        "multistream" => result(runtime.match_queue.mutate(&runtime.database, Some(body.revision), |inner| {
+            if inner.loading {
+                return Err("The queue changed. Review its current order and try again.".into());
+            }
+            if let Some(count) = body.multistream_count {
+                inner.snapshot.multistream_count = count;
+            }
+            if let Some(style) = body.multistream_style {
+                if style != "auto" && !crate::state::is_supported_game_id(&style)
+                    && !style.strip_prefix("custom:").is_some_and(|id| !id.is_empty() && id.len() <= 64
+                        && id.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')) {
+                    return Err("Unsupported overlay style.".into());
+                }
+                inner.snapshot.multistream_style = (style != "auto").then_some(style);
+            }
+            Ok(())
+        })),
         "resume" => result(runtime.overlay.selected_set().and_then(|live| {
             runtime
                 .match_queue

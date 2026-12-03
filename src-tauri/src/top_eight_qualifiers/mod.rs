@@ -2,38 +2,17 @@ mod graph;
 #[cfg(test)]
 mod tests;
 
-use crate::runtime::RuntimeState;
 use graph::{Node, Side};
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::{
     collections::{HashMap, HashSet, VecDeque},
-    future::Future,
     time::{Duration, Instant},
 };
 use tokio::sync::Mutex;
 
 const MAX_EVENTS: usize = 4;
 const MAX_SETS: usize = 4096;
-const PAGE_SIZE: usize = 100;
 const CACHE_AGE: Duration = Duration::from_secs(300);
-const RETRY_DELAY: Duration = Duration::from_secs(60);
-const GRAPH_QUERY: &str = r#"
-query QualifierStructure($eventId: ID!, $page: Int!, $perPage: Int!) {
-  event(id: $eventId) {
-    phases { phaseOrder phaseGroups(query: { page: 1, perPage: 1 }) { pageInfo { total } } }
-    sets(page: $page, perPage: $perPage, sortType: STANDARD) {
-      pageInfo { total totalPages }
-      nodes {
-        id round
-        phaseGroup { phase { phaseOrder } }
-        winnerProgressionSeed { id }
-        loserProgressionSeed { id }
-        slots { prereqId prereqPlacement prereqType }
-      }
-    }
-  }
-}
-"#;
 
 struct Event {
     id: String,
@@ -43,7 +22,6 @@ struct Event {
     labels: HashMap<String, Side>,
     complete: bool,
     refreshed: Option<Instant>,
-    attempted: Option<Instant>,
     pagination: Option<(u64, u64)>,
     pages: HashSet<u64>,
 }
@@ -57,7 +35,6 @@ impl Event {
             labels: HashMap::new(),
             complete: false,
             refreshed: None,
-            attempted: None,
             pagination: None,
             pages: HashSet::new(),
         }
@@ -98,7 +75,6 @@ impl Cache {
         if (entry.final_order, entry.final_groups) != (order, groups) {
             if entry.final_order.is_some() && entry.final_groups.is_some() {
                 entry.complete = false;
-                entry.attempted = None;
             }
             entry.final_order = order;
             entry.final_groups = groups;
@@ -132,7 +108,6 @@ impl Cache {
         }
         if changed {
             entry.complete = false;
-            entry.attempted = None;
         }
         if full_event {
             if let (Some(number), Some(size), Some(total)) = (
@@ -160,105 +135,14 @@ impl Cache {
             entry.classify();
         }
     }
-    pub async fn label(
-        &self,
-        runtime: &RuntimeState,
-        event_id: &str,
-        set_id: &str,
-    ) -> Option<&'static str> {
-        self.load(event_id, set_id, || async {
-            tokio::time::timeout(Duration::from_secs(8), fetch(runtime, event_id))
-                .await
-                .ok()
-                .flatten()
-        })
-        .await
-        .map(Side::label)
+    pub async fn cached_label(&self, event_id: &str, set_id: &str) -> Option<&'static str> {
+        let events = self.events.lock().await;
+        let entry = events.iter().find(|entry| entry.id == event_id)?;
+        if !entry.complete || entry.refreshed?.elapsed() >= CACHE_AGE {
+            return None;
+        }
+        entry.labels.get(set_id).copied().map(Side::label)
     }
-    async fn load<F, Fut>(&self, event_id: &str, set_id: &str, fetch: F) -> Option<Side>
-    where
-        F: FnOnce() -> Fut,
-        Fut: Future<Output = Option<(HashMap<String, Node>, i64, u64)>>,
-    {
-        // One in-flight analysis is shared by selection, quick reporting, and queue advancement.
-        let mut events = self.events.lock().await;
-        let entry = event(&mut events, event_id);
-        if entry.complete
-            && entry.final_order.is_some()
-            && entry.final_groups.is_some()
-            && entry.refreshed.is_some_and(|at| at.elapsed() < CACHE_AGE)
-        {
-            return entry.labels.get(set_id).copied();
-        }
-        if entry.attempted.is_some_and(|at| at.elapsed() < RETRY_DELAY) {
-            return None;
-        }
-        entry.attempted = Some(Instant::now());
-        let Some((nodes, final_order, final_groups)) = fetch().await else {
-            return None;
-        };
-        entry.nodes = nodes;
-        entry.final_order = Some(final_order);
-        entry.final_groups = Some(final_groups);
-        entry.complete = true;
-        entry.refreshed = Some(Instant::now());
-        entry.classify();
-        entry.labels.get(set_id).copied()
-    }
-}
-async fn fetch(
-    runtime: &RuntimeState,
-    event_id: &str,
-) -> Option<(HashMap<String, Node>, i64, u64)> {
-    let mut nodes = HashMap::new();
-    let mut seen = HashSet::new();
-    let mut pages = 1;
-    let mut page = 1;
-    let mut scope = None;
-    let mut expected_total = None;
-    while page <= pages {
-        let data: Value = crate::startgg::request(
-            runtime,
-            GRAPH_QUERY,
-            json!({"eventId":event_id, "page":page, "perPage":PAGE_SIZE}),
-        )
-        .await
-        .ok()?;
-        let event = data.get("event")?;
-        let phases = event.get("phases")?.as_array()?;
-        let next_scope = phase_scope(&phases.iter().collect::<Vec<_>>())?;
-        if scope.is_some_and(|saved| saved != next_scope) {
-            return None;
-        }
-        scope = Some(next_scope);
-        let sets = event.get("sets")?;
-        let total = sets.pointer("/pageInfo/total")?.as_u64()?;
-        if total == 0
-            || total > MAX_SETS as u64
-            || expected_total.is_some_and(|saved| saved != total)
-        {
-            return None;
-        }
-        expected_total = Some(total);
-        pages = sets.pointer("/pageInfo/totalPages")?.as_u64()?;
-        if pages == 0 || pages > MAX_SETS.div_ceil(PAGE_SIZE) as u64 {
-            return None;
-        }
-        for value in sets.get("nodes")?.as_array()? {
-            if !seen.insert(graph::id(value.get("id")?)?) {
-                return None;
-            }
-            if let Some(node) = Node::parse(value) {
-                nodes.insert(node.id.clone(), node);
-            }
-        }
-        page += 1;
-    }
-    if Some(seen.len() as u64) != expected_total {
-        return None;
-    }
-    let (order, groups) = scope?;
-    Some((nodes, order, groups))
 }
 
 fn phase_scope(phases: &[&Value]) -> Option<(i64, u64)> {

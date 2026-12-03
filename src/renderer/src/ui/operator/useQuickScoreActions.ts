@@ -1,7 +1,8 @@
 import type { NoticeSink } from './operatorNotice';
-import { useState, type Dispatch, type SetStateAction } from 'react';
+import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { GameId } from '@shared/gameProfiles';
+import { resolveGameProfile, type GameId } from '@shared/gameProfiles';
+import type { QueueContext, QueueEntry } from '@shared/matchQueue';
 import { characterTeamSelection } from '@shared/characterTeams';
 import type { SelectedSetState, SetSummary, StartggResultMeta, ReportOutcome } from '@shared/models';
 import { reportOutcomeText, reportConfirmationText } from './ResultOutcomeControls';
@@ -40,6 +41,8 @@ export function useQuickScoreActions({
   readinessReason
 }: UseQuickScoreActionsOptions) {
   const { t } = useTranslation('operator');
+  const selectedEvent = useRef(selectedEventId);
+  selectedEvent.current = selectedEventId;
   const [target, setTarget] = useState<SetSummary>();
   const [scoreState, setScoreState] = useState<SelectedSetState>();
   const [baseline, setBaseline] = useState<SelectedSetState>();
@@ -67,15 +70,11 @@ export function useQuickScoreActions({
   }
 
   async function begin(nextTarget = target, closeOnFailure = false): Promise<void> {
-    if (!nextTarget) return;
+    if (!nextTarget || loading) return;
     setLoading(true);
     setReceipt(undefined);
     try {
-      const response = await startgg.inspectStartggSet(nextTarget.id, setLoadGameId, {
-        eventId: selectedEventId || undefined,
-        tournamentSlug: tournamentSlug || undefined,
-        assetCatalogSlug
-      });
+      const response = await inspect(nextTarget.id);
       recordResult(response);
       setScoreState(response.selectedSet);
       setBaseline(response.selectedSet);
@@ -88,13 +87,34 @@ export function useQuickScoreActions({
     }
   }
 
+  function inspect(setId: string, context?: QueueContext) {
+    return startgg.inspectStartggSet(setId, context ? resolveGameProfile(context.gameId).id : setLoadGameId, {
+      eventId: context?.eventId ?? (selectedEventId || undefined),
+      tournamentSlug: context?.tournamentSlug ?? (tournamentSlug || undefined),
+      assetCatalogSlug: context ? context.assetCatalogSlug : assetCatalogSlug
+    });
+  }
+
+  async function reportQueued(entry: QueueEntry, context: QueueContext, outcome?: ReportOutcome) {
+    if (loading || target || selectedEvent.current !== context.eventId) return;
+    setLoading(true);
+    try {
+      const response = await inspect(entry.setId, context);
+      if (selectedEvent.current !== context.eventId) return;
+      recordResult(response);
+      const fresh = response.selectedSet;
+      await submitReport(applyQueuedScores(fresh, entry, context.eventId), fresh, outcome);
+    } catch (error) {
+      setTokenVerified(false);
+      setMessage(errorMessage(error, t('messages.quickLoadFailed')), 'error');
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function refreshModerated(): Promise<void> {
     if (!target) return;
-    const response = await startgg.inspectStartggSet(target.id, setLoadGameId, {
-      eventId: selectedEventId || undefined,
-      tournamentSlug: tournamentSlug || undefined,
-      assetCatalogSlug
-    });
+    const response = await inspect(target.id);
     recordResult(response);
     setTarget((current) => (current ? restoreModeratedSummary(current, response.selectedSet) : current));
     setScoreState((current) => (current ? restoreModeratedSet(current, response.selectedSet) : current));
@@ -133,10 +153,28 @@ export function useQuickScoreActions({
   }
 
   async function report(outcome?: ReportOutcome): Promise<void> {
+    if (loading) return;
     if (!scoreState || !baseline) {
       setMessage(t('messages.quickSetRequired'), 'warning');
       return;
     }
+    setLoading(true);
+    try {
+      await submitReport(scoreState, baseline, outcome, (message, state) => {
+        setReceipt(message);
+        setScoreState((current) => (current ? { ...current, state } : current));
+      });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function submitReport(
+    scoreState: SelectedSetState,
+    baseline: SelectedSetState,
+    outcome?: ReportOutcome,
+    onAccepted?: (message: string, state: string | undefined) => void
+  ) {
     const readiness = startggReportReadiness(scoreState, outcome);
     if (!readiness.ready) {
       setMessage(readinessReason(readiness), 'warning');
@@ -145,7 +183,6 @@ export function useQuickScoreActions({
     const result = readiness.result;
     if (!window.confirm(reportConfirmationText(scoreState, result, 'quick'))) return;
 
-    setLoading(true);
     try {
       const response = await startgg.quickReportStartggSet({
         setId: result.setId,
@@ -180,8 +217,7 @@ export function useQuickScoreActions({
             setId: response.reportedSetId,
             completion: response.reportedSetState === '3' ? t('messages.markedComplete') : ''
           })}${characterNotice}`;
-      setReceipt(nextReceipt);
-      setScoreState((current) => (current ? { ...current, state: response.reportedSetState } : current));
+      onAccepted?.(nextReceipt, response.reportedSetState);
       const refreshed = await refreshAfterReport();
       setMessage(
         refreshed ? nextReceipt : `${nextReceipt} ${t('messages.selectorRefreshFailed')}`,
@@ -190,8 +226,6 @@ export function useQuickScoreActions({
     } catch (error) {
       setTokenVerified(false);
       setMessage(errorMessage(error, t('messages.quickReportFailed')), 'error');
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -202,6 +236,7 @@ export function useQuickScoreActions({
     receipt,
     readiness,
     open,
+    reportQueued,
     close,
     begin,
     refreshModerated,
@@ -209,5 +244,26 @@ export function useQuickScoreActions({
     changeCharacters,
     resetScores,
     report
+  };
+}
+
+export function applyQueuedScores(set: SelectedSetState, entry: QueueEntry, eventId: string): SelectedSetState {
+  const ids = [entry.entrantOneId, entry.entrantTwoId];
+  const one = ids.indexOf(set.playerOne.entrantId);
+  const two = ids.indexOf(set.playerTwo.entrantId);
+  if (set.eventId !== eventId || one < 0 || two < 0 || one === two) {
+    throw new Error('The queued match is unavailable.');
+  }
+  if (set.state === '3') return set;
+  const scores = entry.boardDetails?.scores;
+  const oneScore = scores?.[one] ?? set.playerOne.score;
+  const twoScore = scores?.[two] ?? set.playerTwo.score;
+  if (oneScore === set.playerOne.score && twoScore === set.playerTwo.score) return set;
+  return {
+    ...set,
+    // Only totals are available from the scoreboard. Keep no invented game order.
+    gameHistory: undefined,
+    playerOne: { ...set.playerOne, score: oneScore },
+    playerTwo: { ...set.playerTwo, score: twoScore }
   };
 }

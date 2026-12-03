@@ -45,16 +45,16 @@ export function TopEightMatchupPlayerEditor({
         <Select
           searchable
           clearable
-          label={t('topEightMatchups.portrait')}
+          label={t('topEight.character')}
           value={player.character ?? null}
           data={characters}
-          onChange={(character) => onChange({ character: character || undefined, characterAssetId: undefined, portraitAssetId: undefined })}
+          onChange={(character) => onChange({ character: character || undefined, characterAssetId: undefined })}
         />
         <CharacterOutfitSelect
           subject={player}
           assets={assets}
-          mediaKind="portrait"
-          onChange={(characterAssetId) => onChange({ characterAssetId, portraitAssetId: undefined })}
+          includePortraits
+          onChange={(characterAssetId) => onChange({ characterAssetId })}
         />
       </Stack>
     </Paper>

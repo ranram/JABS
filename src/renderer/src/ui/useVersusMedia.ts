@@ -80,7 +80,7 @@ export function useVersusMedia(
       })
     ])
       .then(async ([{ matches }, assets]) => {
-        const hasCatalogCharacterMedia = assets.assets.some((asset) => Boolean(asset.assetId || asset.portraitAssetId));
+        const hasCatalogCharacterMedia = assets.assets.some((asset) => Boolean(asset.assetId));
         async function resolve(player: PlayerState, match: PlayerMediaMatch) {
           const failed = new Set<keyof SubjectMedia>();
           function fallback<T>(fields: Array<keyof SubjectMedia>, value: T, error: unknown): T {
@@ -109,7 +109,7 @@ export function useVersusMedia(
                   .sponsorLogoAssetUrl(match.sponsorLogoAssetId)
                   .catch((error) => fallback(['sponsorUrl'], undefined, error))
               : undefined,
-            loadCharacterPortraits(gameSlug, playerPortraitCharacters(player), assets.assets).catch((error) =>
+            loadCharacterPortraits(gameSlug, playerPortraitCharacters(player), assets.assets, { alignEyes: true }).catch((error) =>
               fallback(['characterPortraits'], [], error)
             )
           ]);

@@ -18,13 +18,6 @@ export const requestOperations = {
   '/api/fonts': 'appearance-settings',
   '/api/scoreboard-photos': 'scoreboard-photos',
   '/api/scoreboard-photos/resolve': 'scoreboard-photos-resolve',
-  '/api/broadcast/stingers': 'stingers',
-  '/api/broadcast/stingers/play': 'stinger-play',
-  '/api/broadcast/stingers/stop': 'stinger-stop',
-  '/api/broadcast/stingers/claim': 'stinger-claim',
-  '/api/broadcast/stingers/finish': 'stinger-finish',
-  '/api/broadcast/stingers/reconnect': 'stinger-reconnect',
-  '/api/broadcast/stingers/source': 'stinger-source',
   '/api/broadcast/player-stats': 'player-stats',
   '/api/broadcast/player-stats/settings': 'player-stats-settings',
   '/api/broadcast/bracket-screen': 'bracket-screen',
@@ -79,6 +72,8 @@ export const queueOperations = {
   jump: 'queue-jump',
   remove: 'queue-remove',
   reorder: 'queue-reorder',
+  'board-details': 'queue-settings',
+  multistream: 'queue-settings',
   settings: 'queue-settings'
 } as const;
 
@@ -91,6 +86,12 @@ export const nativeOperations = {
   open_external_url: 'open-external-url',
   get_media_directories: 'get-media-directories',
   open_media_directory: 'open-media-directory',
+  preview_streamhelper_import: 'artwork-import-preview',
+  import_streamhelper_artwork: 'artwork-import',
+  browse_streamhelper_assets: 'artwork-import-preview',
+  preview_streamhelper_image: 'artwork-import-preview',
+  download_streamhelper_assets: 'artwork-import',
+  cancel_streamhelper_download: 'artwork-import',
   get_moderation_allowlist: 'get-moderation-allowlist',
   save_moderation_allowlist: 'save-moderation-allowlist',
   reload_moderation_allowlist: 'reload-moderation-allowlist',
@@ -105,7 +106,6 @@ export const nativeOperations = {
 export const dynamicOperations = [
   'player-record',
   'custom-scoreboard-record',
-  'stinger-video',
   'asset-image',
   'other-local-request',
   'other-native-command'
@@ -123,7 +123,6 @@ export function requestOperation(path: string): DiagnosticOperation {
   if (Object.hasOwn(requestOperations, route)) return requestOperations[route as keyof typeof requestOperations];
   if (/^\/api\/players\/[^/]+$/.test(route)) return 'player-record';
   if (/^\/api\/custom-scoreboards\/[^/]+$/.test(route)) return 'custom-scoreboard-record';
-  if (/^\/api\/broadcast\/stingers\/video\/(perfect|winner)$/.test(route)) return 'stinger-video';
   if (route.startsWith('/assets/')) return 'asset-image';
   return 'other-local-request';
 }

@@ -1,6 +1,8 @@
 import { useAppearance, useAppearanceStyle } from './appearance/AppearanceProvider';
 import { useScoreboardContrast } from './appearance/useScoreboardContrast';
 import { DisplayText } from './DisplayText';
+import { TeamBattleOverlay } from './teamBattle/TeamBattleBoard';
+import { MultistreamOverlay } from './multistream/MultistreamOverlay';
 import { BracketScreen } from './BracketScreen';
 import { isBracketOverlayPath } from './overlayPresentation';
 import { useScoreboardTextFit } from './useScoreboardTextFit';
@@ -22,7 +24,8 @@ import { VersusOverlay } from './VersusOverlay';
 import { PlayerStatsOverlay } from './playerStats/PlayerStatsOverlay';
 import { isPlayerStatsOverlayPath } from './overlayPresentation';
 import { TopEightMatchupsOverlay } from './TopEightMatchupsOverlay';
-import { displayFlagLabel, displayFlagUrl, sponsorLine } from './overlayPlayerPresentation';
+import { useDisplayFlagLabel, displayFlagUrl, sponsorLine } from './overlayPlayerPresentation';
+import { SlantedFlagArtwork } from './scoreboardThemes/SlantedFlagArtwork';
 import { ScoreboardDetails } from './scoreboardDetails/ScoreboardDetails';
 import { ScoreboardPlayerName } from './ScoreboardPlayerName';
 import { useLogoAssetUrl } from '../hooks/useLogoAssetUrl';
@@ -37,7 +40,6 @@ import { useScoreboardSwap } from './useScoreboardSwap';
 import { AnnouncementOverlay } from './AnnouncementOverlay';
 import { CatalogImage } from './CatalogImage';
 import { QueueTickerOverlay } from './queueTicker/QueueTicker';
-import { StingersOverlay } from './stingers/StingersOverlay';
 import { ScoreboardSponsors } from './scoreboardSponsors/ScoreboardSponsors';
 import { ScoreboardSponsorLogo } from './scoreboardSponsors/ScoreboardSponsorLogo';
 import { ScoreboardPlayerPhotos } from './scoreboardPhotos/ScoreboardPlayerPhotos';
@@ -52,17 +54,27 @@ type ScoreboardFrameProps = {
 };
 
 export function OverlayView() {
+  if (window.location.pathname === '/overlay/team-battle') return <TeamBattleOverlay />;
   if (window.location.pathname === '/overlay/queue-ticker') return <QueueTickerOverlay />;
-  if (window.location.pathname === '/overlay/stingers') return <StingersOverlay />;
   if (isBracketOverlayPath(window.location.pathname)) return <BracketScreen />;
   if (isCommentatorOverlayPath(window.location.pathname)) return <CommentatorOverlay />;
   if (isVersusOverlayPath(window.location.pathname)) return <VersusOverlay />;
   if (isPlayerStatsOverlayPath(window.location.pathname)) return <PlayerStatsOverlay />;
   if (isTopEightMatchupsOverlayPath(window.location.pathname)) return <TopEightMatchupsOverlay />;
+  if (window.location.pathname === '/overlay/multistream') {
+    return <MultistreamOverlay>{(match) => <MatchScoreboard selectedSet={match} tile />}</MultistreamOverlay>;
+  }
   return <MatchOverlayView />;
 }
 
 function MatchOverlayView() {
+  const { state, error } = useOverlayState();
+  return <MatchScoreboard selectedSet={state?.selectedSet} error={error} />;
+}
+
+function MatchScoreboard({ selectedSet, error, tile = false }: {
+  selectedSet?: SelectedSetState; error?: string; tile?: boolean;
+}) {
   const [photoTopInset, setPhotoTopInset] = useState(0);
   const appearanceStyle = useAppearanceStyle('scoreboard');
   const {
@@ -71,8 +83,6 @@ function MatchOverlayView() {
   } = useAppearance();
   const selectedFontFamily = useScoreboardFontFamily(scoreboardFont);
   const { t } = useTranslation(['overlay', 'common']);
-  const { state, error } = useOverlayState();
-  const selectedSet = state?.selectedSet;
   const announcementSurface = announcementSurfaceFromOverlayPath(window.location.pathname);
   const entranceRef = useOverlayEntrance(
     scoreboardEntrance,
@@ -84,7 +94,7 @@ function MatchOverlayView() {
     Boolean(selectedSet && !announcementSurface && !selectedSet.customScoreboardId)
   );
   const presentation = resolveOverlayPresentation(
-    announcementSurface ? '/overlay/active/main' : window.location.pathname,
+    announcementSurface || tile ? '/overlay/active/main' : window.location.pathname,
     selectedSet?.stylingGameId ?? selectedSet?.gameId
   );
   if (!presentation) {
@@ -113,7 +123,11 @@ function MatchOverlayView() {
       appearance.secondaryColor,
       Boolean(selectedSet && sponsorLine(selectedSet.playerOne)),
       Boolean(selectedSet && sponsorLine(selectedSet.playerTwo)),
-      selectedSet?.broadcast?.infoBarEnabled
+      selectedSet?.broadcast?.infoBarEnabled,
+      selectedSet?.broadcast?.scoresVisible,
+      selectedSet?.broadcast?.sponsorsVisible,
+      selectedSet?.broadcast?.sponsorThemeColors,
+      selectedSet?.broadcast?.roundVisible
     ])
   );
 
@@ -131,14 +145,16 @@ function MatchOverlayView() {
 
   if (customScoreboard.scoreboard && customScoreboard.frameUrl) {
     return (
-      <ScoreboardSource selectedSet={selectedSet}>
+      <ScoreboardSource selectedSet={selectedSet} fixedCanvas={tile}>
         <main className="overlay" data-custom-scoreboard-id={customScoreboard.scoreboard.id}>
           <CustomScoreboardCanvas
+            showPhotoMasks={!tile}
             animateEntrance
             scoreboard={customScoreboard.scoreboard}
             frameUrl={customScoreboard.frameUrl}
             selectedSet={selectedSet}
             logoUrl={logoUrl}
+            showScores={selectedSet.broadcast?.customScoresVisible}
           />
           {error && (
             <div className="overlay-connection-status" role="status">
@@ -151,10 +167,11 @@ function MatchOverlayView() {
   }
 
   return (
-    <ScoreboardSource selectedSet={selectedSet}>
+    <ScoreboardSource selectedSet={selectedSet} fixedCanvas={tile}>
       <main
         ref={entranceRef}
         className={`overlay ${profile.overlay.themeClass}`}
+        data-sponsor-theme-colors={selectedSet.broadcast?.sponsorThemeColors === false ? 'off' : undefined}
         style={
           {
             ...appearanceStyle,
@@ -166,8 +183,9 @@ function MatchOverlayView() {
         data-game-id={profile.id}
         data-overlay-template={profile.overlay.template}
       >
-        <ScoreboardSponsors selectedSet={selectedSet}>
+        <ScoreboardSponsors selectedSet={selectedSet} enabled={selectedSet.broadcast?.sponsorsVisible !== false}>
           <ScoreboardPlayerPhotos
+            showPhotoMasks={!tile}
             selectedSet={selectedSet}
             stylingGameId={profile.id}
             logoUrl={logoUrl}
@@ -188,6 +206,7 @@ function MatchOverlayView() {
 }
 
 function CommentatorOverlay() {
+  const { t } = useTranslation('operator');
   const { appearance } = useAppearance();
   const appearanceStyle = useAppearanceStyle();
   const { state, error } = useCommentatorState();
@@ -206,7 +225,7 @@ function CommentatorOverlay() {
       <section
         key={state.updatedAt}
         className={`commentator-lower-third is-${state.presentation}`}
-        aria-label="Commentators"
+        aria-label={t('live.overlayNames.commentators')}
       >
         <CommentatorIdentity side="left" {...state.commentators[0]} />
         <div className="commentator-event-mark">
@@ -242,13 +261,14 @@ function CommentatorIdentity({ side, name, handle }: { side: 'left' | 'right'; n
 }
 
 function ScoreboardFrame({ profile, selectedSet }: ScoreboardFrameProps) {
+  const showScores = selectedSet.broadcast?.scoresVisible !== false;
   return (
-    <section className="overlay-frame" style={topHudStyle(profile)}>
-      <PlayerPlate player={selectedSet.playerOne} selectedSet={selectedSet} side="left" profile={profile} />
-      {profile.overlay.showMatchChip !== false && (
+    <section className={`overlay-frame${showScores ? '' : ' is-score-hidden'}`} style={topHudStyle(profile)}>
+      <PlayerPlate player={selectedSet.playerOne} selectedSet={selectedSet} side="left" profile={profile} showScores={showScores} />
+      {profile.overlay.showMatchChip !== false && selectedSet.broadcast?.roundVisible !== false && (
         <MatchChip profile={profile} selectedSet={selectedSet} />
       )}
-      <PlayerPlate player={selectedSet.playerTwo} selectedSet={selectedSet} side="right" profile={profile} />
+      <PlayerPlate player={selectedSet.playerTwo} selectedSet={selectedSet} side="right" profile={profile} showScores={showScores} />
     </section>
   );
 }
@@ -258,13 +278,16 @@ type PlayerPlateProps = {
   selectedSet: SelectedSetState;
   side: 'left' | 'right';
   profile: GameProfile;
+  showScores: boolean;
 };
 
-function PlayerPlate({ player, selectedSet, side, profile }: PlayerPlateProps) {
+function PlayerPlate({ player, selectedSet, side, profile, showScores }: PlayerPlateProps) {
+  const displayFlagLabel = useDisplayFlagLabel();
   const { t } = useTranslation(['overlay', 'common']);
   const name = matchPlayerName(player, selectedSet);
-  const sponsor = sponsorLine(player);
-  const flagUrl = displayFlagUrl(player.country, player.displayFlag);
+  const sponsor = selectedSet.broadcast?.sponsorsVisible === false ? '' : sponsorLine(player);
+  const flagUrl = selectedSet.broadcast?.flagsVisible === false ? undefined : displayFlagUrl(player.country, player.displayFlag);
+  const flagLabel = displayFlagLabel(player.country, player.displayFlag);
   const copyRef = useScoreboardTextFit({
     name,
     sponsor,
@@ -280,12 +303,13 @@ function PlayerPlate({ player, selectedSet, side, profile }: PlayerPlateProps) {
         <span
           className="overlay-player-flag"
           role="img"
-          aria-label={displayFlagLabel(player.country, player.displayFlag)}
-          style={{ '--scoreboard-flag-image': `url(${JSON.stringify(flagUrl)})` } as CSSProperties}
-        />
+          aria-label={flagLabel}
+        >
+          <SlantedFlagArtwork url={flagUrl} label={flagLabel} right={side === 'right'} />
+        </span>
       )}
       <div className="overlay-player-copy" ref={copyRef}>
-        <ScoreboardSponsorLogo side={side} />
+        {sponsor && <ScoreboardSponsorLogo side={side} />}
         <span className="overlay-player-identity" data-scoreboard-swap-text={side}>
           <strong className="overlay-player-name">
             <ScoreboardPlayerName
@@ -298,14 +322,16 @@ function PlayerPlate({ player, selectedSet, side, profile }: PlayerPlateProps) {
           </strong>
         </span>
       </div>
-      <span
-        className="overlay-player-score"
-        aria-label={t('overlay:playerScore', { player: player.name, score: player.score })}
-      >
-        <span className="overlay-player-score-text" data-scoreboard-swap-text={side}>
-          {player.score}
+      {showScores && (
+        <span
+          className="overlay-player-score"
+          aria-label={t('overlay:playerScore', { player: player.name, score: player.score })}
+        >
+          <span className="overlay-player-score-text" data-scoreboard-swap-text={side}>
+            {player.score}
+          </span>
         </span>
-      </span>
+      )}
     </article>
   );
 }

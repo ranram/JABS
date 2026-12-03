@@ -1,6 +1,6 @@
 import { useRef, type Dispatch, type SetStateAction } from 'react';
 import type { OverlayState } from '@shared/models';
-import type { StartggVideogame } from '@shared/startggVideogames';
+import type { GameChoice } from './GameSelect';
 import { api } from '../../api';
 import { standaloneGameContext } from './generatorGameContext';
 
@@ -50,7 +50,7 @@ export function useStreamSetupActions({
   }
 
   return {
-    selectExhibitionGame: async (game: StartggVideogame) => {
+    selectExhibitionGame: async (game: GameChoice) => {
       if (tournamentLoaded) return;
       const context = standaloneGameContext(game);
       const assetCatalogSlug = context.assetCatalogSlug;
@@ -61,7 +61,7 @@ export function useStreamSetupActions({
             // Other games use the standard single-character scoring profile.
             gameId: context.gameId ?? 'street-fighter-6',
             gameName: context.gameName ?? game.name,
-            videogameId: game.id,
+            videogameId: game.videogameId,
             assetCatalogSlug,
             updatedAt
           }),

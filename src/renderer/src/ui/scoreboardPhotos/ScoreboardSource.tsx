@@ -14,9 +14,9 @@ function hasPhotoHeadroom() {
   return window.innerHeight >= window.innerWidth * (1140 / 1920);
 }
 
-export function ScoreboardSource({ children, selectedSet }: { children: ReactNode; selectedSet: SelectedSetState }) {
+export function ScoreboardSource({ children, selectedSet, fixedCanvas }: { children: ReactNode; selectedSet: SelectedSetState; fixedCanvas?: boolean }) {
   const hasRoom = useSyncExternalStore(subscribeResize, hasPhotoHeadroom);
-  const extension = hasRoom ? scoreboardPhotoExtension(scoreboardPhotoLayout(selectedSet), 'extendAbove') : 0;
+  const extension = hasRoom && !fixedCanvas ? scoreboardPhotoExtension(scoreboardPhotoLayout(selectedSet), 'extendAbove') : 0;
   return (
     <ScoreboardSourceHeadroomContext.Provider value={extension}>
       <div

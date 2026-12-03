@@ -1,4 +1,3 @@
-import type { StingerKind, StingerPlaybackResult } from '@shared/stingers';
 import type { SelectedSetState } from '@shared/models';
 import { scoreLimitForPlayer } from '@shared/gameProfiles';
 import type { StreamDeckCommand, StreamDeckResult } from '@shared/streamDeck';
@@ -19,7 +18,6 @@ export type StreamDeckContext = {
   selectorAvailable: boolean;
   openSelector(): void;
   openPlayers(): void;
-  playStinger?(kind: StingerKind): Promise<StingerPlaybackResult>;
   queue?: QueueController;
   confirmation: ReturnType<typeof useWorkspaceShortcuts>;
   controls?: StreamDeckMatchControls;
@@ -28,7 +26,7 @@ export type StreamDeckContext = {
 /** Dispatch Stream Deck actions through the operator controls. */
 export function createStreamDeckExecutor(current: () => StreamDeckContext) {
   let pending:
-    { id: string; kind: 'queue' | 'players' | 'scores' | 'stinger'; version?: string; revision?: number } | undefined;
+    { id: string; kind: 'queue' | 'players' | 'scores'; version?: string; revision?: number } | undefined;
   return async (command: StreamDeckCommand): Promise<StreamDeckResult> => {
     const context = current();
     const { selectedSet: set, queue, controls, confirmation } = context;
@@ -52,7 +50,7 @@ export function createStreamDeckExecutor(current: () => StreamDeckContext) {
       }
       return (await confirmation.confirm()) ? 'completed' : 'blocked';
     }
-    const liveControl = action.startsWith('score-') || action.startsWith('stinger-') || action === 'swap-commentators';
+    const liveControl = action.startsWith('score-') || action === 'swap-commentators';
     const allowedPopups = liveControl
       ? '[role="dialog"]'
       : '[data-tutorial="queue-panel"], [data-tutorial="set-selector"]';
@@ -72,16 +70,6 @@ export function createStreamDeckExecutor(current: () => StreamDeckContext) {
       return 'completed';
     }
     if (context.blocked || (!liveControl && isTypingTarget(document.activeElement))) return 'blocked';
-    if (action === 'stinger-perfect' || action === 'stinger-winner') {
-      if (!context.playStinger || (action === 'stinger-winner' && (!set || command.expectedVersion !== set.updatedAt)))
-        return 'blocked';
-      const result = await context.playStinger(action === 'stinger-perfect' ? 'perfect' : 'winner');
-      if (result !== 'unconfigured') return result;
-      const latest = current().confirmation;
-      if (!latest.requestRemoteConfirmation(action, command.id)) return 'blocked';
-      pending = { id: command.id, kind: 'stinger' };
-      return 'confirmation-required';
-    }
     if (action.startsWith('queue-') || action === 'clear-queue') {
       if (
         !queue?.state ||

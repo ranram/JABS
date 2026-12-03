@@ -1,6 +1,8 @@
 mod realtime;
 mod assets;
 mod selection;
+mod live_scores;
+pub(crate) use live_scores::{apply_reset_scores, apply_score, apply_swap_players};
 mod web;
 #[cfg(debug_assertions)]
 mod dev_web;
@@ -41,11 +43,6 @@ fn loopback_address(port: u16) -> SocketAddrV4 {
 }
 
 pub async fn serve(listener: TcpListener, port: u16, runtime: Arc<RuntimeState>) -> io::Result<()> {
-    let stinger_runtime = runtime.clone();
-    tokio::spawn(async move {
-        let mut interval = tokio::time::interval(std::time::Duration::from_secs(1));
-        loop { interval.tick().await; stinger_runtime.stingers.expire(); }
-    });
     tokio::spawn(crate::match_queue::engine::run(runtime.clone()));
     tokio::spawn(crate::queue_ticker::run(runtime.clone()));
     crate::versus_history::watch(runtime.clone());
@@ -69,16 +66,18 @@ pub async fn serve(listener: TcpListener, port: u16, runtime: Arc<RuntimeState>)
             header::CONTENT_TYPE,
             header::HeaderName::from_static("x-jabs-action"),
         ])
+        .expose_headers([header::HeaderName::from_static(crate::artwork_eye_positions::HEADER)])
         .allow_credentials(true);
     let app = Router::new()
         .route("/api/diagnostics/renderer", post(crate::diagnostics::commands::overlay_diagnostic)
             .layer(DefaultBodyLimit::max(1024)))
         .merge(crate::player_library::routes::router())
         .merge(crate::player_stats::router())
-        .merge(crate::stingers::router())
         .merge(crate::match_queue::router())
         .merge(crate::scoreboard_photos::router())
         .merge(crate::queue_ticker::router())
+        .merge(crate::team_battle::router())
+        .merge(crate::top_eight_character_framing::router())
         .route("/api/health", get({
             let runtime = runtime.clone();
             move || health(port, runtime)
@@ -115,8 +114,7 @@ pub async fn serve(listener: TcpListener, port: u16, runtime: Arc<RuntimeState>)
         .route("/assets/player-photos/{asset_id}", get(player_photo_asset))
         .route("/api/assets/game-characters", get(game_character_assets).put(update_character_framing_group))
         .route("/api/assets/game-characters/prepare", post(crate::startgg_characters::prepare))
-        .route("/assets/game-characters/{game_id}/{asset_id}", get(game_character_asset))
-        .route("/assets/game-character-portraits/{game_id}/{asset_id}", get(game_character_portrait))
+        .route("/assets/game-characters/{game_id}/{asset_id}", get(assets::game_character_asset))
         // Custom scoreboard files and settings
         .route("/api/custom-scoreboards", get(custom_scoreboards))
         .route(
@@ -221,7 +219,6 @@ async fn update_selected_set(
                     &runtime.database, &previous, &next.selected_set,
                     &runtime.game_asset_directory, &runtime.player_photo_directory,
                 );
-                runtime.stingers.score_updated(&previous, &next.selected_set);
             }
             secure_json(Json(state))
         },
@@ -271,9 +268,11 @@ async fn select_exhibition_game(
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct ScoreBody {
     side: String,
     score: u32,
+    updated_at: Option<String>,
 }
 
 async fn set_score(
@@ -284,14 +283,7 @@ async fn set_score(
     if let Some(response) = reject_untrusted_mutation(&headers) {
         return response;
     }
-    let previous = runtime.overlay.selected_set().ok();
-    let result = runtime.overlay.set_score(&runtime.database, &body.side, body.score);
-    if let (Some(previous), Ok(state)) = (previous, &result) {
-        if let Ok(next) = serde_json::from_value::<crate::state::OverlayState>(state.clone()) {
-            runtime.stingers.score_updated(&previous, &next.selected_set);
-        }
-    }
-    state_result(result)
+    state_result(apply_score(&runtime, &body.side, body.score, body.updated_at.as_deref()))
 }
 
 #[derive(Deserialize)]
@@ -314,16 +306,21 @@ async fn choose_broadcast_winner(
     ))
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ResetScoresQuery {
+    updated_at: Option<String>,
+}
+
 async fn reset_scores(
     State(runtime): State<Arc<RuntimeState>>,
     headers: HeaderMap,
+    Query(query): Query<ResetScoresQuery>,
 ) -> Response {
     if let Some(response) = reject_untrusted_mutation(&headers) {
         return response;
     }
-    let result = runtime.overlay.reset_scores(&runtime.database);
-    if result.is_ok() { runtime.stingers.reset_completion(); }
-    state_result(result)
+    state_result(apply_reset_scores(&runtime, query.updated_at.as_deref()))
 }
 
 async fn swap_players(
@@ -333,17 +330,7 @@ async fn swap_players(
     if let Some(response) = reject_untrusted_mutation(&headers) {
         return response;
     }
-    let previous = runtime.overlay.selected_set().ok();
-    let result = runtime.overlay.swap_players(&runtime.database);
-    if let (Some(previous), Ok(state)) = (previous, &result) {
-        if let Ok(next) = serde_json::from_value::<crate::state::OverlayState>(state.clone()) {
-            let _ = runtime.versus_screen.restore_media_for_match_change(
-                &runtime.database, &previous, &next.selected_set,
-                &runtime.game_asset_directory, &runtime.player_photo_directory,
-            );
-        }
-    }
-    state_result(result)
+    state_result(apply_swap_players(&runtime, None))
 }
 
 // Broadcast settings and match history
@@ -606,30 +593,6 @@ async fn update_character_framing_group(
     }
 }
 
-async fn game_character_asset(
-    State(runtime): State<Arc<RuntimeState>>,
-    AxumPath((game_id, asset_id)): AxumPath<(String, String)>,
-) -> Response {
-    let resolved = crate::catalogs::resolve_game_character_asset(
-        &runtime.game_asset_directory,
-        &game_id,
-        &asset_id,
-    );
-    serve_resolved_raster(resolved, "Character artwork").await
-}
-
-async fn game_character_portrait(
-    State(runtime): State<Arc<RuntimeState>>,
-    AxumPath((game_id, asset_id)): AxumPath<(String, String)>,
-) -> Response {
-    let resolved = crate::catalogs::resolve_game_character_portrait(
-        &runtime.game_asset_directory,
-        &game_id,
-        &asset_id,
-    );
-    serve_resolved_raster(resolved, "Character portrait").await
-}
-
 async fn catalog_raster_asset(
     directory: &std::path::Path,
     asset_id: &str,
@@ -643,6 +606,14 @@ pub(crate) async fn serve_resolved_raster(
     resolved: Option<(std::path::PathBuf, &'static str)>,
     asset_label: &str,
 ) -> Response {
+    serve_raster(resolved, asset_label, None).await
+}
+
+async fn serve_raster(
+    resolved: Option<(std::path::PathBuf, &'static str)>,
+    asset_label: &str,
+    eye_position_runtime: Option<(Arc<RuntimeState>, String, String)>,
+) -> Response {
     let Some((path, mime)) = resolved else {
         return secure_json((StatusCode::NOT_FOUND, Json(serde_json::json!({
             "error": format!("{asset_label} asset not found.")
@@ -650,8 +621,23 @@ pub(crate) async fn serve_resolved_raster(
     };
     match tokio::fs::read(path).await {
         Ok(bytes) if crate::catalogs::valid_raster_bytes(&bytes, mime) => {
+            let (bytes, eye_position) = if let Some((runtime, game_id, asset_id)) = eye_position_runtime {
+                let raster = tokio::task::spawn_blocking(move || {
+                    let position = crate::artwork_eye_positions::find(&runtime.database, &game_id, &asset_id, &bytes);
+                    (bytes, position)
+                }).await;
+                match raster {
+                    Ok(raster) => raster,
+                    Err(_) => return secure_json(StatusCode::INTERNAL_SERVER_ERROR),
+                }
+            } else {
+                (bytes, None)
+            };
             let mut response = Response::new(Body::from(bytes));
             response.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static(mime));
+            if let Some(value) = eye_position.and_then(|point| HeaderValue::from_str(&point.header()).ok()) {
+                response.headers_mut().insert(crate::artwork_eye_positions::HEADER, value);
+            }
             secure_json(response)
         }
         _ => secure_json((StatusCode::NOT_FOUND, Json(serde_json::json!({
@@ -973,13 +959,28 @@ async fn inspect_startgg_set(
     Json(body): Json<SelectedSetBody>,
 ) -> Response {
     if let Some(response) = reject_untrusted_mutation(&headers) { return response; }
-    match fetch_selected_set(&runtime, &body).await {
+    inspect_set(&runtime, body).await
+}
+
+pub(crate) async fn inspect_set(runtime: &RuntimeState, body: SelectedSetBody) -> Response {
+    inspect_set_for_event(runtime, body, None).await
+}
+
+pub(crate) async fn inspect_set_for_event(runtime: &RuntimeState, body: SelectedSetBody, event_id: Option<&str>) -> Response {
+    match fetch_selected_set(runtime, &body).await {
         Ok(Some(mut selected_set)) => {
+            if event_id.is_some() && selected_set.event_id.as_deref() != event_id {
+                return state_result(Err("This set is outside the event selected on JABS Desktop.".into()));
+            }
             if let Some(event_id) = selected_set.event_id.as_deref() {
                 let summary = serde_json::json!({
                     "id": selected_set.set_id,
                     "state": selected_set.state,
                     "doubleDq": selected_set.upstream_double_dq,
+                    "startggBestOf": selected_set.startgg_best_of,
+                    "phase": selected_set.phase,
+                    "phaseGroup": selected_set.phase_group,
+                    "round": selected_set.round,
                     "entrantOne": { "id": selected_set.player_one.entrant_id },
                     "entrantTwo": { "id": selected_set.player_two.entrant_id },
                 });
@@ -1439,7 +1440,7 @@ mod tests {
         let initial = runtime.overlay.selected_set().unwrap();
         let response = super::select_exhibition_game(State(runtime.clone()), headers.clone(), Json(ExhibitionGameSelection {
             game_id: "street-fighter-6".into(), game_name: "Vampire Savior The Lord of Vampire".into(),
-            videogame_id: "582".into(), asset_catalog_slug: "vampire-savior-the-lord-of-vampire".into(),
+            videogame_id: Some("582".into()), asset_catalog_slug: "vampire-savior-the-lord-of-vampire".into(),
             updated_at: initial.updated_at,
         })).await;
         assert_eq!(response.status(), axum::http::StatusCode::OK);
@@ -1449,18 +1450,21 @@ mod tests {
         exhibition.station = Some("Station 1".into());
         let response = super::update_selected_set(State(runtime.clone()), headers.clone(), Ok(Json(exhibition))).await;
         assert_eq!(response.status(), axum::http::StatusCode::OK);
-        let response = super::set_score(State(runtime.clone()), headers.clone(), Json(super::ScoreBody { side: "one".into(), score: 1 })).await;
+        let response = super::set_score(State(runtime.clone()), headers.clone(), Json(super::ScoreBody { side: "one".into(), score: 1, updated_at: None })).await;
         assert_eq!(response.status(), axum::http::StatusCode::OK);
         assert_eq!(runtime.versus_screen.current().unwrap(), before_score);
 
         let exhibition = runtime.overlay.selected_set().unwrap();
         let response = super::select_exhibition_game(State(runtime.clone()), headers.clone(), Json(ExhibitionGameSelection {
-            game_id: "street-fighter-6".into(), game_name: "Street Fighter 6".into(),
-            videogame_id: "43868".into(), asset_catalog_slug: "street-fighter-6".into(),
+            game_id: "e-s-laf".into(), game_name: "E's Laf++".into(),
+            videogame_id: None, asset_catalog_slug: "e-s-laf".into(),
             updated_at: exhibition.updated_at,
         })).await;
         assert_eq!(response.status(), axum::http::StatusCode::OK);
         assert_reset(&runtime);
+        let selected = runtime.overlay.selected_set().unwrap();
+        assert_eq!(selected.game_id, "e-s-laf");
+        assert!(selected.videogame_id.is_none());
         assert_eq!(runtime.versus_screen.replace(&runtime.database, delayed_edit).unwrap_err(), crate::persisted_state::STALE_SETTINGS);
 
         adjust(&runtime);

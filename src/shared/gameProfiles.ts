@@ -1,22 +1,8 @@
+import type characterTeamPolicies from './characterTeamPolicies.json';
 import type { SelectedSetState } from './models';
 import matchFormatPoliciesJson from './matchFormatPolicies.json';
 
-export type GameId =
-  | 'street-fighter-6'
-  | 'tekken-8'
-  | 'avatar-legends'
-  | 'marvel-tokon'
-  | 'guilty-gear-strive'
-  | '2xko'
-  | 'blazblue-centralfiction'
-  | 'fatal-fury-city-of-the-wolves'
-  | 'granblue-fantasy-versus-rising'
-  | 'king-of-fighters-xv'
-  | 'melty-blood-type-lumina'
-  | 'mortal-kombat-1'
-  | 'ultimate-marvel-vs-capcom-3'
-  | 'super-smash-bros-ultimate'
-  | 'under-night-in-birth-ii-sys-celes';
+export type GameId = keyof typeof characterTeamPolicies;
 
 export type ScoreMode = 'games' | 'rounds' | 'custom';
 
@@ -35,7 +21,8 @@ export type OverlayTemplateId =
   | 'mk1-brutality'
   | 'umvc3-hyper'
   | 'smash-stock'
-  | 'under-night-grd';
+  | 'under-night-grd'
+  | 'es-laf-crest';
 
 export type OverlayHudSafeZone = {
   top: number;
@@ -419,6 +406,24 @@ export const gameProfiles: Record<GameId, GameProfile> = {
       }
     },
     editableFields: ['character', 'team', 'country', 'state', 'pronouns', 'seed', 'xHandle']
+  },
+  'e-s-laf': {
+    id: 'e-s-laf',
+    label: "E's Laf++",
+    styleName: 'Fatal Shift [ESL++]',
+    shortLabel: "E's Laf++",
+    scoreMode: 'games',
+    maxScore: 3,
+    terminology: { set: 'Set', game: 'Game', playerOne: 'P1', playerTwo: 'P2' },
+    overlay: {
+      template: 'es-laf-crest',
+      themeClass: 'theme-es-laf',
+      accent: '#FF8F00',
+      background: '#111423',
+      hudSafeZone: { top: 15, bottom: 65, sidePadding: 205, centerWidth: 196, gap: 96 },
+      broadcastSafeZone: { height: 26, railWidth: 450, centerWidth: 200, logoHeight: 58 }
+    },
+    editableFields: ['character', 'team', 'country', 'state', 'pronouns', 'seed', 'xHandle']
   }
 };
 
@@ -462,12 +467,14 @@ const startggVideogameNames: Record<string, GameId> = {
   'ultimate marvel versus capcom 3': 'ultimate-marvel-vs-capcom-3',
   'super smash bros ultimate': 'super-smash-bros-ultimate',
   'under night in birth ii sys celes': 'under-night-in-birth-ii-sys-celes',
-  'under night in birth sys celes': 'under-night-in-birth-ii-sys-celes'
+  'under night in birth sys celes': 'under-night-in-birth-ii-sys-celes',
+  'e s laf plus plus': 'e-s-laf'
 };
 
 function normalizeStartggVideogameName(name: string): string {
   return name
     .replace(/[©®™℠]/g, ' ')
+    .replace(/\+\s*\+/gu, ' plus plus ')
     .normalize('NFKD')
     .replace(/\p{Mark}+/gu, '')
     .toLowerCase()

@@ -17,7 +17,7 @@ type Subject = LibraryIdentity & {
   playerPhotoAssetId?: string;
   portraitAssetId?: string;
 };
-type SavedDefaults = Partial<Omit<Subject, 'name' | 'playerId'>>;
+type SavedDefaults = Partial<Omit<Subject, 'playerId'>>;
 const reusableProfileFields = ['xHandle', 'pronouns', 'country', 'state', 'displayFlag'] as const;
 const characterFields = ['character', 'characters', 'characterAssetId', 'portraitAssetId'] as const;
 
@@ -45,7 +45,8 @@ export function useSavedPlayerDefaults<T extends Subject>(
   subjects: T[],
   gameKey: string,
   apply: (original: T[], saved: SavedDefaults[]) => void,
-  sourceKey?: string
+  sourceKey?: string,
+  { useNameOverride = false }: { useNameOverride?: boolean } = {}
 ) {
   const revision = useCatalogRevision();
   const previous = useRef<{ key: string; originals: T[]; applied: T[] } | undefined>(undefined);
@@ -108,6 +109,9 @@ export function useSavedPlayerDefaults<T extends Subject>(
           }
           return {
             ...profile,
+            ...(useNameOverride
+              ? { name: player.overriddenFields.includes('name') && saved.name.trim() ? saved.name : original.name }
+              : {}),
             localPlayerId: saved.localPlayerId,
             ...artwork,
             ...(!original.playerPhotoAssetId ? { playerPhotoAssetId: saved.playerPhotoAssetId } : {})
@@ -143,5 +147,5 @@ export function useSavedPlayerDefaults<T extends Subject>(
     return () => {
       active = false;
     };
-  }, [key, revision]);
+  }, [key, revision, useNameOverride]);
 }

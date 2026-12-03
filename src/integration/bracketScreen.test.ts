@@ -9,7 +9,7 @@ import {
   type BracketScreenState,
   type BracketSettings
 } from '@shared/bracketScreen';
-import { mountView } from '../renderer/src/hooks/hookTestHarness';
+import { deferred, mountView } from '../renderer/src/hooks/hookTestHarness';
 import { initializeI18n, i18n } from '../renderer/src/i18n';
 import { BracketScreenControls } from '../renderer/src/ui/operator/BracketScreenControls';
 import { BracketPresentation } from '../renderer/src/ui/BracketScreen';
@@ -17,10 +17,12 @@ import { bracketLayout, bracketConnections } from '../renderer/src/ui/bracketLay
 
 const transport = vi.hoisted(() => ({
   state: undefined as BracketScreenState | undefined,
+  load: vi.fn<() => Promise<BracketScreenState | undefined>>(),
   groups: vi.fn(),
   save: vi.fn(),
   logo: vi.fn(async (id: string) => `data:image/png;base64,${id}`)
 }));
+transport.load.mockImplementation(async () => transport.state);
 vi.mock('../renderer/src/hooks/useBracketScreenState', () => ({
   useBracketScreenState: () => ({ state: transport.state })
 }));
@@ -29,13 +31,36 @@ vi.mock('../renderer/src/hooks/useOverlayState', () => ({
 }));
 vi.mock('../renderer/src/api', () => ({
   api: {
-    bracketScreenState: async () => transport.state,
+    bracketScreenState: () => transport.load(),
     updateBracketScreenSettings: transport.save,
     phaseGroups: transport.groups,
     logoAssetUrl: transport.logo,
     refreshBracketScreen: async () => transport.state
   }
 }));
+
+it('fits the bracket preview when live state arrives before the settings draft', async () => {
+  await initializeI18n();
+  const live = bracketScreenStateSchema.parse({
+    settings: { stylingGameId: 'street-fighter-6', updatedAt: '2026-10-13T00:00:00Z' }
+  });
+  const settings = deferred<BracketScreenState>();
+  transport.load.mockReturnValueOnce(settings.promise);
+  const shellWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1152);
+  const shellHeight = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(648);
+  try {
+    const view = await mountView(() =>
+      h(MantineProvider, { env: 'test' }, h(BracketScreenControls, { live, phases: [], profiles: [], logos: [] }))
+    );
+    expect(view.container.querySelector('.bracket-preview-stage')).toBeNull();
+    await act(async () => settings.resolve(live));
+    expect(view.container.querySelector<HTMLElement>('.bracket-preview-stage')?.style.transform).toContain('scale(0.6)');
+    await view.unmount();
+  } finally {
+    shellWidth.mockRestore();
+    shellHeight.mockRestore();
+  }
+});
 
 it('limits large brackets to readable views and configures pending pools without loading the entire phase', async () => {
   await initializeI18n();
@@ -327,12 +352,12 @@ it('limits large brackets to readable views and configures pending pools without
   live.settings.heading = 'Finals';
   live.settings.eventLabel = 'SF6';
   await obs.rerender();
-  expect(obs.container.querySelector('header > div > span')?.textContent).toBe('Finals');
+  expect(obs.container.querySelector('.broadcast-header-headline')?.textContent).toBe('Finals');
   expect(obs.container.querySelector('header small')?.textContent).toBe('SF6 · Top 16');
   live.settings.heading = '';
   live.settings.eventLabel = '';
   await obs.rerender();
-  expect(obs.container.querySelector('header > div > span')?.textContent).toBe('Bracket');
+  expect(obs.container.querySelector('.broadcast-header-headline')?.textContent).toBe('Bracket');
   expect(obs.container.querySelector('header small')?.textContent).toBe('Singles · Top 16');
   live.snapshot.groupCount = 2;
   await obs.rerender();

@@ -7,8 +7,7 @@ import type {
   SetSummary,
   StartggEvent,
   StartggPageInfo,
-  StartggPhase,
-  StartggPhaseGroup,
+  StartggSetsResult,
   StartggPhaseGroupsResult,
   StartggResultMeta,
   StartggSetScope,
@@ -52,17 +51,8 @@ export function useBracketBrowser({
   } = state;
   const setTournamentSlug = (value: SetStateAction<string>) => setField('tournamentSlug', value);
   const setRecentTournaments = (value: SetStateAction<RecentTournament[]>) => setField('recentTournaments', value);
-  const setEvents = (value: SetStateAction<StartggEvent[]>) => setField('events', value);
-  const setSelectedEventId = (value: SetStateAction<string>) => setField('selectedEventId', value);
   const setSelectionGameId = (value: SetStateAction<GameId | ''>) => setField('selectionGameId', value);
-  const setPhases = (value: SetStateAction<StartggPhase[]>) => setField('phases', value);
-  const setSelectedPhaseId = (value: SetStateAction<string>) => setField('selectedPhaseId', value);
-  const setPhaseGroups = (value: SetStateAction<StartggPhaseGroup[]>) => setField('phaseGroups', value);
-  const setSelectedPhaseGroupId = (value: SetStateAction<string>) => setField('selectedPhaseGroupId', value);
-  const setPhaseGroupPageInfo = (value: SetStateAction<StartggPageInfo | undefined>) =>
-    setField('phaseGroupPageInfo', value);
   const setStationNumber = (value: SetStateAction<string>) => setField('stationNumber', value);
-  const setSetScope = (value: SetStateAction<StartggSetScope | undefined>) => setField('setScope', value);
   const setSets = (value: SetStateAction<SetSummary[]>) => setField('sets', value);
   const setStreamAssignments = (value: SetStateAction<StartggStreamAssignment[]>) =>
     setField('streamAssignments', value);
@@ -73,7 +63,6 @@ export function useBracketBrowser({
   const setSetSearchProgress = (value: SetStateAction<{ loaded: number; total: number } | undefined>) =>
     setField('setSearchProgress', value);
   const setSetPageInfo = (value: SetStateAction<StartggPageInfo | undefined>) => setField('setPageInfo', value);
-  const setSetPageLoading = (value: SetStateAction<boolean>) => setField('setPageLoading', value);
   const setSearchRequestRef = useRef(0);
   const loadedContextRef = useRef({ slug: '', eventId: '' });
   const setPageRequestRef = useRef(0);
@@ -121,16 +110,61 @@ export function useBracketBrowser({
     });
   }
 
+  function setPaging(loading: boolean): void {
+    setPageLoadingRef.current = loading;
+    setField('setPageLoading', loading);
+  }
+
   function replaceSetScope(scope: StartggSetScope | undefined): void {
-    if (setScopeKey(scope) !== currentSetScopeKey) {
+    if (setScopeKey(scope) !== setScopeKey(setScopeRef.current)) {
       patch({ bracketRefresh: undefined });
       resetSearchCatalog(true);
       setPageRequestRef.current += 1;
-      setPageLoadingRef.current = false;
-      setSetPageLoading(false);
+      setPaging(false);
     }
     setScopeRef.current = scope;
-    setSetScope(scope);
+    setField('setScope', scope);
+  }
+
+  async function readSetPage(
+    scope: StartggSetScope,
+    page: number,
+    requestId: number,
+    onLoaded?: (response: StartggSetsResult) => void,
+    background = false
+  ) {
+    if (!background) setLoading(true);
+    try {
+      const response = await startgg.sets(scope, page);
+      if (requestId === setPageRequestRef.current) {
+        recordResult(response);
+        recordSetRefresh(response);
+        patch({ sets: response.sets, setPageInfo: response.pageInfo });
+        onLoaded?.(response);
+      }
+      return response;
+    } finally {
+      if (requestId === setPageRequestRef.current) {
+        if (background) setPaging(false);
+        else setLoading(false);
+      }
+    }
+  }
+
+  function announceInitialSets(
+    result: PromiseSettledResult<StartggSetsResult>,
+    notices: Array<string | undefined>,
+    label: 'messages.showingEventSets' | 'messages.showingPhaseSets',
+    tone: 'success' | 'error' | 'warning'
+  ) {
+    if (result.status === 'fulfilled') {
+      notices.push(t(label, { shown: result.value.sets.length, total: result.value.pageInfo.total }));
+    } else {
+      recordFailure();
+      notices.push(t('messages.setsFailed', { message: errorMessage(result.reason, t('messages.loadSetsFailed')) }));
+      tone = 'error';
+    }
+    setMessage(notices.filter(Boolean).join(' '), tone);
   }
 
   const searchAbort = useRef<AbortController | undefined>(undefined);
@@ -289,6 +323,7 @@ export function useBracketBrowser({
     }
 
     setLoading(true);
+    let loadingSetPage = false;
     try {
       const response = await startgg.events(normalizedSlug);
       recordResult(response);
@@ -301,20 +336,23 @@ export function useBracketBrowser({
       const firstEventId = nextEvent ? String(nextEvent.id) : '';
       if (previous.slug !== normalizedSlug || previous.eventId !== firstEventId) await onContextChange?.(nextEvent);
       loadedContextRef.current = { slug: normalizedSlug, eventId: firstEventId };
-      patch({ tournamentSlug: normalizedSlug, loadedTournamentSlug: normalizedSlug });
-      setEvents(response.events);
-      setSelectedEventId(firstEventId);
-      setSelectionGameId(gameIdForStartggVideogame(nextEvent?.videogame) ?? '');
-      setPhases([]);
-      setSelectedPhaseId('');
-      setPhaseGroups([]);
-      setSelectedPhaseGroupId('');
-      setPhaseGroupPageInfo(undefined);
-      setStationNumber('');
+      patch({
+        tournamentSlug: normalizedSlug,
+        loadedTournamentSlug: normalizedSlug,
+        events: response.events,
+        selectedEventId: firstEventId,
+        selectionGameId: gameIdForStartggVideogame(nextEvent?.videogame) ?? '',
+        phases: [],
+        selectedPhaseId: '',
+        phaseGroups: [],
+        selectedPhaseGroupId: '',
+        phaseGroupPageInfo: undefined,
+        stationNumber: '',
+        sets: [],
+        streamAssignments: [],
+        setPageInfo: undefined
+      });
       replaceSetScope(undefined);
-      setSets([]);
-      setStreamAssignments([]);
-      setSetPageInfo(undefined);
       setRecentTournaments((current) =>
         [
           { slug: normalizedSlug, openedAt: new Date().toISOString() },
@@ -331,6 +369,7 @@ export function useBracketBrowser({
       if (firstEventId) {
         const eventNotice =
           response.warning === 'recent-history-not-saved' ? t('messages.recentHistoryNotSaved') : undefined;
+        loadingSetPage = true;
         await Promise.all([streamQueueRequest, selectEvent(firstEventId, eventNotice, response.events)]);
       } else {
         await streamQueueRequest;
@@ -346,7 +385,7 @@ export function useBracketBrowser({
       recordFailure();
       setMessage(errorMessage(error, t('messages.loadEventsFailed')), 'error');
     } finally {
-      setLoading(false);
+      if (!loadingSetPage) setLoading(false);
     }
   }
 
@@ -363,19 +402,19 @@ export function useBracketBrowser({
         return;
       }
     }
-    setSelectedEventId(eventId);
-    setSelectionGameId(
-      gameIdForStartggVideogame(event?.videogame) ?? ''
-    );
-    setSelectedPhaseId('');
-    setSelectedPhaseGroupId('');
-    setPhases([]);
-    setPhaseGroups([]);
-    setPhaseGroupPageInfo(undefined);
-    setStationNumber('');
-    setSets([]);
-    setSetSearch('');
-    setSetPageInfo(undefined);
+    patch({
+      selectedEventId: eventId,
+      selectionGameId: gameIdForStartggVideogame(event?.videogame) ?? '',
+      selectedPhaseId: '',
+      selectedPhaseGroupId: '',
+      phases: [],
+      phaseGroups: [],
+      phaseGroupPageInfo: undefined,
+      stationNumber: '',
+      sets: [],
+      setSearch: '',
+      setPageInfo: undefined
+    });
 
     if (!eventId) {
       replaceSetScope(undefined);
@@ -385,54 +424,29 @@ export function useBracketBrowser({
 
     const scope: StartggSetScope = { type: 'event', eventId };
     replaceSetScope(scope);
-    setLoading(true);
-    try {
-      const [phaseResult, setResult] = await Promise.allSettled([startgg.phases(eventId), startgg.sets(scope)]);
-      if (setScopeKey(setScopeRef.current) !== setScopeKey(scope)) return;
-      const notices: string[] = leadingNotice ? [leadingNotice] : [];
+    const requestId = ++setPageRequestRef.current;
+    const [setResult, phaseResult] = await Promise.allSettled([
+      readSetPage(scope, 1, requestId),
+      startgg.phases(eventId).then((response) => {
+        if (requestId === setPageRequestRef.current) setField('phases', response.phases);
+        return response;
+      })
+    ]);
+    if (requestId === setPageRequestRef.current) {
       if (phaseResult.status === 'fulfilled') {
         recordResult(phaseResult.value);
-        setPhases(phaseResult.value.phases);
-        notices.push(t('messages.loadedPhases', { count: phaseResult.value.phases.length }));
+        const notice = t('messages.loadedPhases', { count: phaseResult.value.phases.length });
+        announceInitialSets(setResult, [leadingNotice, notice], 'messages.showingEventSets', leadingNotice ? 'warning' : 'success');
       } else {
         recordFailure();
-        notices.push(
-          t('messages.phasesFailed', { message: errorMessage(phaseResult.reason, t('messages.loadPhasesFailed')) })
-        );
+        const notice = t('messages.phasesFailed', { message: errorMessage(phaseResult.reason, t('messages.loadPhasesFailed')) });
+        announceInitialSets(setResult, [leadingNotice, notice], 'messages.showingEventSets', 'error');
       }
-      if (setResult.status === 'fulfilled') {
-        recordResult(setResult.value);
-        recordSetRefresh(setResult.value);
-        setSets(setResult.value.sets);
-        setSetPageInfo(setResult.value.pageInfo);
-        notices.push(
-          t('messages.showingEventSets', { shown: setResult.value.sets.length, total: setResult.value.pageInfo.total })
-        );
-      } else {
-        recordFailure();
-        notices.push(
-          t('messages.setsFailed', { message: errorMessage(setResult.reason, t('messages.loadSetsFailed')) })
-        );
-      }
-      setMessage(
-        notices.join(' '),
-        phaseResult.status === 'rejected' || setResult.status === 'rejected'
-          ? 'error'
-          : leadingNotice
-            ? 'warning'
-            : 'success'
-      );
-    } finally {
-      setLoading(false);
     }
   }
 
   async function selectPhase(phaseId: string): Promise<void> {
-    setSelectedPhaseId(phaseId);
-    setSelectedPhaseGroupId('');
-    setPhaseGroups([]);
-    setPhaseGroupPageInfo(undefined);
-    setStationNumber('');
+    patch({ selectedPhaseId: phaseId, selectedPhaseGroupId: '', phaseGroups: [], phaseGroupPageInfo: undefined, stationNumber: '' });
     if (!selectedEventId) {
       setMessage(t('messages.selectEvent'), 'warning');
       return;
@@ -444,47 +458,29 @@ export function useBracketBrowser({
 
     const scope: StartggSetScope = { type: 'phase', eventId: selectedEventId, phaseId };
     replaceSetScope(scope);
-    setLoading(true);
-    try {
-      const [groupResult, setResult] = await Promise.allSettled([loadAllPhaseGroups(phaseId), startgg.sets(scope)]);
-      if (setScopeKey(setScopeRef.current) !== setScopeKey(scope)) return;
-      const notices: string[] = [];
+    const requestId = ++setPageRequestRef.current;
+    const [setResult, groupResult] = await Promise.allSettled([
+      readSetPage(scope, 1, requestId),
+      loadAllPhaseGroups(phaseId).then((response) => {
+        if (requestId === setPageRequestRef.current) {
+          patch({ phaseGroups: response.phaseGroups, phaseGroupPageInfo: response.pageInfo });
+        }
+        return response;
+      })
+    ]);
+    if (requestId === setPageRequestRef.current) {
       if (groupResult.status === 'fulfilled') {
         recordResult(groupResult.value);
-        setPhaseGroups(groupResult.value.phaseGroups);
-        setPhaseGroupPageInfo(groupResult.value.pageInfo);
-        notices.push(
-          t('messages.loadedPools', {
-            shown: groupResult.value.phaseGroups.length,
-            total: groupResult.value.pageInfo.total
-          })
-        );
+        const notice = t('messages.loadedPools', {
+          shown: groupResult.value.phaseGroups.length,
+          total: groupResult.value.pageInfo.total
+        });
+        announceInitialSets(setResult, [notice], 'messages.showingPhaseSets', 'success');
       } else {
         recordFailure();
-        notices.push(
-          t('messages.poolsFailed', { message: errorMessage(groupResult.reason, t('messages.loadPoolsFailed')) })
-        );
+        const notice = t('messages.poolsFailed', { message: errorMessage(groupResult.reason, t('messages.loadPoolsFailed')) });
+        announceInitialSets(setResult, [notice], 'messages.showingPhaseSets', 'error');
       }
-      if (setResult.status === 'fulfilled') {
-        recordResult(setResult.value);
-        recordSetRefresh(setResult.value);
-        setSets(setResult.value.sets);
-        setSetPageInfo(setResult.value.pageInfo);
-        notices.push(
-          t('messages.showingPhaseSets', { shown: setResult.value.sets.length, total: setResult.value.pageInfo.total })
-        );
-      } else {
-        recordFailure();
-        notices.push(
-          t('messages.setsFailed', { message: errorMessage(setResult.reason, t('messages.loadSetsFailed')) })
-        );
-      }
-      setMessage(
-        notices.join(' '),
-        groupResult.status === 'rejected' || setResult.status === 'rejected' ? 'error' : 'success'
-      );
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -493,8 +489,7 @@ export function useBracketBrowser({
     setLoading(true);
     try {
       const response = await loadAllPhaseGroups(selectedPhaseId);
-      setPhaseGroups(response.phaseGroups);
-      setPhaseGroupPageInfo(response.pageInfo);
+      patch({ phaseGroups: response.phaseGroups, phaseGroupPageInfo: response.pageInfo });
       setMessage(
         t('messages.loadedPools', { shown: response.phaseGroups.length, total: response.pageInfo.total }),
         'success'
@@ -508,8 +503,7 @@ export function useBracketBrowser({
   }
 
   async function selectPhaseGroup(phaseGroupId: string): Promise<void> {
-    setSelectedPhaseGroupId(phaseGroupId);
-    setStationNumber('');
+    patch({ selectedPhaseGroupId: phaseGroupId, stationNumber: '' });
     if (!selectedEventId || !selectedPhaseId) {
       setMessage(t('messages.selectPhase'), 'warning');
       return;
@@ -530,10 +524,7 @@ export function useBracketBrowser({
       setMessage(t('messages.positiveStation'), 'warning');
       return;
     }
-    setSelectedPhaseId('');
-    setSelectedPhaseGroupId('');
-    setPhaseGroups([]);
-    setPhaseGroupPageInfo(undefined);
+    patch({ selectedPhaseId: '', selectedPhaseGroupId: '', phaseGroups: [], phaseGroupPageInfo: undefined });
     await loadSets({ type: 'station', eventId: selectedEventId, stationNumber: parsedStationNumber }, 1);
   }
 
@@ -542,46 +533,41 @@ export function useBracketBrowser({
       setMessage(t('messages.selectEvent'), 'warning');
       return;
     }
-    setSelectedPhaseId('');
-    setSelectedPhaseGroupId('');
-    setPhaseGroups([]);
-    setPhaseGroupPageInfo(undefined);
-    setStationNumber('');
+    patch({ selectedPhaseId: '', selectedPhaseGroupId: '', phaseGroups: [], phaseGroupPageInfo: undefined, stationNumber: '' });
     await loadSets({ type: 'event', eventId: selectedEventId }, 1);
   }
 
-  async function loadSets(scope = setScope, page = 1): Promise<void> {
+  async function loadSets(scope = setScope, page = 1, keepListedSetsUsable = false): Promise<void> {
     if (!scope) {
       setMessage(t('messages.selectEvent'), 'warning');
       return;
     }
+    const background = keepListedSetsUsable && Boolean(setPageInfo) && setScopeKey(scope) === currentSetScopeKey;
     const refreshActiveSearch = Boolean(setSearch.trim() && searchCatalogIsCurrent);
     replaceSetScope(scope);
     const requestId = ++setPageRequestRef.current;
-    setPageLoadingRef.current = false;
-    setSetPageLoading(false);
-    setLoading(true);
+    setPaging(background);
+    let searchRefresh: Promise<void> | undefined;
     try {
       const [setsResult, queueResult] = await Promise.allSettled([
-        startgg.sets(scope, page),
-        tournamentSlug ? startgg.streamQueue(tournamentSlug) : Promise.resolve(undefined)
+        readSetPage(
+          scope, page, requestId,
+          () => {
+            resetSearchCatalog();
+            if (refreshActiveSearch) searchRefresh = ensureCompleteSetSearchCatalog(scope, true);
+          },
+          background
+        ),
+        tournamentSlug
+          ? startgg.streamQueue(tournamentSlug).then((response) => {
+              if (requestId === setPageRequestRef.current) setStreamAssignments(response.assignments);
+            })
+          : Promise.resolve()
       ]);
       if (requestId !== setPageRequestRef.current) return;
       if (setsResult.status === 'rejected') throw setsResult.reason;
       const response = setsResult.value;
       if (setScopeKey(setScopeRef.current) !== setScopeKey(scope)) return;
-      if (queueResult.status === 'fulfilled' && queueResult.value) {
-        setStreamAssignments(queueResult.value.assignments);
-      }
-      recordResult(response);
-      recordSetRefresh(response);
-      setSets(response.sets);
-      setSetPageInfo(response.pageInfo);
-      resetSearchCatalog();
-      if (refreshActiveSearch) {
-        await ensureCompleteSetSearchCatalog(scope, true);
-      }
-      if (requestId !== setPageRequestRef.current) return;
       setMessage(
         t('messages.showingScopeSets', {
           shown: response.sets.length,
@@ -594,9 +580,8 @@ export function useBracketBrowser({
       if (requestId !== setPageRequestRef.current) return;
       recordFailure();
       setMessage(errorMessage(error, t('messages.loadSetsFailed')), 'error');
-    } finally {
-      setLoading(false);
     }
+    await searchRefresh;
   }
 
   async function loadMoreSets(): Promise<void> {
@@ -604,10 +589,8 @@ export function useBracketBrowser({
     const scope = setScope;
     const scopeKey = setScopeKey(scope);
     const nextPage = setPageInfo.page + 1;
-    const requestId = setPageRequestRef.current + 1;
-    setPageRequestRef.current = requestId;
-    setPageLoadingRef.current = true;
-    setSetPageLoading(true);
+    const requestId = setPageRequestRef.current;
+    setPaging(true);
     try {
       const response = await startgg.sets(scope, nextPage);
       if (setPageRequestRef.current !== requestId || setScopeKey(setScopeRef.current) !== scopeKey) return;
@@ -624,8 +607,7 @@ export function useBracketBrowser({
       setMessage(errorMessage(error, t('messages.loadSetsFailed')), 'error');
     } finally {
       if (setPageRequestRef.current === requestId) {
-        setPageLoadingRef.current = false;
-        setSetPageLoading(false);
+        setPaging(false);
       }
     }
   }
@@ -634,8 +616,7 @@ export function useBracketBrowser({
     if (!setScope) return true;
     const requestId = ++setPageRequestRef.current;
     try {
-      setPageLoadingRef.current = false;
-      setSetPageLoading(false);
+      setPaging(false);
       const [response, streamQueue] = await Promise.all([
         startgg.sets(setScope, 1),
         tournamentSlug ? startgg.streamQueue(tournamentSlug) : Promise.resolve(undefined)

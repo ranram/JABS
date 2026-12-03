@@ -2,27 +2,12 @@ use super::{
     Area, Context, Event, Method, Operation, Reason, commands,
     storage::{LogStorage, MAX_FILE_BYTES},
 };
-use std::{fs, path::PathBuf};
-
-struct Fixture(PathBuf);
-impl Fixture {
-    fn new() -> Self {
-        let directory =
-            std::env::temp_dir().join(format!("jabs-diagnostics-{}", crate::stingers::unique_id()));
-        fs::create_dir_all(&directory).unwrap();
-        Self(directory)
-    }
-}
-impl Drop for Fixture {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
+use std::fs;
 
 #[test]
 fn diagnostic_files_rotate_bound_exports_and_preserve_session_evidence() {
-    let fixture = Fixture::new();
-    let directory = fixture.0.join("logs");
+    let fixture = tempfile::tempdir().unwrap();
+    let directory = fixture.path().join("logs");
     let mut log = LogStorage::open(directory.clone()).unwrap();
     assert!(!log.unfinished);
     let context = Context {
@@ -70,7 +55,7 @@ fn diagnostic_files_rotate_bound_exports_and_preserve_session_evidence() {
     edited["session"] = serde_json::json!("private-user");
     fs::write(directory.join("jabs.log"), format!("{edited}\n")).unwrap();
     assert!(!log.report().unwrap().contains("private-user"));
-    fs::write(fixture.0.join("jabs-main.log"), "private legacy content").unwrap();
+    fs::write(fixture.path().join("jabs-main.log"), "private legacy content").unwrap();
     fs::write(directory.join("unrelated.txt"), "private unrelated content").unwrap();
     for _ in 0..5 {
         fs::OpenOptions::new()

@@ -19,6 +19,8 @@ type PlayerMediaLayersProps = {
   placement: PlayerMediaPlacement;
   baseScale?: number;
   coordinateSpace?: MediaCoordinateSpace;
+  clampTransform?(transform: MediaTransform): MediaTransform;
+  zoomAroundCenter?: boolean;
   characterEntrance?: string;
   photoEntrance?: string;
   selectedLayer?: MediaLayerKind;
@@ -39,6 +41,8 @@ export function PlayerMediaLayers({
   placement,
   baseScale = 1,
   coordinateSpace = 'preview',
+  clampTransform,
+  zoomAroundCenter,
   characterEntrance,
   photoEntrance,
   selectedLayer,
@@ -61,6 +65,7 @@ export function PlayerMediaLayers({
         photoClass={photoClass}
         photoFallback={showPhotoPlaceholder ? playerPlaceholder : undefined}
         placement={placement}
+        clampTransform={clampTransform}
         selected={selectedLayer}
         onSelect={onSelect}
         onChange={onChange}
@@ -76,6 +81,8 @@ export function PlayerMediaLayers({
             className={characterClasses}
             label={`${name} character artwork`}
             transform={placement.character}
+            clampTransform={clampTransform}
+            zoomAroundCenter={zoomAroundCenter}
             baseScale={baseScale}
             selected={selectedLayer === 'character'}
             onSelect={() => onSelect('character')}
@@ -104,6 +111,8 @@ export function PlayerMediaLayers({
             className={`${photoClass} player-media-photo`}
             label={`${name} player photo`}
             transform={placement.photo}
+            clampTransform={clampTransform}
+            zoomAroundCenter={zoomAroundCenter}
             baseScale={baseScale}
             selected={selectedLayer === 'photo'}
             onSelect={() => onSelect('photo')}

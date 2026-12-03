@@ -82,8 +82,8 @@ it('navigates queued matches within the current queue bounds', async () => {
     };
     await hook.rerender();
     await act(async () => {
-      press('KeyN');
-      press('KeyP');
+      expect(press('KeyM', { key: 'N' }).defaultPrevented).toBe(true);
+      expect(press('KeyR', { key: 'P' }).defaultPrevented).toBe(true);
     });
     expect(queue.act).toHaveBeenLastCalledWith({ action: 'previous' });
   }
@@ -125,6 +125,11 @@ it('opens Players, queue and selector while editing without allowing match chang
   input.value = 'Unfinished player name';
   input.addEventListener('keydown', (event) => event.stopPropagation());
   input.focus();
+  const dropdown = document.createElement('div');
+  dropdown.setAttribute('role', 'listbox');
+  dropdown.style.visibility = 'visible';
+  document.body.append(dropdown);
+  vi.spyOn(dropdown, 'getClientRects').mockReturnValue([new DOMRect()] as unknown as DOMRectList);
   try {
     await act(async () => {
       expect(press('KeyQ', {}, input).defaultPrevented).toBe(true);
@@ -137,8 +142,8 @@ it('opens Players, queue and selector while editing without allowing match chang
     expect(onOpenSelector).toHaveBeenCalledOnce();
     await act(async () => {
       expect(press('', { key: 'F5', ctrlKey: false, shiftKey: false }, input).defaultPrevented).toBe(true);
-      expect(press('Unidentified', { key: 'F6', ctrlKey: false, shiftKey: false }, input).defaultPrevented).toBe(true);
-      expect(press('F7', { ctrlKey: false, shiftKey: false }, input).defaultPrevented).toBe(true);
+      expect(press('BrowserHome', { key: 'F6', ctrlKey: false, shiftKey: false }, input).defaultPrevented).toBe(true);
+      expect(press('Unidentified', { key: 'F7', ctrlKey: false, shiftKey: false }, input).defaultPrevented).toBe(true);
     });
     expect(onOpenPlayers).toHaveBeenCalledOnce();
     expect(press('F5', { ctrlKey: false, shiftKey: false, repeat: true }, input).defaultPrevented).toBe(true);
@@ -150,6 +155,7 @@ it('opens Players, queue and selector while editing without allowing match chang
     expect(hook.current.confirmation).toBeUndefined();
     expect(input.value).toBe('Unfinished player name');
   } finally {
+    dropdown.remove();
     input.remove();
     await hook.unmount();
   }
@@ -192,11 +198,18 @@ it('blocks unsafe shortcuts while editing', async () => {
   await hook.rerender();
   expect(queue.act).not.toHaveBeenCalled();
   const popup = document.createElement('div');
-  popup.setAttribute('role', 'dialog');
+  popup.setAttribute('role', 'menu');
   popup.style.visibility = 'visible';
   document.body.append(popup);
   vi.spyOn(popup, 'getClientRects').mockReturnValue([new DOMRect()] as unknown as DOMRectList);
   try {
+    press('KeyN');
+    expect(queue.act).not.toHaveBeenCalled();
+    await act(async () => press('F6', { ctrlKey: false, shiftKey: false }));
+    expect(queue.open).toHaveBeenCalledOnce();
+    popup.setAttribute('role', 'dialog');
+    press('F6', { ctrlKey: false, shiftKey: false });
+    expect(queue.open).toHaveBeenCalledOnce();
     press('KeyN');
     expect(queue.act).not.toHaveBeenCalled();
     popup.innerHTML = '<div data-tutorial="queue-panel"></div>';
@@ -291,37 +304,4 @@ it('requires Y/N confirmation for clearing the queue or player details and rejec
   await act(async () => press('', { key: 'y', ctrlKey: false, shiftKey: false }));
   expect(onClearPlayers).toHaveBeenCalledOnce();
   await view.unmount();
-});
-
-it('plays Ctrl+P and Ctrl+W, offers setup for missing clips, and blocks repeat and typing playback', async () => {
-  const play = vi.fn<() => Promise<'completed' | 'unconfigured'>>(async () => 'completed');
-  const configure = vi.fn();
-  const hook = await mountHook(() =>
-    useWorkspaceShortcuts({
-      enabled: true,
-      navigationBlocked: false,
-      selectorAvailable: false,
-      onOpenSelector() {},
-      onPlayStinger: play,
-      onConfigureStingers: configure
-    })
-  );
-  await act(async () => expect(press('KeyP', { shiftKey: false }).defaultPrevented).toBe(true));
-  expect(play).toHaveBeenLastCalledWith('perfect');
-  play.mockResolvedValueOnce('unconfigured');
-  await act(async () => expect(press('KeyW', { shiftKey: false }).defaultPrevented).toBe(true));
-  expect(play).toHaveBeenLastCalledWith('winner');
-  expect(hook.current.confirmation).toBe('stinger-winner');
-  await act(async () => {
-    await hook.current.confirm();
-  });
-  expect(configure).toHaveBeenCalledOnce();
-  const count = play.mock.calls.length;
-  await act(async () => press('KeyW', { shiftKey: false, repeat: true }));
-  const input = document.createElement('input');
-  document.body.append(input);
-  await act(async () => expect(press('KeyP', { shiftKey: false }, input).defaultPrevented).toBe(true));
-  expect(play).toHaveBeenCalledTimes(count);
-  input.remove();
-  await hook.unmount();
 });

@@ -11,10 +11,18 @@ import { api } from '../../api';
 
 type Broadcast = NonNullable<SelectedSetState['broadcast']>;
 
+const builtInVisibility = [
+  ['flagsVisible', 'flags'],
+  ['sponsorsVisible', 'sponsors'],
+  ['xHandlesVisible', 'xHandles'],
+  ['pronounsVisible', 'pronouns']
+] as const;
+
 export function StreamBroadcastControls({
   logoSelectId,
   selectedSet,
   broadcast,
+  customScoresDefault,
   isExhibition,
   logos,
   onChange
@@ -22,15 +30,18 @@ export function StreamBroadcastControls({
   logoSelectId?: string;
   selectedSet?: SelectedSetState;
   broadcast?: Broadcast;
+  customScoresDefault?: boolean;
   isExhibition: boolean;
   logos: LogoAsset[];
   onChange(patch: Partial<Broadcast>): void;
 }) {
   const { t, i18n } = useTranslation('operator');
   const locale = i18n.resolvedLanguage ?? i18n.language;
+  const custom = Boolean(selectedSet?.customScoreboardId);
+  const scoreField = custom ? 'customScoresVisible' : 'scoresVisible';
   const showCharacterNames = Boolean(
     selectedSet &&
-    !selectedSet.customScoreboardId &&
+    !custom &&
     (selectedSet.stylingGameId ?? selectedSet.gameId) === 'street-fighter-6' &&
     scoreboardPhotoLayout(selectedSet)?.gameId === 'street-fighter-6'
   );
@@ -40,7 +51,78 @@ export function StreamBroadcastControls({
   );
 
   return (
-    <Stack gap="md" data-testid="broadcast-extras">
+    <Stack gap="xs" data-testid="broadcast-extras">
+      <SimpleGrid
+        className="stream-broadcast-options"
+        type="container"
+        cols={{ base: 1, '18rem': 2, '40rem': 3 }}
+        spacing="xs"
+        verticalSpacing={5}
+      >
+        <Checkbox
+          size="xs"
+          label={t('customScoreboard.visibility.scores')}
+          checked={broadcast?.[scoreField] ?? customScoresDefault ?? true}
+          disabled={custom && customScoresDefault === undefined}
+          onChange={(event) => onChange({ [scoreField]: event.currentTarget.checked })}
+        />
+        {!custom && builtInVisibility.map(([field, label]) => (
+          <Checkbox
+            key={field}
+            size="xs"
+            label={t(`customScoreboard.visibility.${label}`)}
+            checked={broadcast?.[field] !== false}
+            onChange={(event) => onChange({ [field]: event.currentTarget.checked })}
+          />
+        ))}
+        {!isExhibition && (
+          <Checkbox
+            size="xs"
+            data-testid="editor-seeds-enabled"
+            checked={broadcast?.seedsEnabled ?? true}
+            label={t('broadcast.showSeeds')}
+            onChange={(event) => onChange({ seedsEnabled: event.currentTarget.checked })}
+          />
+        )}
+        {!custom && (
+          <Checkbox
+            size="xs"
+            label={t('customScoreboard.visibility.round')}
+            checked={broadcast?.roundVisible !== false}
+            onChange={(event) => onChange({ roundVisible: event.currentTarget.checked })}
+          />
+        )}
+        <Checkbox
+          size="xs"
+          data-testid="editor-logo-enabled"
+          checked={broadcast?.logoEnabled ?? false}
+          disabled={logos.length === 0}
+          label={t(isExhibition ? 'editor.showExhibitionLogo' : 'broadcast.showLogo')}
+          onChange={(event) =>
+            onChange({
+              logoEnabled: event.currentTarget.checked,
+              logoAssetId: broadcast?.logoAssetId ?? logos[0]?.id
+            })
+          }
+        />
+        {showCharacterNames && <CharacterNamesCheckbox />}
+        {!custom && (
+          <Checkbox
+            size="xs"
+            label={t('customScoreboard.sponsorThemeColors')}
+            checked={broadcast?.sponsorThemeColors !== false}
+            disabled={broadcast?.sponsorsVisible === false}
+            onChange={(event) => onChange({ sponsorThemeColors: event.currentTarget.checked })}
+          />
+        )}
+        <Checkbox
+          size="xs"
+          data-testid="editor-info-bar-enabled"
+          checked={broadcast?.infoBarEnabled ?? false}
+          label={t('broadcast.showRails')}
+          onChange={(event) => onChange({ infoBarEnabled: event.currentTarget.checked })}
+        />
+      </SimpleGrid>
       <SimpleGrid className="broadcast-text-fields" type="container" cols={{ base: 1, '36rem': 3 }}>
         <BufferedTextInput
           data-stream-free-text="infoLeft"
@@ -77,39 +159,6 @@ export function StreamBroadcastControls({
           onChange={(value) => onChange({ logoAssetId: value ?? undefined })}
         />
       </SimpleGrid>
-      <SimpleGrid
-        className="scoreboard-visibility-options"
-        type="container"
-        cols={{ base: 1, '18rem': 2, '36rem': 3, '48rem': showCharacterNames && !isExhibition ? 4 : 3 }}
-      >
-        <Checkbox
-          data-testid="editor-info-bar-enabled"
-          checked={broadcast?.infoBarEnabled ?? false}
-          label={t('broadcast.showRails')}
-          onChange={(event) => onChange({ infoBarEnabled: event.currentTarget.checked })}
-        />
-        <Checkbox
-          data-testid="editor-logo-enabled"
-          checked={broadcast?.logoEnabled ?? false}
-          disabled={logos.length === 0}
-          label={t(isExhibition ? 'editor.showExhibitionLogo' : 'broadcast.showLogo')}
-          onChange={(event) =>
-            onChange({
-              logoEnabled: event.currentTarget.checked,
-              logoAssetId: broadcast?.logoAssetId ?? logos[0]?.id
-            })
-          }
-        />
-        {!isExhibition && (
-          <Checkbox
-            data-testid="editor-seeds-enabled"
-            checked={broadcast?.seedsEnabled ?? true}
-            label={t('broadcast.showSeeds')}
-            onChange={(event) => onChange({ seedsEnabled: event.currentTarget.checked })}
-          />
-        )}
-        {showCharacterNames && <CharacterNamesCheckbox />}
-      </SimpleGrid>
     </Stack>
   );
 }
@@ -132,6 +181,7 @@ function CharacterNamesCheckbox() {
   }
   return (
     <Checkbox
+      size="xs"
       data-testid="editor-character-names-enabled"
       label={t('scoreboardPhotos.showCharacterNames')}
       checked={state?.showCharacterNames ?? false}

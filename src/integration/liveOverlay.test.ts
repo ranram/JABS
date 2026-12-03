@@ -3,6 +3,7 @@ import noFlag from '../renderer/src/assets/Flag_of_None.webp';
 import { readFileSync } from 'node:fs';
 import { act, createElement as h } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { customScoreboardSchema } from '@shared/customScoreboards';
 import { createTestCustomScoreboard, createTestOverlayState } from '@shared/testFixtures';
 import { commentatorStateSchema, type CommentatorState } from '@shared/commentators';
 import { resultScreenStateSchema, type ResultScreenState } from '@shared/resultScreen';
@@ -18,12 +19,14 @@ import { api } from '../renderer/src/api';
 
 const transport = vi.hoisted(() => ({
   overlay: undefined as OverlayState | undefined,
+  customScoreboard: undefined as ReturnType<typeof createTestCustomScoreboard> | undefined,
   commentators: undefined as CommentatorState | undefined,
   result: undefined as ResultScreenState | undefined,
   matchups: undefined as TopEightMatchupsState | undefined,
   characterAssets: vi.fn(async () => ({ assets: [] as GameCharacterAsset[] })),
   playerMedia: vi.fn(async () => ({ playerOne: {} as PlayerMediaMatch, playerTwo: {} as PlayerMediaMatch })),
-  portraitUrl: vi.fn(async (_slug: string, id: string) => `data:image/png;base64,${id}`)
+  artworkUrl: vi.fn(async (_slug: string, id: string) => `data:image/png;base64,${id}`),
+  eyeArtwork: vi.fn(async (_slug: string, id: string) => ({ url: `data:image/png;base64,${id}` }))
 }));
 vi.mock('../renderer/src/hooks/useOverlayState', () => ({ useOverlayState: () => ({ state: transport.overlay }) }));
 vi.mock('../renderer/src/hooks/useCommentatorState', () => ({
@@ -35,14 +38,17 @@ vi.mock('../renderer/src/hooks/useResultScreenState', () => ({
 vi.mock('../renderer/src/hooks/useTopEightMatchupsState', () => ({
   useTopEightMatchupsState: () => ({ state: transport.matchups })
 }));
-vi.mock('../renderer/src/hooks/useCustomScoreboard', () => ({ useCustomScoreboard: () => ({}) }));
+vi.mock('../renderer/src/hooks/useCustomScoreboard', () => ({
+  useCustomScoreboard: (id?: string) =>
+    id && id === transport.customScoreboard?.id ? { scoreboard: transport.customScoreboard, frameUrl: 'frame.png' } : {}
+}));
 vi.mock('../renderer/src/api', () => ({
   api: {
     playerMedia: transport.playerMedia,
     identityMedia: async (identities: unknown[]) => ({ matches: identities.map(() => ({})) }),
     gameCharacterAssets: transport.characterAssets,
-    gameCharacterPortraitUrl: transport.portraitUrl,
-    gameCharacterAssetUrl: async (_slug: string, id: string) => `data:image/png;base64,${id}`,
+    gameCharacterAssetUrl: transport.artworkUrl,
+    gameCharacterEyeArtwork: transport.eyeArtwork,
     playerPhotoAssetUrl: async (id: string) => `data:image/png;base64,${id}`,
     sponsorLogoAssetUrl: async (id: string) => `data:image/png;base64,${id}`,
     logos: async () => ({ logos: ['rails.png', 'new-rails.png', 'local.png'].map((id) => ({ id, label: id })) }),
@@ -53,6 +59,7 @@ vi.mock('../renderer/src/api', () => ({
 let originalPath: string;
 beforeEach(() => {
   originalPath = window.location.pathname;
+  transport.customScoreboard = undefined;
   transport.characterAssets.mockReset().mockResolvedValue({ assets: [] });
   transport.playerMedia.mockReset().mockResolvedValue({ playerOne: {}, playerTwo: {} });
 });
@@ -124,6 +131,81 @@ it('follows live styling for winner and commentators after clearing their overri
   }
 });
 
+it('keeps built-in score visibility separate from the active custom layout and retains actual scores', async () => {
+  const { view, overlay } = await mountLiveOverlay();
+  const set = overlay.selectedSet;
+  const scoreText = (selector: string) => [...view.container.querySelectorAll(selector)].map((node) => node.textContent);
+  const builtin = '.overlay-player-score-text';
+  const custom = '[data-custom-scoreboard-region$="Score"]';
+  expect(scoreText(builtin)).toEqual(['2', '0']);
+
+  set.broadcast = { ...set.broadcast!, scoresVisible: false };
+  await view.rerender();
+  expect(scoreText(builtin)).toEqual([]);
+  expect(view.container.querySelectorAll('.overlay-player-name-text')).toHaveLength(2);
+
+  const legacy = JSON.parse(JSON.stringify(createTestCustomScoreboard()));
+  delete legacy.visibility.scores;
+  const scoreboard = customScoreboardSchema.parse(legacy);
+  transport.customScoreboard = scoreboard;
+  set.customScoreboardId = scoreboard.id;
+  await view.rerender();
+  expect(scoreText(custom)).toEqual(['2', '0']);
+
+  scoreboard.visibility.scores = false;
+  scoreboard.typography.scoreOneColor = '#ed9140';
+  scoreboard.typography.scoreTwoColor = '#4aa2dd';
+  await view.rerender();
+  const canvas = view.container.querySelector<HTMLElement>('.custom-scoreboard-canvas')!;
+  expect(canvas.style.getPropertyValue('--custom-score-one')).toBe('#ed9140');
+  expect(canvas.style.getPropertyValue('--custom-score-two')).toBe('#4aa2dd');
+  expect(scoreText(custom)).toEqual([]);
+
+  set.broadcast.customScoresVisible = true;
+  await view.rerender();
+  expect(scoreText(custom)).toEqual(['2', '0']);
+  expect(scoreboard.visibility.scores).toBe(false);
+
+  set.customScoreboardId = undefined;
+  await view.rerender();
+  expect(scoreText(builtin)).toEqual([]);
+  set.broadcast.scoresVisible = true;
+  await view.rerender();
+  expect(scoreText(builtin)).toEqual(['2', '0']);
+});
+
+it('toggles built-in scoreboard fields and hides the round in both HUD and rail styles', async () => {
+  const { view, overlay } = await mountLiveOverlay();
+  const set = overlay.selectedSet;
+  set.playerOne.xHandle = 'Example';
+  set.playerOne.pronouns = 'they/them';
+  await view.rerender();
+  const find = (selector: string) => view.container.querySelector(selector);
+  const fields = [
+    ['flagsVisible', '.overlay-player-flag'],
+    ['sponsorsVisible', '.overlay-player-prefix'],
+    ['xHandlesVisible', '[data-detail=xHandle]'],
+    ['pronounsVisible', '[data-detail=pronouns]'],
+    ['roundVisible', '.overlay-match-chip']
+  ] as const;
+  for (const [field, selector] of fields) {
+    expect(find(selector)).not.toBeNull();
+    set.broadcast = { ...set.broadcast!, [field]: false };
+    await view.rerender();
+    expect(find(selector)).toBeNull();
+  }
+  set.broadcast = { ...set.broadcast!, sponsorsVisible: true, sponsorThemeColors: false };
+  set.stylingGameId = 'mortal-kombat-1';
+  await view.rerender();
+  expect(find('[data-sponsor-theme-colors=off] .overlay-player-prefix')?.textContent).toContain('Team 2');
+  const rail = () => find('.overlay-match-context-rail')?.textContent;
+  expect(rail()).not.toContain('Winners Final');
+  expect(rail()).toContain('Station 3');
+  set.broadcast.roundVisible = true;
+  await view.rerender();
+  expect(rail()).toContain('Winners Final');
+});
+
 it('respects tournament seed visibility and hides exhibition seeds without changing player data', async () => {
   const { view, overlay } = await mountLiveOverlay();
   const set = overlay.selectedSet;
@@ -176,6 +258,7 @@ it('keeps Top 8 portrait slots blank while loading and refreshes only when their
     players[0].character = index === 0 ? 'Ryu' : 'Akuma';
     players[1].character = 'Ken';
   });
+  transport.matchups!.matchups[0].players[0].characterAssetId = 'Ryu-2.png';
   await view.rerender();
   expect(view.container.querySelector('.top8-matchup-character-fallback')).toBeNull();
   expect(view.container.querySelector('.top8-matchup-portrait img')).toBeNull();
@@ -185,12 +268,19 @@ it('keeps Top 8 portrait slots blank while loading and refreshes only when their
   await act(async () =>
     catalog.resolve({
       assets: [
-        { character: 'Ryu', portraitAssetId: 'Ryu.png', variants: [] },
-        { character: 'Ken', portraitAssetId: 'Ken.png', variants: [] }
+        {
+          character: 'Ryu',
+          assetId: 'Ryu.png',
+          variants: [{ label: '2', assetId: 'Ryu-2.png' }]
+        },
+        { character: 'Ken', assetId: 'Ken.png', variants: [] }
       ]
     })
   );
-  expect(view.container.querySelectorAll('.top8-matchup-portrait img')).toHaveLength(5);
+  const artwork = view.container.querySelectorAll('.top8-matchup-portrait img');
+  expect(artwork).toHaveLength(5);
+  expect(artwork[0]?.getAttribute('src')).toBe('data:image/png;base64,Ryu-2.png');
+  expect(transport.eyeArtwork).toHaveBeenCalledWith('street-fighter-6', 'Ryu-2.png');
   expect(view.container.querySelectorAll('.top8-matchup-character-fallback')).toHaveLength(3);
   expect(view.container.querySelector('.top8-matchup-player:nth-child(2) img')?.classList.contains('is-flipped')).toBe(
     true
@@ -198,6 +288,7 @@ it('keeps Top 8 portrait slots blank while loading and refreshes only when their
   const catalogReads = transport.characterAssets.mock.calls.length;
   transport.matchups!.updatedAt = '2026-10-12T00:00:00Z';
   transport.matchups!.flipPlayerTwoPortraits = false;
+  transport.matchups!.portraitZoom = 70;
   await view.rerender();
   expect(transport.characterAssets).toHaveBeenCalledTimes(catalogReads);
 });
@@ -428,6 +519,7 @@ it('renders bundled flags and falls back safely for invalid country selections',
   overlay.selectedSet.playerOne.sponsor = undefined;
   overlay.selectedSet.playerTwo.sponsor = undefined;
   await view.rerender(() => h(OverlayView));
+  expect(view.container.querySelectorAll('.overlay-player-left .overlay-player-flag use')).toHaveLength(50);
   expect(view.container.querySelectorAll('.overlay-player-prefix')).toHaveLength(0);
   expect(view.container.querySelector('.overlay-player-left .overlay-player-name')?.textContent).toBe(
     overlay.selectedSet.playerOne.name
@@ -463,22 +555,24 @@ it('renders bundled flags and falls back safely for invalid country selections',
   [overlay.selectedSet.playerOne, overlay.selectedSet.playerTwo] = [originalPlayers[1], originalPlayers[0]];
   await view.rerender();
   expect(names()).toEqual([`${originalPlayers[1].name} [L]`, originalPlayers[0].name]);
+  expect(view.container.querySelectorAll('.overlay-player-right .overlay-player-flag use')).toHaveLength(50);
   expect(originalPlayers.map((player) => player.name)).toEqual(['Player 1', 'Player 2']);
   [overlay.selectedSet.playerOne, overlay.selectedSet.playerTwo] = originalPlayers;
   overlay.selectedSet.round = originalRound;
   overlay.selectedSet.stylingGameId = originalStyling;
   overlay.selectedSet.winnersSideEntrantId = undefined;
   const leftFlag = () => view.container.querySelector<HTMLElement>('.overlay-player-left .overlay-player-flag')!;
+  const flagImage = () => leftFlag().querySelector<HTMLElement>('.scoreboard-flag-image');
   overlay.selectedSet.playerOne.displayFlag = 'pride:transgender';
   await view.rerender();
-  expect(leftFlag().style.getPropertyValue('--scoreboard-flag-image')).toBe(
+  expect(flagImage()?.style.getPropertyValue('--scoreboard-flag-image')).toBe(
     `url(${JSON.stringify(displayFlagUrl('US', 'pride:transgender'))})`
   );
   overlay.selectedSet.playerOne.displayFlag = undefined;
   overlay.selectedSet.playerOne.country = 'USA';
   await view.rerender();
   expect(countryFlagUrl('USA')).toBeUndefined();
-  expect(leftFlag().style.getPropertyValue('--scoreboard-flag-image')).toBe(`url(${JSON.stringify(noFlag)})`);
+  expect(flagImage()?.style.getPropertyValue('--scoreboard-flag-image')).toBe(`url(${JSON.stringify(noFlag)})`);
 });
 
 it('fits long scoreboard names in compact plates and restores their size when space increases', async () => {

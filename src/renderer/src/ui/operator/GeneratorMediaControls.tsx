@@ -5,26 +5,26 @@ import { OperatorDisclosure } from './OperatorDisclosure';
 import { ImageIcon } from '../icons';
 import { MediaControlHint } from './MediaControlHint';
 
-type MediaSelection = { index: number; layer: MediaLayerKind };
-type GeneratorMediaControlsProps = {
+type MediaSelection<Layer> = { index: number; layer: Layer };
+type GeneratorMediaControlsProps<Layer> = {
   options: Array<{ value: string; label: string }>;
-  selection?: MediaSelection;
+  selection?: MediaSelection<Layer>;
   label: string;
   resetLabel: string;
-  onSelect(selection?: MediaSelection): void;
+  onSelect(selection?: MediaSelection<Layer>): void;
   onReset(): void;
 };
 
 const noSelection = '__none__';
 
-export function GeneratorMediaControls({
+export function GeneratorMediaControls<Layer extends string = MediaLayerKind>({
   options,
   selection,
   label,
   resetLabel,
   onSelect,
   onReset
-}: GeneratorMediaControlsProps) {
+}: GeneratorMediaControlsProps<Layer>) {
   const { t } = useTranslation('common');
   if (!options.length) return null;
 
@@ -33,8 +33,8 @@ export function GeneratorMediaControls({
     if (!options.some((option) => option.value === value)) return;
     const [index, layer] = value.split(':');
     const position = Number(index);
-    if (!Number.isInteger(position) || position < 0 || (layer !== 'photo' && layer !== 'character')) return;
-    onSelect({ index: position, layer });
+    if (!Number.isInteger(position) || position < 0 || !layer) return;
+    onSelect({ index: position, layer: layer as Layer });
   }
 
   return (

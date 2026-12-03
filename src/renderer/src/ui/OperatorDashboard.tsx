@@ -1,3 +1,4 @@
+import { MultistreamPanel } from './multistream/MultistreamPanel';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { gameIdForStartggVideogame, gameProfiles, resolveStartggGameProfileId } from '@shared/gameProfiles';
@@ -37,6 +38,7 @@ import { useScoreShortcuts } from './operator/useScoreShortcuts';
 import { swapSavedCommentators } from './operator/swapCommentators';
 import { usePlayerDefaultsAutosave } from './operator/usePlayerDefaultsAutosave';
 import { useLogoCatalog } from '../hooks/useLogoCatalog';
+import { useMobileBracketContext } from './mobile/useMobileBracketContext';
 
 const profiles = Object.values(gameProfiles)
 
@@ -265,20 +267,19 @@ export function OperatorDashboard() {
     }
   }
   function patchDraft(patch: Partial<SelectedSetState>) {
-    setDraftState((current) =>
-      current
-        ? {
-            value: {
-              ...current.value,
-              ...patch,
-              playerOne: patch.playerOne ?? current.value.playerOne,
-              playerTwo: patch.playerTwo ?? current.value.playerTwo
-            },
-            baseline: current.baseline,
-            dirty: true
-          }
-        : current
-    );
+    setDraftState((current) => {
+      if (!current) return current;
+      const value = {
+        ...current.value,
+        ...patch,
+        playerOne: patch.playerOne ?? current.value.playerOne,
+        playerTwo: patch.playerTwo ?? current.value.playerTwo
+      };
+      if (value.customScoreboardId !== current.value.customScoreboardId && value.broadcast?.customScoresVisible !== undefined) {
+        value.broadcast = { ...value.broadcast, customScoresVisible: undefined };
+      }
+      return { value, baseline: current.baseline, dirty: true };
+    });
   }
   function patchBroadcast(patch: Partial<NonNullable<SelectedSetState['broadcast']>>) {
     if (!draft) return;
@@ -427,10 +428,10 @@ export function OperatorDashboard() {
     }
   }
 
-  async function updateScore(side: 'one' | 'two', score: number) {
+  async function updateScore(side: 'one' | 'two', score: number, updatedAt?: string) {
     setLoading(true);
     try {
-      const response = await api.setScore(side, score);
+      const response = await api.setScore(side, score, updatedAt);
       setState(response);
       setDraftState({ value: response.selectedSet, baseline: response.selectedSet, dirty: false });
       return true;
@@ -442,10 +443,10 @@ export function OperatorDashboard() {
     }
   }
 
-  async function runStateAction(action: 'reset' | 'swap') {
+  async function runStateAction(action: 'reset' | 'swap', updatedAt?: string) {
     setLoading(true);
     try {
-      const response = action === 'reset' ? await api.resetScores() : await api.swapPlayers();
+      const response = action === 'reset' ? await api.resetScores(updatedAt) : await api.swapPlayers();
       setState(response);
       setDraftState({ value: response.selectedSet, baseline: response.selectedSet, dirty: false });
       setMessage(
@@ -509,11 +510,12 @@ export function OperatorDashboard() {
         assetCatalogSlug
       }
     : undefined;
+  useMobileBracketContext(queueContext, browser.state.loadedTournamentSlug);
   return (
     <MatchQueueWorkspace
       context={queueContext}
       liveSetId={selectedSet?.setId}
-      blocked={loading || draftDirty || draftSaving || Boolean(quickScore.target)}
+      blocked={streamSetupDisabled || quickScore.loading}
     >
       <main className="operator-shell">
         <TournamentBackdrop />
@@ -536,13 +538,6 @@ export function OperatorDashboard() {
           detectedProfile={detectedProfile}
           profiles={profiles}
           keyboardShortcuts={keyboardShortcuts}
-          reloadWarning={
-            !selectedSet?.setId
-              ? t('operator:editor.selectMatch')
-              : draftDirty || draftSaving
-                ? t('operator:editor.waitSave')
-                : undefined
-          }
           localBaseUrl={localBaseUrl}
           copiedHandoff={copiedHandoff}
           activeSet={selectedSet}
@@ -563,6 +558,17 @@ export function OperatorDashboard() {
           onSaveToken={() => void saveToken()}
           onRemoveToken={() => void removeToken()}
           onClearPlayers={clearPlayers}
+          multistream={
+            <MultistreamPanel localBaseUrl={localBaseUrl} countries={countries} activeSet={selectedSet}
+              scoring={{
+                reportingEnabled: tokenConfigured,
+                busy: streamSetupDisabled || quickScore.loading,
+                onLiveScore: updateScore,
+                onLiveReport: reportStartggResult,
+                onLiveReset: (updatedAt) => void runStateAction('reset', updatedAt),
+                onQueuedReport: quickScore.reportQueued
+              }} />
+          }
           streamDeckControls={{
             score: updateScore,
             reset: () => runStateAction('reset'),

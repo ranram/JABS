@@ -13,11 +13,13 @@ type ScoreShortcutsOptions = {
   onSwapCommentators(): void;
 };
 
-// Some desktop WebViews and injected keypad events provide key without a physical code.
+// Prefer the reported key for named shortcuts. Physical codes describe the keyboard position.
 export function shortcutCode(event: KeyboardEvent): string {
-  if (event.code && event.code !== 'Unidentified') return event.code;
+  if (/^F[567]$/.test(event.key) || event.key === 'Escape') return event.key;
   if (/^[a-z]$/i.test(event.key)) return `Key${event.key.toUpperCase()}`;
-  return event.key === ' ' ? 'Space' : event.key;
+  if (event.key === ' ' || event.key === 'Spacebar') return 'Space';
+  if (event.code && event.code !== 'Unidentified') return event.code;
+  return event.key;
 }
 
 export function isTypingTarget(target: EventTarget | null): boolean {
@@ -30,9 +32,11 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
-export function hasVisiblePopup(allowedContent?: string): boolean {
+export function hasVisiblePopup(allowedContent?: string, { dialogsOnly = false } = {}): boolean {
   const popups = document.querySelectorAll<HTMLElement>(
-    '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]'
+    dialogsOnly
+      ? '[role="dialog"], [role="alertdialog"]'
+      : '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]'
   );
   return Array.from(popups).some(
     (popup) =>

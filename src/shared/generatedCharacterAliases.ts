@@ -24,9 +24,11 @@ export const generatedCharacterAliases: Readonly<Record<string, Readonly<Record<
     "iroh": "Uncle Iroh"
   },
   "marvel-tokon": {
+    "thechampion": "Champion",
     "peni": "Peni Parker",
     "doom": "Doctor Doom",
     "goblin": "Green Goblin",
+    "cyclops": "Phoenix Cyclops",
     "thor": "Thor (Jane Foster)",
     "janefoster": "Thor (Jane Foster)",
     "mightythor": "Thor (Jane Foster)"
@@ -132,7 +134,8 @@ export const generatedCharacterAliases: Readonly<Record<string, Readonly<Record<
     "jill": "Jill Valentine",
     "rocket": "Rocket Raccoon",
     "hiryu": "Strider Hiryu",
-    "nemesis": "Nemesis T-Type"
+    "nemesis": "Nemesis T-Type",
+    "mikehaggar": "Haggar"
   },
   "super-smash-bros-melee": {},
   "super-smash-bros-ultimate": {
@@ -151,5 +154,6 @@ export const generatedCharacterAliases: Readonly<Record<string, Readonly<Record<
   "under-night-in-birth-ii-sys-celes": {},
   "rivals-of-aether-ii": {
     "minathehollower": "Mina"
-  }
+  },
+  "e-s-laf": {}
 };

@@ -509,7 +509,7 @@ mod tests {
             .unwrap()
             .is_none());
         let revision = overlay.history_snapshot().unwrap().1;
-        overlay.swap_players(&database).unwrap();
+        overlay.swap_players(&database, None).unwrap();
         assert!(overlay
             .with_history_revision::<()>(revision, || panic!("Player order changed"))
             .unwrap()
@@ -568,7 +568,7 @@ mod tests {
             .unwrap()
             .is_none());
         let (_, revision) = overlay.history_snapshot().unwrap();
-        overlay.swap_players(&database).unwrap();
+        overlay.swap_players(&database, None).unwrap();
         assert!(overlay
             .with_history_revision::<()>(revision, || panic!("Old player order cannot publish"))
             .unwrap()

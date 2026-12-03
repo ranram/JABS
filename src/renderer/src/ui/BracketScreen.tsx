@@ -8,7 +8,8 @@ import { useBracketScreenState } from '../hooks/useBracketScreenState';
 import { useBroadcastLogo } from '../hooks/useBroadcastLogo';
 import { useLogoAssetUrl } from '../hooks/useLogoAssetUrl';
 import { DisplayText } from './DisplayText';
-import { displayFlagLabel, displayFlagUrl } from './overlayPlayerPresentation';
+import { BroadcastHeader } from './BroadcastHeader';
+import { useDisplayFlagLabel, displayFlagUrl } from './overlayPlayerPresentation';
 import { bracketLayout, bracketConnections, bracketWidth, type BracketLaneLayout } from './bracketLayout';
 import { useOverlayEntrance } from './useOverlayEntrance';
 import { bracketScreenEntrance } from './bracketScreenEntrance';
@@ -32,6 +33,15 @@ function BracketPresentationContent({ state, preview = false }: { state: Bracket
   const hasMatches = Boolean(layout.winners.placed.length || layout.losers.placed.length);
   const profile = resolveGameProfile(settings.stylingGameId);
   const logoUrl = useLogoAssetUrl(useBroadcastLogo(settings.logoAssetId, settings.showTournamentLogo));
+  const subtitle = snapshot
+    ? [
+        settings.eventLabel?.trim() || snapshot.eventName,
+        displayPhaseName(snapshot.phaseName),
+        snapshot.groupCount === 1 ? undefined : snapshot.groupName
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : undefined;
   const ref = useOverlayEntrance(
     bracketScreenEntrance,
     !preview && hasMatches,
@@ -51,28 +61,14 @@ function BracketPresentationContent({ state, preview = false }: { state: Bracket
     >
       {snapshot && hasMatches ? (
         <>
-          <header data-entrance="bracket-heading">
-            <div>
-              <span>
-                <DisplayText text={settings.heading?.trim() || t('operator:bracketScreen.title')} />
-              </span>
-              <strong>
-                <DisplayText text={snapshot.tournamentName} />
-              </strong>
-              <small>
-                <DisplayText
-                  text={[
-                    settings.eventLabel?.trim() || snapshot.eventName,
-                    displayPhaseName(snapshot.phaseName),
-                    snapshot.groupCount === 1 ? undefined : snapshot.groupName
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                />
-              </small>
-            </div>
-            {logoUrl && <img src={logoUrl} alt="" />}
-          </header>
+          <BroadcastHeader
+            className="bracket-screen-header"
+            entrance="bracket-heading"
+            headline={<DisplayText text={settings.heading?.trim() || t('operator:bracketScreen.title')} />}
+            tournament={<DisplayText text={snapshot.tournamentName} />}
+            subtitle={subtitle && <DisplayText text={subtitle} />}
+            logo={logoUrl && <img className="bracket-screen-logo" src={logoUrl} alt="" />}
+          />
           <div className="bracket-lanes">
             <BracketLane side="winners" layout={layout.winners} />
             <BracketLane side="losers" layout={layout.losers} />
@@ -172,6 +168,7 @@ function BracketLane({ side, layout }: { side: 'winners' | 'losers'; layout: Bra
 }
 
 function BracketPlayer({ slot, match }: { slot: BracketSlot; match: BracketMatch }) {
+  const displayFlagLabel = useDisplayFlagLabel();
   const { t } = useTranslation('operator');
   const flag = displayFlagUrl(slot.country, undefined);
   const winner = Boolean(match.winnerId && slot.entrantId === match.winnerId);

@@ -1,21 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
-import { playerCharacters, playerPortraitCharacters } from '@shared/characterTeams';
+import { playerPortraitCharacters } from '@shared/characterTeams';
 import { selectedCharacterAssetId } from '@shared/characterAssets';
 import type { GameCharacterAsset } from '@shared/models';
 import { useCatalogRevision, useAssetRevision } from '../../hooks/useCatalogRevision';
 import { api } from '../../api';
-import { loadCharacterPortraits, type CharacterPortrait } from '../../characterPortraits';
+import { loadCharacterPortraits, type CharacterArtworkFrame, type CharacterPortrait } from '../../characterPortraits';
 import { nextGeneratorWarning, type GeneratorWarning } from './useGeneratorWarningToast';
 import { generatorCharacterKey, generatorIdentityKey, type GeneratorSubject } from './generatorMediaKeys';
 
 const identityLookupDelayMs = 250;
 const emptyCharacterAssets: GameCharacterAsset[] = [];
 
-export type GeneratorSubjectMedia = {
+export type GeneratorCharacterMedia = {
   characterUrl?: string;
+  leadAssetId?: string;
+  leadFrame?: CharacterArtworkFrame;
+  characterPortraits: Array<CharacterPortrait & CharacterArtworkFrame>;
+};
+
+export type GeneratorSubjectMedia = GeneratorCharacterMedia & {
   playerPhotoUrl?: string;
+  playerPhotoFrame?: CharacterArtworkFrame;
   sponsorLogoUrl?: string;
-  characterPortraits: CharacterPortrait[];
 };
 
 type GeneratorMediaOptions<TDraft> = {
@@ -24,6 +30,8 @@ type GeneratorMediaOptions<TDraft> = {
   assetCatalogSlug: string;
   assetCatalogRevision: number;
   context: { tournamentName?: string; headline?: string };
+  loadArtwork?: typeof loadGeneratorArtwork;
+  framePlayerPhoto?(url: string): Promise<CharacterArtworkFrame>;
 };
 
 /** Resolves the common identity and character media pipeline used by graphic generators. */
@@ -32,7 +40,9 @@ export function useGeneratorMedia<TDraft>({
   subjects,
   assetCatalogSlug,
   assetCatalogRevision,
-  context
+  context,
+  loadArtwork = loadGeneratorArtwork,
+  framePlayerPhoto
 }: GeneratorMediaOptions<TDraft>): {
   previewDraft: TDraft;
   media: GeneratorSubjectMedia[];
@@ -52,7 +62,7 @@ export function useGeneratorMedia<TDraft>({
   );
   const [resolvedIdentityKey, setResolvedIdentityKey] = useState<string>();
   const [identityMedia, setIdentityMedia] = useState<
-    Array<Pick<GeneratorSubjectMedia, 'playerPhotoUrl' | 'sponsorLogoUrl'>>
+    Array<Pick<GeneratorSubjectMedia, 'playerPhotoUrl' | 'playerPhotoFrame' | 'sponsorLogoUrl'>>
   >([]);
   const [characterCatalog, setCharacterCatalog] = useState<{
     key: string;
@@ -61,8 +71,7 @@ export function useGeneratorMedia<TDraft>({
   }>();
   const [characterMedia, setCharacterMedia] = useState<{
     key: string;
-    urls: Array<string | undefined>;
-    portraits: Record<string, CharacterPortrait>;
+    subjects: GeneratorCharacterMedia[];
   }>();
   const [warning, setWarning] = useState<GeneratorWarning>();
   const [identityWarning, setIdentityWarning] = useState<GeneratorWarning>();
@@ -100,21 +109,12 @@ export function useGeneratorMedia<TDraft>({
   useEffect(() => {
     let active = true;
     if (characterCatalog?.key !== catalogKey) return;
-    const teams = subjects.map((subject) => playerCharacters(subject));
-    const portraits = [...new Set(teams.flatMap((team) => team.slice(1)))];
-    const leadAssetIds = subjects.map((subject) => selectedCharacterAssetId(subject, characterAssets));
-    void Promise.all([
-      loadCharacterPortraits(assetCatalogSlug, portraits, characterAssets),
-      Promise.all(
-        leadAssetIds.map((assetId) => (assetId ? api.gameCharacterAssetUrl(assetCatalogSlug, assetId) : undefined))
-      )
-    ])
-      .then(([resolvedPortraits, resolvedCharacters]) => {
+    void loadArtwork(assetCatalogSlug, subjects, characterAssets)
+      .then((resolved) => {
         if (!active) return;
         setCharacterMedia({
           key: characterMediaKey,
-          urls: resolvedCharacters,
-          portraits: Object.fromEntries(resolvedPortraits.map((portrait) => [portrait.character, portrait]))
+          subjects: resolved
         });
         setWarning(undefined);
       })
@@ -124,7 +124,7 @@ export function useGeneratorMedia<TDraft>({
     return () => {
       active = false;
     };
-  }, [catalogKey, characterCatalog, characterMediaKey]);
+  }, [catalogKey, characterCatalog, characterMediaKey, loadArtwork]);
 
   useEffect(() => {
     let active = true;
@@ -156,7 +156,8 @@ export function useGeneratorMedia<TDraft>({
                   ? api.sponsorLogoAssetUrl(match.sponsorLogoAssetId).catch(() => undefined)
                   : undefined
               ])
-              return { playerPhotoUrl, sponsorLogoUrl }
+              const playerPhotoFrame = playerPhotoUrl && framePlayerPhoto ? await framePlayerPhoto(playerPhotoUrl) : undefined;
+              return { playerPhotoUrl, playerPhotoFrame, sponsorLogoUrl }
             })
           );
         })
@@ -175,7 +176,7 @@ export function useGeneratorMedia<TDraft>({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [identityMediaKey]);
+  }, [identityMediaKey, framePlayerPhoto]);
 
   useEffect(() => {
     if (resolvedIdentityKey !== identityMediaKey || !currentCharacterMedia) return;
@@ -183,12 +184,9 @@ export function useGeneratorMedia<TDraft>({
     setPreview({
       draft,
       contentKey,
-      media: subjects.map((subject, index) => ({
+      media: currentCharacterMedia.subjects.map((subject, index) => ({
         ...identityMedia[index],
-        characterUrl: currentCharacterMedia.urls[index],
-        characterPortraits: playerPortraitCharacters(subject).flatMap((character) =>
-          currentCharacterMedia.portraits[character] ? [currentCharacterMedia.portraits[character]] : []
-        )
+        ...subject
       }))
     });
   }, [draft, identityMediaKey, resolvedIdentityKey, currentCharacterMedia, identityMedia, contentKey]);
@@ -204,4 +202,27 @@ export function useGeneratorMedia<TDraft>({
     availableCharacterNames,
     warning: warning ?? identityWarning
   };
+}
+
+async function loadGeneratorArtwork(
+  slug: string,
+  subjects: readonly GeneratorSubject[],
+  assets: readonly GameCharacterAsset[]
+): Promise<GeneratorCharacterMedia[]> {
+  const characters = subjects.flatMap(playerPortraitCharacters);
+  const [portraits, urls] = await Promise.all([
+    loadCharacterPortraits(slug, characters, assets, { alignEyes: true }),
+    Promise.all(subjects.map((subject) => {
+      const assetId = selectedCharacterAssetId(subject, assets);
+      return assetId ? api.gameCharacterAssetUrl(slug, assetId) : undefined;
+    }))
+  ]);
+  const byCharacter = new Map(portraits.map((portrait) => [portrait.character, portrait]));
+  return subjects.map((subject, index) => ({
+    characterUrl: urls[index],
+    characterPortraits: playerPortraitCharacters(subject).flatMap((character) => {
+      const portrait = byCharacter.get(character);
+      return portrait ? [portrait] : [];
+    })
+  }));
 }

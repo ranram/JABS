@@ -7,7 +7,8 @@ import { parseRealtimeJson } from '../../hooks/realtime';
 import { usePendingWrites } from '../../pendingWrites';
 import { MatchQueueModal } from './MatchQueueModal';
 import { localizedNativeError } from '../../i18n/nativeErrors';
-import { MatchQueueContext, QueuedSetsContext, type QueueController } from './matchQueueContext';
+import { queueBelongsToAnotherEvent, MatchQueueContext, QueuedSetsContext, type QueueController } from './matchQueueContext';
+import { isTypingTarget } from './useScoreShortcuts';
 
 const heartbeatIntervalMs = 2000;
 const heartbeatTimeoutMs = 3000;
@@ -96,15 +97,18 @@ export function MatchQueueWorkspace({
     }
   }, []);
   useEffect(() => {
-    const updateFocus = () => {
-      const next = Boolean(document.activeElement?.closest('.editor-panel'));
+    const updateFocus = (target: EventTarget | null) => {
+      const next = target instanceof HTMLElement && isTypingTarget(target) && Boolean(target.closest('.editor-panel'));
       if (next === focusedRef.current) return;
       focusedRef.current = next;
       setFocused(next);
       void heartbeat();
     };
-    document.addEventListener('focusin', updateFocus);
-    document.addEventListener('focusout', updateFocus);
+    const focusIn = (event: FocusEvent) => updateFocus(event.target);
+    const focusOut = (event: FocusEvent) => updateFocus(event.relatedTarget);
+    document.addEventListener('focusin', focusIn);
+    document.addEventListener('focusout', focusOut);
+    updateFocus(document.activeElement);
     const wake = () => {
       if (latest.current.state?.running)
         void matchQueueApi
@@ -119,8 +123,8 @@ export function MatchQueueWorkspace({
       settledSequence.current = ++sequence.current;
       for (const controller of pendingHeartbeats.current) controller.abort();
       pendingHeartbeats.current.clear();
-      document.removeEventListener('focusin', updateFocus);
-      document.removeEventListener('focusout', updateFocus);
+      document.removeEventListener('focusin', focusIn);
+      document.removeEventListener('focusout', focusOut);
       window.removeEventListener('online', wake);
     };
   }, [heartbeat, live.setState]);
@@ -214,6 +218,10 @@ export function MatchQueueWorkspace({
     act: async (action) => {
       const state = latest.current.state;
       if (!state) return false;
+      if (
+        (action.action === 'multistream' || action.action === 'board-details') &&
+        queueBelongsToAnotherEvent(state.context, latest.current.context)
+      ) return false;
       return execute(async () => {
         const updated = await matchQueueApi.action(state.revision, action);
         if (action.action === 'settings' && action.mode !== state.mode && updated.entries.length > 0) {

@@ -9,9 +9,30 @@ import { startggReportReadiness, type StartggReportReadiness } from '@shared/sta
 import { useReportOutcome, ResultOutcomeButtons, reportOutcomeText } from './ResultOutcomeControls';
 import { QuickScore } from './ScoreControls';
 import { ControlWarning } from './ControlWarning';
+import { HintedButton } from './HintedButton';
 import { DestructiveButton } from '../DestructiveButton';
 import { phaseContext, setPhaseContext, localizedReadinessReason } from './operatorUtils';
-import { OperatorIcon, ArrowCounterClockwiseIcon, CheckCircleIcon } from '../icons';
+import {
+  ArrowCounterClockwiseIcon,
+  ArrowRightIcon,
+  CheckCircleIcon,
+  CheckIcon,
+  ListNumbersIcon,
+  MonitorIcon,
+  OperatorIcon,
+  PlusIcon,
+  type Icon
+} from '../icons';
+
+type QueueAction = {
+  title: string;
+  description: string;
+  queued: boolean;
+  reason?: string;
+  loading: boolean;
+  disabled: boolean;
+  onClick(): void;
+};
 
 type SetActionsModalProps = {
   reportingEnabled: boolean;
@@ -25,7 +46,8 @@ type SetActionsModalProps = {
   quickScoreLoading: boolean;
   characterOptions: readonly string[];
   showSendToStream?: boolean;
-  queueAction?: ReactNode;
+  queueAction?: QueueAction;
+  queueError?: string;
   renderCharacterSelect?(props: CharacterSelectRenderProps): ReactNode;
   onClose(): void;
   onSendToStream(setId: string): void;
@@ -50,6 +72,7 @@ export function SetActionsModal({
   showSendToStream = true,
   renderCharacterSelect,
   queueAction,
+  queueError,
   onClose,
   onSendToStream,
   onBeginQuickScore,
@@ -113,53 +136,59 @@ export function SetActionsModal({
     >
       {!quickScore && !receipt ? (
         <Stack gap="md">
-          <SimpleGrid
-            className="set-action-choices"
-            type="container"
-            cols={{ base: 1, '32rem': showSendToStream ? 2 : 1 }}
-          >
+          <SimpleGrid className="set-action-choices" cols={1}>
             {showSendToStream && (
               <Button
                 className="set-action-choice stream-choice"
-                variant="light"
-                size="lg"
-                h="auto"
-                py="md"
+                variant="default"
                 disabled={loading || quickScoreLoading}
                 onClick={() => onSendToStream(target.id)}
               >
-                <Stack gap="xs" align="flex-start">
-                  <Text className="set-action-title" fw={700}>
-                    {t('operator:setActions.send')}
-                  </Text>
-                  <Text className="set-action-description" size="sm" fw={400} lh={1.45}>
-                    {t('operator:setActions.sendHelp')}
-                  </Text>
-                </Stack>
+                <SetActionLabel
+                  icon={MonitorIcon}
+                  title={t('operator:setActions.send')}
+                  description={t('operator:setActions.sendHelp')}
+                />
               </Button>
             )}
             <Button
               className="set-action-choice score-choice"
-              variant="light"
-              color="cyan"
-              size="lg"
-              h="auto"
-              py="md"
+              variant="default"
               disabled={onAir || !reportingEnabled || quickScoreLoading || target.state === '3'}
               loading={quickScoreLoading}
               onClick={onBeginQuickScore}
             >
-              <Stack gap="xs" align="flex-start">
-                <Text className="set-action-title" fw={700}>
-                  {quickScoreLoading ? t('operator:setActions.loading') : t('operator:setActions.quick')}
-                </Text>
-                <Text className="set-action-description" size="sm" fw={400} lh={1.45}>
-                  {t('operator:setActions.quickHelp')}
-                </Text>
-              </Stack>
+              <SetActionLabel
+                icon={ListNumbersIcon}
+                title={t(quickScoreLoading ? 'operator:setActions.loading' : 'operator:setActions.quick')}
+                description={t('operator:setActions.quickHelp')}
+                opensDetails
+              />
             </Button>
+            {queueAction && (
+              <HintedButton
+                className="set-action-choice queue-choice"
+                variant="default"
+                fullWidth
+                h="100%"
+                reason={queueAction.reason}
+                loading={queueAction.loading}
+                disabled={queueAction.disabled}
+                onClick={queueAction.onClick}
+              >
+                <SetActionLabel
+                  icon={queueAction.queued ? CheckIcon : PlusIcon}
+                  title={queueAction.title}
+                  description={queueAction.description}
+                />
+              </HintedButton>
+            )}
           </SimpleGrid>
-          {queueAction}
+          {queueError && (
+            <Alert color="red">
+              <Text size="sm">{queueError}</Text>
+            </Alert>
+          )}
           <ControlWarning message={reportWarning} />
           {target.state === '3' && (
             <Alert color="yellow" w="100%" miw={0}>
@@ -313,6 +342,35 @@ export function SetActionsModal({
         </Stack>
       ) : null}
     </Modal>
+  );
+}
+
+function SetActionLabel({
+  icon,
+  title,
+  description,
+  opensDetails = false
+}: {
+  icon: Icon;
+  title: string;
+  description: string;
+  opensDetails?: boolean;
+}) {
+  return (
+    <span className={`set-action-content${opensDetails ? ' opens-details' : ''}`}>
+      <span className="set-action-symbol">
+        <OperatorIcon icon={icon} size={20} />
+      </span>
+      <span className="set-action-copy">
+        <span className="set-action-title">{title}</span>
+        <span className="set-action-description">{description}</span>
+      </span>
+      {opensDetails && (
+        <span className="set-action-arrow">
+          <OperatorIcon icon={ArrowRightIcon} size={15} />
+        </span>
+      )}
+    </span>
   );
 }
 

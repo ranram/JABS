@@ -62,6 +62,19 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.scoreboard-details[data-game='2xko'] .scoreboard-detail-group {
+  flex-wrap: wrap;
+}
+.scoreboard-details[data-game='2xko'] .scoreboard-detail-pill {
+  white-space: normal;
+}
+.scoreboard-details[data-game='2xko'] .scoreboard-detail-pill[data-detail='pronouns'] {
+  max-width: 100%;
+}
+.scoreboard-details[data-game='2xko'] .scoreboard-detail-label {
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
 .custom-scoreboard-element.is-detail {
   overflow: visible;
 }

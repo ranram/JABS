@@ -295,7 +295,7 @@ it('applies appearance to previews and exports portable presets', async () => {
     }));
   });
 
-  expect(view.container.querySelector('.bracket-screen header > div > span')?.textContent).toBe('Bracket');
+  expect(view.container.querySelector('.bracket-screen .broadcast-header-headline')?.textContent).toBe('Bracket');
   expect(view.container.querySelector('.bracket-lane.is-winners h2')?.textContent).toBe('Heaven');
   expect(view.container.querySelector('.bracket-lane.is-losers h2')?.textContent).toBe('El Camino del Ninja');
   expect(view.container.querySelector('.bracket-round-title')?.textContent).toBe('Original round name');

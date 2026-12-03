@@ -1,0 +1,32 @@
+.theme-es-laf {
+  --game-accent: var(--appearance-primary, #ff8f00);
+  --game-bg: #111423;
+  --broadcast-right: var(--appearance-secondary, #d31a27);
+}
+
+.theme-es-laf.scoreboard-detail-pill {
+  border-color: color-mix(in srgb, var(--detail-accent) 45%, #a3a9bf);
+  background: #171a2a;
+  box-shadow:
+    inset 0 -2px 0 #242d42,
+    0 2px 3px #080b13;
+}
+
+/* The bevels match the center-facing ends of the in-game health bars. */
+.theme-es-laf .overlay-player {
+  --score-width: 94px;
+  --score-name-top: 0px;
+  --score-name-bottom: var(--score-cut);
+  --score-center-top: 26px;
+  --score-center-bottom: 0px;
+}
+
+.theme-es-laf .overlay-match-chip {
+  justify-self: center;
+  width: 296px;
+  height: 22px;
+}
+
+.theme-es-laf .overlay-logo-slot {
+  width: 152px;
+}

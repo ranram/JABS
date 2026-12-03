@@ -55,6 +55,11 @@ fn normalize(value: &str) -> String {
     normalized.trim().to_owned()
 }
 
+pub(crate) fn is_named_top_eight_phase(name: &str) -> bool {
+    let normalized = normalize(name);
+    policies().top_eight_patterns.contains(&normalized)
+}
+
 pub fn default_best_of(
     game_id: &str,
     phase: Option<&str>,

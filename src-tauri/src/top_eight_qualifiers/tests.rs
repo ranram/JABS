@@ -1,8 +1,5 @@
 use super::*;
-use std::sync::{
-    Arc,
-    atomic::{AtomicUsize, Ordering},
-};
+use serde_json::json;
 
 fn raw(id: &str, round: i64, order: i64, links: &[(&str, u64)]) -> Value {
     let mut slots = links
@@ -109,53 +106,11 @@ fn follows_unique_progression_seeds_across_phases_and_rejects_conflicting_seed_s
     assert!(graph::detect(&parse(&values), 2).is_empty());
 }
 #[tokio::test]
-async fn caches_success_and_failure_per_event_and_reuses_complete_browsed_data() {
+async fn qualifier_labels_require_recent_complete_bracket_data_for_the_event() {
     let cache = Cache::default();
-    let calls = Arc::new(AtomicUsize::new(0));
-    let nodes = parse(&fixture());
-    for _ in 0..3 {
-        let count = calls.clone();
-        let graph = nodes.clone();
-        assert_eq!(
-            cache
-                .load("event", "w1", || async move {
-                    count.fetch_add(1, Ordering::SeqCst);
-                    Some((graph, 2, 1))
-                })
-                .await,
-            Some(Side::Winners)
-        );
-    }
-    assert_eq!(calls.load(Ordering::SeqCst), 1);
-    let mut events = cache.events.lock().await;
-    let cached = event(&mut events, "event");
-    cached.final_groups = Some(2);
-    cached.classify();
-    assert!(cached.labels.is_empty());
-    cached.final_groups = Some(1);
-    cached.classify();
-    drop(events);
-
-    let count = calls.clone();
-    assert!(
-        cache
-            .load("other", "w1", || async move {
-                count.fetch_add(1, Ordering::SeqCst);
-                None
-            })
-            .await
-            .is_none()
-    );
-    assert!(
-        cache
-            .load("other", "w1", || async {
-                panic!("retry must be backed off")
-            })
-            .await
-            .is_none()
-    );
-    assert_eq!(calls.load(Ordering::SeqCst), 2);
     let values = fixture();
+    assert_eq!(cache.cached_label("browsed", "w1").await, None);
+
     cache
         .observe_phases(
             "browsed",
@@ -170,10 +125,8 @@ async fn caches_success_and_failure_per_event_and_reuses_complete_browsed_data()
             &json!({"page":1,"perPage":10,"totalPages":2}),
         )
         .await;
-    {
-        let mut events = cache.events.lock().await;
-        assert!(!event(&mut events, "browsed").complete);
-    }
+    assert_eq!(cache.cached_label("browsed", "w1").await, None);
+
     cache
         .observe_sets(
             "browsed",
@@ -183,18 +136,17 @@ async fn caches_success_and_failure_per_event_and_reuses_complete_browsed_data()
         )
         .await;
     assert_eq!(
-        cache
-            .load("browsed", "l4", || async {
-                panic!("loaded structure must be reused")
-            })
-            .await,
-        Some(Side::Losers)
+        cache.cached_label("browsed", "l4").await,
+        Some("Top 8 Qualifier (L)")
     );
+    assert_eq!(cache.cached_label("other", "l4").await, None);
+    assert_eq!(cache.cached_label("browsed", "gf").await, None);
+
     {
         let mut events = cache.events.lock().await;
-        event(&mut events, "event").refreshed = Some(Instant::now() - CACHE_AGE);
+        event(&mut events, "browsed").refreshed = Some(Instant::now() - CACHE_AGE);
     }
-    assert!(cache.load("event", "w1", || async { None }).await.is_none());
+    assert_eq!(cache.cached_label("browsed", "l4").await, None);
 }
 
 #[test]

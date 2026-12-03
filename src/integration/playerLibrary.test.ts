@@ -3,7 +3,7 @@ import { MantineProvider } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { I18nextProvider } from 'react-i18next';
 import { initializeI18n, i18n } from '../renderer/src/i18n';
-import { MatchesMenu } from '../renderer/src/ui/operator/MatchesMenu';
+import { PlayersMenu } from '../renderer/src/ui/players/PlayersMenu';
 import { act, createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
 import type { StartggEventStandingsResult } from '@shared/models';
@@ -138,7 +138,7 @@ async function openPlayerLibrary() {
     h(
       MantineProvider,
       { env: 'test' },
-      h(I18nextProvider, { i18n }, h(MatchesMenu, { activeSet, setSelectorDisabled: true, onOpenSetSelector() {} }))
+      h(I18nextProvider, { i18n }, h(PlayersMenu, { activeSet }))
     )
   );
   async function click(text: string) {
@@ -148,8 +148,8 @@ async function openPlayerLibrary() {
     expect(button).toBeDefined();
     await act(async () => button!.click());
   }
-  await act(async () => document.querySelector<HTMLButtonElement>('[data-tutorial="matches-menu"]')!.click());
-  await click('Players');
+  await act(async () => document.querySelector<HTMLButtonElement>('[data-tutorial="players-menu"]')!.click());
+  await click('Player Database');
   await act(async () => vi.advanceTimersByTimeAsync(250));
   async function close() {
     try {
@@ -376,8 +376,8 @@ it('translates rejected-field notices and protects unsaved drafts on Escape', as
     await act(async () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     await click('Discard changes');
     expect(document.querySelector('.player-library-panel')).toBeNull();
-    await act(async () => document.querySelector<HTMLButtonElement>('[data-tutorial="matches-menu"]')!.click());
-    await click('Players');
+    await act(async () => document.querySelector<HTMLButtonElement>('[data-tutorial="players-menu"]')!.click());
+    await click('Player Database');
     await act(async () => vi.advanceTimersByTimeAsync(250));
     expect(document.querySelector('.player-library-panel')).not.toBeNull();
     expect(document.querySelector('.player-library-detail')).toBeNull();

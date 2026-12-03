@@ -13,14 +13,31 @@ const scope = { type: 'event' as const, eventId: '1' };
 it('refreshes stream assignments with sets and reports queue failure without discarding loaded data', async () => {
   const sets = vi.fn().mockResolvedValue({ source: 'live', sets: [{ id: '1' }], pageInfo });
   const assignment = { setId: '1', streamName: 'Main', queuePosition: 1 };
-  const streamQueue = vi.fn().mockResolvedValue({ source: 'live', assignments: [assignment] });
+  const queueResponse = { source: 'live', assignments: [assignment] };
+  const firstQueue = deferred<typeof queueResponse>();
+  const streamQueue = vi.fn().mockResolvedValue(queueResponse).mockReturnValueOnce(firstQueue.promise);
   const setMessage = vi.fn();
+  const setLoading = vi.fn();
   const hook = await mountHook(() => useBracketBrowser({ startgg: { sets, streamQueue } as unknown as StartggGateway,
-    setMessage, setLoading: vi.fn(), setTokenVerified: vi.fn() }));
+    setMessage, setLoading, setTokenVerified: vi.fn() }));
   await act(async () => hook.current.actions.setTournamentSlug('tournament'));
-  await act(async () => hook.current.actions.loadSets(scope));
+  let initialLoad!: Promise<void>;
+  await act(async () => { initialLoad = hook.current.actions.loadSets(scope); });
   expect(streamQueue).toHaveBeenCalledWith('tournament');
+  expect(hook.current.state.sets).toEqual([{ id: '1' }]);
+  expect(setLoading).toHaveBeenLastCalledWith(false);
+  await act(async () => { firstQueue.resolve(queueResponse); await initialLoad; });
   expect(hook.current.state.streamAssignments).toEqual([assignment]);
+
+  const refreshed = deferred<{ source: string; sets: { id: string }[]; pageInfo: typeof pageInfo }>();
+  sets.mockReturnValueOnce(refreshed.promise);
+  setLoading.mockClear();
+  let reopening!: Promise<void>;
+  await act(async () => { reopening = hook.current.actions.loadSets(scope, 1, true); });
+  expect(hook.current.state.sets).toEqual([{ id: '1' }]);
+  expect(setLoading).not.toHaveBeenCalled();
+  await act(async () => { refreshed.resolve({ source: 'live', sets: [{ id: '1' }], pageInfo }); await reopening; });
+
   streamQueue.mockRejectedValueOnce(new Error('Unavailable'));
   await act(async () => hook.current.actions.loadSets(scope));
   expect(hook.current.state.sets).toEqual([{ id: '1' }]);

@@ -83,13 +83,15 @@ export function pickMediaImage(
   images: HTMLImageElement[],
   x: number,
   y: number,
-  behind: boolean
+  behind: boolean,
+  current?: HTMLImageElement
 ): HTMLImageElement | undefined {
   return pickVisualLayer(
     images,
     (image) => imageContainsPixel(image, x, y),
     (image) => imageContainsPoint(image, x, y),
-    behind
+    behind,
+    current
   );
 }
 

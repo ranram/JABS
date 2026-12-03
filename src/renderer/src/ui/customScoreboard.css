@@ -149,6 +149,12 @@
   font-size: calc(var(--custom-score-size) * var(--appearance-text-scale, 1));
   font-weight: 800;
 }
+[data-custom-scoreboard-region='playerOneScore'] {
+  color: var(--custom-score-one, var(--custom-text));
+}
+[data-custom-scoreboard-region='playerTwoScore'] {
+  color: var(--custom-score-two, var(--custom-text));
+}
 .custom-scoreboard-context {
   font-size: calc(var(--custom-context-size) * var(--appearance-text-scale, 1));
   line-height: 1;

@@ -47,9 +47,29 @@ impl Database {
                payload TEXT NOT NULL,
                updated_at TEXT NOT NULL
              );
+             CREATE TABLE IF NOT EXISTS artwork_eye_positions (
+               sha256 TEXT PRIMARY KEY NOT NULL CHECK (length(sha256) = 64),
+               x REAL NOT NULL CHECK (x >= 0 AND x < 1),
+               y REAL NOT NULL CHECK (y >= 0 AND y < 1)
+             );
+             CREATE TABLE IF NOT EXISTS jabs_imported_artwork (
+               game_id TEXT NOT NULL,
+               asset_id TEXT NOT NULL,
+               sha256 TEXT NOT NULL CHECK (length(sha256) = 64),
+               PRIMARY KEY (game_id, asset_id, sha256)
+             );
              CREATE TABLE IF NOT EXISTS versus_character_defaults (
                context TEXT PRIMARY KEY NOT NULL,
                placement TEXT NOT NULL
+             );
+             CREATE TABLE IF NOT EXISTS top_eight_character_framing (
+               game_id TEXT NOT NULL,
+               artwork_key TEXT NOT NULL,
+               x REAL NOT NULL,
+               y REAL NOT NULL,
+               scale REAL NOT NULL,
+               flipped INTEGER NOT NULL,
+               PRIMARY KEY (game_id, artwork_key)
              );
              CREATE TABLE IF NOT EXISTS state_recovery (
                surface_id TEXT NOT NULL,

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { CharacterPortrait } from '../characterPortraits';
 
 export function CharacterPortraitStrip({
@@ -11,9 +12,10 @@ export function CharacterPortraitStrip({
   side?: 'left' | 'right';
   entrance?: string;
 }) {
+  const { t } = useTranslation('overlay');
   if (portraits.length === 0) return null;
   return (
-    <div className={`${className}${side ? ` is-${side}` : ''}`} aria-label="Selected character portraits" data-entrance={entrance}>
+    <div className={`${className}${side ? ` is-${side}` : ''}`} role="group" aria-label={t('characterPortraits')} data-entrance={entrance}>
       {portraits.map(({ character, url }) => (
         <img
           key={character}

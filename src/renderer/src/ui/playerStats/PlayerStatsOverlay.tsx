@@ -10,7 +10,7 @@ import { usePlayerStatsSettings } from '../../hooks/usePlayerStatsSettings';
 import { matchPlayerName, phaseAndRound } from '@shared/matchContext';
 import { CatalogImage } from '../CatalogImage';
 import { DisplayText } from '../DisplayText';
-import { displayFlagLabel, displayFlagUrl } from '../overlayPlayerPresentation';
+import { useDisplayFlagLabel, displayFlagUrl } from '../overlayPlayerPresentation';
 import { ResultArtwork } from '../resultScreen/ResultArtwork';
 import { useVictoryTextFit } from '../resultScreen/useVictoryTextFit';
 import { useVersusMedia } from '../useVersusMedia';
@@ -37,6 +37,7 @@ export function PlayerStatsOverlay() {
 }
 
 function PlayerStatsScreen({ slot }: { slot: StatsPlayer }) {
+  const displayFlagLabel = useDisplayFlagLabel();
   const { t } = useTranslation(['overlay', 'common']);
   const appearanceStyle = useAppearanceStyle();
   const [reportRevision, setReportRevision] = useState(0);

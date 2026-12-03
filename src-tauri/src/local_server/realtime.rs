@@ -6,8 +6,8 @@ use tokio::sync::broadcast;
 
 pub(super) async fn websocket_session(mut socket: WebSocket, runtime: Arc<RuntimeState>) {
     let mut queue_updates = runtime.match_queue.subscribe();
+    let mut team_updates = runtime.team_battle.updates.subscribe();
     let mut ticker_updates = runtime.queue_ticker.subscribe();
-    let mut stinger_updates = runtime.stingers.subscribe();
     let mut photo_updates = runtime.scoreboard_photos.subscribe();
     let mut commentator_updates = runtime.commentators.subscribe();
     let mut result_screen_updates = runtime.result_screen.subscribe();
@@ -39,6 +39,11 @@ pub(super) async fn websocket_session(mut socket: WebSocket, runtime: Arc<Runtim
     if socket.send(Message::Text(report.into())).await.is_err() { return; }
     loop {
         tokio::select! {
+            changed = team_updates.changed() => {
+                if changed.is_err() { break; }
+                let payload = team_updates.borrow_and_update().clone();
+                if socket.send(Message::Text(payload.into())).await.is_err() { break; }
+            },
             changed = report_updates.changed() => {
                 if changed.is_err() { break; }
                 let report = report_revision_message(*report_updates.borrow_and_update());
@@ -60,11 +65,6 @@ pub(super) async fn websocket_session(mut socket: WebSocket, runtime: Arc<Runtim
                 Err(broadcast::error::RecvError::Closed) => break,
             },
             update = photo_updates.recv() => match update {
-                Ok(payload) => { if socket.send(Message::Text(payload.into())).await.is_err() { break; } },
-                Err(broadcast::error::RecvError::Lagged(_)) => continue,
-                Err(broadcast::error::RecvError::Closed) => break,
-            },
-            update = stinger_updates.recv() => match update {
                 Ok(payload) => { if socket.send(Message::Text(payload.into())).await.is_err() { break; } },
                 Err(broadcast::error::RecvError::Lagged(_)) => continue,
                 Err(broadcast::error::RecvError::Closed) => break,

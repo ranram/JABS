@@ -36,7 +36,7 @@ export function BroadcastLayer({
   const matchLabel = useMatchFormatLabel(selectedSet);
   const broadcast = selectedSet.broadcast;
   const matchDetails = [
-    profile.overlay.showMatchChip === false ? roundLabel(selectedSet, profile) : undefined,
+    profile.overlay.showMatchChip === false && broadcast?.roundVisible !== false ? roundLabel(selectedSet, profile) : undefined,
     displayPhaseName(selectedSet.phase),
     matchLabel,
     selectedSet.station?.trim()

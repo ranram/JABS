@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { characterTeamSelection, maxCharactersForGame, playerCharacters, playerPortraitCharacters } from './characterTeams';
-import { characterOutfitOptions, selectedCharacterAssetId } from './characterAssets';
+import { characterOutfitOptions, selectedCharacterAssetId, selectedCharacterOutfitId, selectedCharacterPortraitId } from './characterAssets';
 
 describe('character teams', () => {
   it('applies team limits and keeps legacy lead-character state compatible', () => {
@@ -43,30 +43,25 @@ describe('character teams', () => {
       character: 'Ryu',
       characterAssetId: 'Ryu (2).png'
     }, assets)).toBe('Ryu (2).png');
-    const portraits = [{
-      character: 'Ryu',
-      portraitAssetId: 'Ryu-1.png',
-      variants: [
-        { label: '1', portraitAssetId: 'Ryu-1.png' },
-        { label: '2', portraitAssetId: 'Ryu-2.png' },
-        { label: '3', portraitAssetId: 'Ryu-3.png' }
-      ]
-    }];
-    expect(characterOutfitOptions({ character: 'Ryu' }, portraits, 'portrait'))
-      .toEqual([
-        { value: 'Ryu-1.png', label: '1' },
-        { value: 'Ryu-2.png', label: '2' },
-        { value: 'Ryu-3.png', label: '3' }
-      ]);
-    expect(selectedCharacterAssetId({
-      character: 'Ryu', characterAssetId: 'Ryu-2.png'
-    }, portraits, 'portrait')).toBe('Ryu-2.png');
-    expect(selectedCharacterAssetId({
-      character: 'Ryu', characterAssetId: 'Ryu-full-2.png'
-    }, [{
-      ...portraits[0],
-      variants: [{ label: '2', assetId: 'Ryu-full-2.png', portraitAssetId: 'Ryu-2.png' }]
-    }], 'portrait')).toBe('Ryu-2.png');
     expect(playerPortraitCharacters({ character: 'Ryu', characters: ['Ryu', 'Ken', 'Chun-Li'] })).toEqual(['Ken', 'Chun-Li']);
   });
+});
+
+it('uses prepared portraits for the selected outfit and offers portrait-only outfits in Top 8 Matchups', () => {
+  const assets = [{
+    character: 'Ryu',
+    assetId: 'Ryu.png',
+    portraitAssetId: 'Ryu.webp',
+    variants: [
+      { label: 'Default', assetId: 'Ryu.png', portraitAssetId: 'Ryu.webp' },
+      { label: '2', assetId: 'Ryu-2.png', portraitAssetId: 'Ryu-2.webp' },
+      { label: '3', portraitAssetId: 'Ryu-3.webp' }
+    ]
+  }];
+  const player = { character: 'Ryu', characterAssetId: 'Ryu-2.png' };
+  expect(selectedCharacterPortraitId(player, assets)).toBe('Ryu-2.webp');
+  expect(selectedCharacterPortraitId({ character: 'Ryu' }, assets)).toBe('Ryu.webp');
+  expect(characterOutfitOptions(player, assets)).toHaveLength(2);
+  expect(characterOutfitOptions(player, assets, true)).toContainEqual({ value: 'Ryu-3.webp', label: '3' });
+  expect(selectedCharacterOutfitId({ ...player, characterAssetId: 'Ryu-3.webp' }, assets)).toBe('Ryu-3.webp');
 });

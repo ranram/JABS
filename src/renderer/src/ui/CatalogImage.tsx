@@ -7,12 +7,14 @@ export function CatalogImage({
   className,
   entrance,
   fallbackSrc,
+  exportMirrorX,
   style
 }: {
   src: string;
   className?: string;
   entrance?: string;
   fallbackSrc?: string;
+  exportMirrorX?: boolean;
   style?: CSSProperties;
 }) {
   const image = useImageFallback(src, fallbackSrc);
@@ -22,6 +24,7 @@ export function CatalogImage({
       src={image.src}
       style={style}
       data-entrance={entrance}
+      data-export-mirror-x={exportMirrorX || undefined}
       alt=""
       aria-hidden="true"
       onLoad={image.onLoad}

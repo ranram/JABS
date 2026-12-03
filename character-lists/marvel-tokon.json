@@ -1,6 +1,10 @@
 {
   "characters": [
     {
+      "name": "Champion",
+      "aliases": ["The Champion"]
+    },
+    {
       "name": "Storm",
       "aliases": []
     },
@@ -88,7 +92,9 @@
     },
     {
       "name": "Phoenix Cyclops",
-      "aliases": []
+      "aliases": [
+        "Cyclops"
+      ]
     },
     {
       "name": "Thor (Jane Foster)",

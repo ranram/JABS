@@ -260,14 +260,17 @@ it('keeps Player Stats results tied to the selected player', async () => {
   await act(async () => tournamentLogo.dispatchEvent(new Event('error')));
   expect(tournamentLogo.style.display).toBe('none');
   expect(view.container.querySelector('.victory-logo.is-placeholder')).toBeNull();
+  state.selectedSet.playerOne.displayFlag = 'pride:transgender';
   await act(async () => {
     await i18n.changeLanguage('es-419');
   });
+  expect(view.container.querySelector('.stats-player-flag')?.getAttribute('alt')).toBe('Orgullo: Transgénero');
   expect(view.container.querySelector('.stats-place')?.textContent).toBe('1ero/2,048');
   expect([...view.container.querySelectorAll('.stats-outcome')].map((node) => node.textContent)).toEqual([
     ...Array(9).fill('W'),
     'L'
   ]);
+  delete state.selectedSet.playerOne.displayFlag;
   await act(async () => {
     await i18n.changeLanguage('en');
   });

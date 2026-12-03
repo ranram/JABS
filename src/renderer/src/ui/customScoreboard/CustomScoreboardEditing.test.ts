@@ -126,10 +126,16 @@ it('saves mirrored flag slants and clips flags only when frame clipping is enabl
   const clipping = controls.container.querySelector<HTMLInputElement>('input[type=checkbox]')!
   await act(async () => clipping.click())
   await editor.view.rerender()
-  const cut = `${4800 / 190}%`
+  const cut = `${9600 / 190}%`
   expect(customScoreboardRegion(editor.scoreboard, id)).toMatchObject({ width: 190, height: 80 })
   expect(flagArtwork('One').style.clipPath).toBe(`polygon(0 0, calc(100% - ${cut}) 0, 100% 100%, ${cut} 100%)`)
   expect(flagArtwork('One').style.maskImage).toContain('frame.png')
+  editor.scoreboard.visibility.slantFlags = false
+  await editor.view.rerender()
+  expect(flagArtwork('One').style.clipPath).toBe('')
+  editor.scoreboard.visibility.slantFlags = true
+  await editor.view.rerender()
+  expect(customScoreboardRegion(editor.scoreboard, id).flagSlant).toBe(200)
   expect(flagArtwork('One').style.maskSize).toBe(`${(1920 / 190) * 100}% 1350%`)
   expect(flagArtwork('Two').style.clipPath).toBe('')
   expect(flagArtwork('Two').style.maskImage).toBe('')
@@ -536,11 +542,13 @@ function createLayout(): CustomScoreboard {
     },
     visibility: {
       flags: true,
+      slantFlags: true,
       sponsors: true,
       xHandles: false,
       characterNames: false,
       pronouns: false,
       seeds: false,
+      scores: true,
       round: true,
       tournamentLogo: false,
       infoLeft: true,

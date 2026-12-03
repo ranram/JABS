@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Select, SimpleGrid, Stack, Switch, Text } from '@mantine/core';
+import { Button, Group, Select, SimpleGrid, Slider, Stack, Switch, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useTranslation } from 'react-i18next';
 import type { GameProfile } from '@shared/gameProfiles';
@@ -9,6 +9,7 @@ import {
   detectExplicitTopEightOpeningSets,
   detectTopEightOpeningSets,
   isTopEightPhaseName,
+  topEightPortraitZoom,
   type TopEightMatchupsState
 } from '@shared/topEightMatchups';
 import { api } from '../../api';
@@ -155,9 +156,8 @@ export function TopEightMatchupsControls({
           if (saved)
             Object.assign(player, {
               localPlayerId: saved.localPlayerId,
-              character: saved.character ?? undefined,
-              characterAssetId: saved.characterAssetId ?? undefined,
-              portraitAssetId: saved.portraitAssetId ?? undefined
+              character: saved.characters?.[0] ?? saved.character ?? undefined,
+              characterAssetId: saved.characterAssetId ?? undefined
             });
         })
       );
@@ -225,7 +225,7 @@ export function TopEightMatchupsControls({
           onCommit={(eventName) => void update({ eventName: eventName || undefined })}
         />
       </SimpleGrid>
-      <SimpleGrid type="container" cols={{ base: 1, '48rem': 3 }} w="100%" maw={1080} spacing="md">
+      <SimpleGrid type="container" cols={{ base: 1, '32rem': 2, '58rem': 4 }} w="100%" spacing="md">
         <Switch
           label={t('operator:workspaces.transparentBackground')}
           checked={!state.showBackground}
@@ -236,6 +236,11 @@ export function TopEightMatchupsControls({
           description={t('operator:broadcast.sharedLogoHelp')}
           checked={state.showTournamentLogo}
           onChange={(event) => void update({ showTournamentLogo: event.currentTarget.checked })}
+        />
+        <Switch
+          label={t('operator:topEightMatchups.alignCharacterEyes')}
+          checked={state.alignCharacterEyes}
+          onChange={(event) => void update({ alignCharacterEyes: event.currentTarget.checked })}
         />
         <Switch
           label={t('operator:topEightMatchups.flipPlayerTwo')}
@@ -251,6 +256,21 @@ export function TopEightMatchupsControls({
           {progress}
         </Text>
       )}
+      <Stack gap={4} maw={360}>
+        <Group justify="space-between">
+          <Text size="sm" fw={500}>{t('operator:topEightMatchups.portraitZoom')}</Text>
+          <Text size="sm" c="dimmed">{state.portraitZoom}%</Text>
+        </Group>
+        <Slider
+          thumbLabel={t('operator:topEightMatchups.portraitZoom')}
+          min={topEightPortraitZoom.min}
+          max={topEightPortraitZoom.max}
+          step={topEightPortraitZoom.step}
+          value={state.portraitZoom}
+          label={null}
+          onChange={(portraitZoom) => void update({ portraitZoom }, 200)}
+        />
+      </Stack>
       <TopEightMatchupsPreview state={state} />
       <SimpleGrid type="container" cols={{ base: 1, '40rem': 2, '72rem': 4 }}>
         {state.matchups.flatMap((matchup, matchupIndex) =>

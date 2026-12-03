@@ -49,7 +49,6 @@ export type GraphicBackground = {
 
 export type AssetCatalogCounts = {
   characterArt: number;
-  characterPortraits: number;
   tournamentLogos: number;
   sponsorLogos: number;
   playerPhotos: number;
@@ -79,9 +78,7 @@ export type OverlayMediaMatches = {
 
 export type GameCharacterAsset = {
   character: string;
-  /** Full-subject artwork. Portrait-only catalog entries intentionally omit it. */
   assetId?: string;
-  /** Optional square face/bust crop from game-assets/<slug>/portraits/. */
   portraitAssetId?: string;
   variants: GameCharacterAssetVariant[];
 };
@@ -96,6 +93,14 @@ export type GameCharacterAssetVariant = {
 export type BroadcastPresentation = {
   /** Omitted in older saves; tournament scoreboards show seeds by default. */
   seedsEnabled?: boolean;
+  scoresVisible?: boolean;
+  flagsVisible?: boolean;
+  sponsorsVisible?: boolean;
+  xHandlesVisible?: boolean;
+  pronounsVisible?: boolean;
+  roundVisible?: boolean;
+  sponsorThemeColors?: boolean;
+  customScoresVisible?: boolean;
   infoBarEnabled: boolean;
   infoLeft?: string;
   infoRight?: string;
@@ -116,7 +121,7 @@ export type SetGameResult = {
 export type ExhibitionGameSelection = {
   gameId: GameId;
   gameName: string;
-  videogameId: string;
+  videogameId?: string;
   assetCatalogSlug: string;
   updatedAt: string;
 };
@@ -334,6 +339,7 @@ export type StartggEventStanding = {
 export type StartggEventStandingsResult = {
   eventName: string;
   eventGameName?: string;
+  eventVideogameId?: string;
   eventState?: string;
   eventUrl?: string;
   numEntrants?: number;

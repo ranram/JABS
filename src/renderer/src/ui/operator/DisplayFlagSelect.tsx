@@ -3,7 +3,7 @@ import type { CountryOption } from '@shared/models';
 import { prideFlags } from '@shared/prideFlags';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { displayFlagUrl } from '../overlayPlayerPresentation';
+import { displayFlagUrl, useDisplayFlagLabel } from '../overlayPlayerPresentation';
 import { sortByLabel } from './operatorUtils';
 
 type DisplayFlagSelection = {
@@ -17,6 +17,7 @@ type DisplayFlagSelectProps = {
   displayFlag?: string;
   label: string;
   placeholder: string;
+  disabled?: boolean;
   testId?: string;
   onChange(selection: DisplayFlagSelection): void;
 };
@@ -29,27 +30,31 @@ export function DisplayFlagSelect({
   displayFlag,
   label,
   placeholder,
+  disabled,
   testId,
   onChange
 }: DisplayFlagSelectProps) {
   const { t, i18n } = useTranslation('operator');
+  const displayFlagLabel = useDisplayFlagLabel();
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const data = useMemo(() => [
     ...sortByLabel(countries, (option) => option.name, locale).map((option) => ({
       value: `${countryValuePrefix}${option.code}`,
       label: `${option.name} · ${option.code}`
     })),
-    ...sortByLabel(prideFlags, (option) => option.label, locale).map((option) => ({
-      value: option.id,
-      label: `Pride: ${option.label}`
-    }))
-  ], [countries, locale]);
+    ...sortByLabel(
+      prideFlags.map(({ id }) => ({ value: id, label: displayFlagLabel(undefined, id) })),
+      (option) => option.label,
+      locale
+    )
+  ], [countries, displayFlagLabel, locale]);
 
   const value = displayFlag ?? (country ? `${countryValuePrefix}${country}` : null);
   const selectedFlagUrl = displayFlagUrl(country, displayFlag);
 
   return (
     <Select
+      disabled={disabled}
       searchable
       clearable
       data-testid={testId}

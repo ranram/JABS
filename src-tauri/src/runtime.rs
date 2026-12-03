@@ -20,12 +20,11 @@ pub struct RuntimeState {
     pub session_token: Mutex<Option<Zeroizing<String>>>,
     pub overlay: OverlayStore,
     pub stream_deck: crate::stream_deck::Bridge,
+    pub team_battle: crate::team_battle::Store,
     pub queue_ticker: crate::queue_ticker::TickerStore,
     pub match_queue: crate::match_queue::QueueStore,
     pub commentators: CommentatorStore,
     pub result_screen: ResultScreenStore,
-    pub stingers: crate::stingers::StingerStore,
-    pub stinger_directory: PathBuf,
     pub appearance: crate::appearance_preferences::AppearanceStore,
     pub bracket_screen: crate::bracket_screen::BracketScreenStore,
     pub versus_screen: VersusScreenStore,
@@ -45,10 +44,12 @@ pub struct RuntimeState {
     pub custom_scoreboard_directory: PathBuf,
     pub moderation_allowlist_path: PathBuf,
     pub reporting_set_id: tokio::sync::Mutex<Option<String>>,
+    pub mobile_link: crate::mobile_link::MobileLink,
     pub report_revision: tokio::sync::watch::Sender<u64>,
     pub player_library_revision: tokio::sync::watch::Sender<u64>,
     pub asset_catalog_revision: tokio::sync::watch::Sender<u64>,
     pub asset_changes: crate::catalogs::changes::AssetChangeTracker,
+    pub artwork_importer: crate::asset_packs::Importer,
 }
 
 impl RuntimeState {
@@ -60,10 +61,7 @@ impl RuntimeState {
 
     pub fn observe_startgg_sets(&self, event_id: &str, sets: &[serde_json::Value]) -> Result<(), String> {
         let reset_ids = self.match_queue.observe_bracket(&self.database, event_id, sets)?;
-        let live_reset = self.overlay.observe_bracket_state(&self.database, event_id, sets, &reset_ids)?;
-        for set_id in reset_ids.into_iter().chain(live_reset) {
-            self.stingers.reset_set_completion(&set_id);
-        }
+        self.overlay.observe_bracket_state(&self.database, event_id, sets, &reset_ids)?;
         Ok(())
     }
 
@@ -76,6 +74,7 @@ impl RuntimeState {
         custom_scoreboard_directory: PathBuf,
         moderation_allowlist_path: PathBuf,
     ) -> Result<Self, String> {
+        crate::asset_packs::recover_at_startup(&game_asset_directory, &database);
         for error in crate::catalogs::repair_existing_character_folders(&game_asset_directory) {
             crate::diagnostics::record(crate::diagnostics::Event::ArtworkSetupFailed,
                 crate::diagnostics::Context { area: crate::diagnostics::Area::Assets, ..Default::default() });
@@ -100,12 +99,11 @@ impl RuntimeState {
             overlay,
             stream_deck: Default::default(),
             top_eight_qualifiers: Default::default(),
+            team_battle: crate::team_battle::Store::load(&database)?,
             queue_ticker: crate::queue_ticker::TickerStore::load(&database)?,
             match_queue: crate::match_queue::QueueStore::load(&database)?,
             commentators,
             result_screen,
-            stingers: crate::stingers::StingerStore::load(&database)?,
-            stinger_directory: custom_scoreboard_directory.with_file_name("stingers"),
             appearance: crate::appearance_preferences::AppearanceStore::load(&database)?,
             bracket_screen: crate::bracket_screen::BracketScreenStore::load(&database)?,
             versus_screen,
@@ -117,6 +115,7 @@ impl RuntimeState {
             scoreboard_photos: crate::scoreboard_photos::PhotoStore::load(&database)?,
             player_headshot_directory,
             asset_changes,
+            artwork_importer: Default::default(),
             database,
             logo_directory,
             sponsor_directory,
@@ -125,6 +124,7 @@ impl RuntimeState {
             custom_scoreboard_directory,
             moderation_allowlist_path,
             reporting_set_id: tokio::sync::Mutex::new(None),
+            mobile_link: Default::default(),
             report_revision: tokio::sync::watch::channel(0).0,
             // A restarted app must also invalidate caches in OBS sources left open.
             player_library_revision: tokio::sync::watch::channel(

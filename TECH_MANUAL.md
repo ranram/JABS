@@ -58,18 +58,19 @@ OBS keeps the JABS service address when loading an overlay in either dev or an i
 | Top 8 Matchups | `/overlay/active/top-eight-matchups` |
 | Commentators | `/overlay/commentators` |
 | Bracket | `/overlay/active/bracket` |
-| Stingers | `/overlay/stingers` |
+| Team Battle | `/overlay/team-battle` |
+| Multistream | `/overlay/multistream` |
 | Queue ticker | `/overlay/queue-ticker` |
 
 Player Stats and Winner/Champion save bounded `artworkFraming` maps by game, composition, visible layers, and artwork identity. Classic, Victory and Spotlight keep artwork on the left and copy on the right in OBS and the editor. Character geometry carries across winners without reversing horizontal movement. Player Stats stores mirrored character framing separately from manual framing. In mirrored mode, Player 2 starts flipped for any artwork and saved flips take priority. Groups and Winner/Champion keep flips by image and side. Photo keys prefer start.gg IDs and still read older local-player keys. Winner/Champion writes reject stale settings revisions. Artwork groups live in the local database by game catalog. Each group points to a reference image for position and size within each overlay and layout. Player Stats requests up to eight recent placements without a tournament event and renders only the placements panel. With an event, it requests five placements and the current run.
 
-Winner screens and their controls use `announcementPresentation` with `allowLeadingScore` to prepare the score leader before match completion. Confirmed results take priority. Unresolved ties and upstream resets stay blank. Stingers require a completed result.
+Winner screens and their controls use `announcementPresentation` with `allowLeadingScore` to prepare the score leader before match completion. Confirmed results take priority. Unresolved ties and upstream resets stay blank.
 
 Highlight uses the same Winner/Champion route and settings. `highlightLayout` groups artwork at the center with a large translucent sponsor backdrop. Decoded artwork carries its visible-top fraction and aspect ratio. Unedited characters use those measurements to align the cutout near the lower edge of the name. The automatic offset uses the existing placement coordinates so the first edit does not jump. Saved manual geometry keeps priority. A single visible subject is centered. Hiding the name gives artwork more vertical space. Subjects extend behind foreground titles and banners. Only the full 1920×1080 stage clips them. The framing editor uses the same composition as OBS.
 
 Highlight reuses the scoreboard’s bounded alpha sample and silhouette estimate for 640×900 display copies in an eight-entry cache. Photos retain the torso below the estimated head. Tall character art uses a focused fit only when its silhouette yields a narrow focus region. Broad effects and ambiguous shapes keep the whole-art fit. Native photo resolution prefers headshots.
 
-Subject entrances animate only transform and opacity, with a static glow. The Winner stinger keeps its own reveal in `winnerSubjectKeyframes`. Saved placement transforms remain in effect. The name row uses bundled Oswald. Sponsor text, title and glow share the winning side’s accent, including appearance overrides in OBS and the framing editor. The name and title have separate `showIdentity` and `showWinnerTitle` flags, both defaulting to true.
+Subject entrances animate only transform and opacity, with a static glow. Saved placement transforms remain in effect. The name row uses bundled Oswald. Sponsor text, title and glow share the winning side’s accent, including appearance overrides in OBS and the framing editor. The name and title have separate `showIdentity` and `showWinnerTitle` flags, both defaulting to true.
 
 Highlight artwork strikes into place over 220 ms. The staggered sequence ends with the title and confetti at 2.8 seconds. Brief stage shakes and sharp warm flashes mark the landings, with the strongest hit on the title. `highlightImpacts` derives landing times from the entrance cues and skips hidden elements. These effects use transform and opacity, respect the global animation delay and switch, and cancel when the source leaves Program.
 
@@ -108,17 +109,7 @@ Interface text is maintained in `en.ts` and `es-419.ts` under `src/renderer/src/
 
 ## Persistence and exports
 
-The database, imported custom scoreboards, and stinger videos are stored in Tauri's application-data directory. During development, media catalogs use repository folders. Installed copies use matching folders in the application-data directory; JABS displays their paths in the interface.
-
-### Stinger playback
-
-Stinger settings are saved in SQLite. Playback requests stay in memory, and each request is assigned to one active OBS source to prevent duplicate playback. The source at `/overlay/stingers` plays WebM videos, with support for loading portions of a file. Users convert videos before importing them and control audio levels in OBS. Winner framing regions are defined in `src/shared/stingers.ts`. `useStingerPlaybackClock` drives both the reveal animation and completion. With a Winner duration selected, it continues from the last video frame until that duration and starts the exit two seconds before the end.
-
-A source covering the Stingers browser must not make it appear disconnected. JABS uses OBS activity signals to decide whether it can play, because browser visibility can change when sources overlap. A loaded source remains eligible until OBS first reports its activity. An explicit inactive signal disables it, and confirmed activity in Program takes priority over visibility.
-
-`obsSourceActivity` handles OBS events and direct callbacks, ignores duplicate signals, and restores earlier callbacks when the component closes. Heartbeats and native timeouts remove sources that stop responding.
-
-Reconnect OBS source changes the Stingers connection ID. Each loaded overlay stops its local playback and registers with a new client ID without reloading the page. It keeps its OBS activity state, so an inactive source stays inactive. A cue already assigned to a source does not replay.
+The database and imported custom scoreboards are stored in Tauri's application-data directory. During development, media catalogs use repository folders. Installed copies use matching folders in the application-data directory; JABS displays their paths in the interface.
 
 ### Player profiles and saved matches
 
@@ -144,7 +135,7 @@ While paused, every entry can move. The queue finds Current by set ID after reor
 
 A queued set can have TBD opponents. Automatic Top 8 queue detection follows advancement links even when all opening entrants are unknown. It still requires a unique, complete path of real sets and rejects duplicate known entrants. The Top 8 Matchups graphic retains its eight-entrant requirement. Refreshing the selector fills in names as start.gg resolves them. The queue also fetches each set before putting it on stream, so unresolved opponents never replace the live match.
 
-If the next set is still TBD, `match_queue/engine/waiting.rs` keeps the current match on screen and checks only the waiting set every 15 seconds. It uses the existing queue timer and request limit, and waits for editing, reporting, or stinger playback to finish. Pausing, restarting, disconnecting, inactivity, or changing the live match cancels the wait. Each request records the queue revision it started with, so an old failure cannot pause a newer queue action.
+If the next set is still TBD, `match_queue/engine/waiting.rs` keeps the current match on screen and checks only the waiting set every 15 seconds. It uses the existing queue timer and request limit, and waits for editing or reporting to finish. Pausing, restarting, disconnecting, inactivity, or changing the live match cancels the wait. Each request records the queue revision it started with, so an old failure cannot pause a newer queue action.
 
 ### Reports and bracket resets
 
@@ -162,7 +153,7 @@ At startup, the queue shows saved statuses until a matching start.gg response ar
 
 W/L and DQ choices stay in their reporting form until confirmed. A pending-edit hold prevents queue advancement during review. Both reporting routes require confirmation and a winner who belongs to the set. Quick Score saves the report acknowledgement to the matching active set for numeric results as well as W/L and DQ. The active-set route checks the reviewed local version. Quick Score checks a freshly fetched upstream snapshot.
 
-Confirmed results store `reportedOutcome` separately from numeric scores and game history, so queue logic uses the reported winner. Resets and subsequent scoring clear this metadata. Unrelated draft edits preserve it. Both automatic queue modes accept these results, and automatic winner stingers skip them. Overlay scores stay numeric. Selector cards use the completed upstream set's `winnerId` and raw scores to show W/DQ or W/L beside the players and in the final score. A disqualified opponent has a raw score of −1. These display labels do not change numeric scores.
+Confirmed results store `reportedOutcome` separately from numeric scores and game history, so queue logic uses the reported winner. Resets and subsequent scoring clear this metadata. Unrelated draft edits preserve it. Both automatic queue modes accept these results. Overlay scores stay numeric. Selector cards use the completed upstream set's `winnerId` and raw scores to show W/DQ or W/L beside the players and in the final score. A disqualified opponent has a raw score of −1. These display labels do not change numeric scores.
 
 `RuntimeState::observe_startgg_sets` passes results from selector refreshes and match-detail requests to the queue and live match. `state/bracket_status.rs` saves and publishes changes to the matching live set's upstream status and result validity. It preserves local scores, history, player settings, and appearance. Unrelated sets are ignored, and unchanged results send no update. Saved progress and older forms cannot overwrite the fresh upstream status. Only the sets returned by those requests are checked. Opening the queue or Set Selector refreshes the data. While connected, queued set IDs refresh every 15 seconds without polling the full bracket.
 
@@ -176,7 +167,7 @@ The live match and queue entry have separate reset flags. The live match's `upst
 
 Score changes and explicit score resets clear the live match's invalidation. Editing player details or swapping players does not. `state/results.rs` defines these rules for winner detection and saved-match restoration. The queue keeps its own reset flag until a new report is confirmed, allowing it to reject old report events even after scoring resumes.
 
-Refreshing a reset result does not start a countdown or play a stinger. It allows the next newly completed numeric result to play the automatic winner clip once. It does not interrupt current playback.
+Refreshing a reset result does not start a countdown.
 
 A restored Reported badge alone cannot advance the queue. A fresh start.gg response can confirm the current result, including a report submitted outside JABS. Before the queue starts, navigation can use a queued match already on stream as its position. After starting, it uses the saved queue position. `QueueIconButton` provides labels and tooltips for row actions.
 
@@ -186,7 +177,9 @@ Saved matches expire seven days after their last edit. JABS removes expired reco
 
 ## Top 8 qualifier labels
 
-Top 8 qualifier labels use native bracket-structure inference at match load. The cache reuses complete event catalogs, keeps at most four events (4,096 sets each), and expires after five minutes; the next match load refreshes it. Missing structure uses a bounded eight-second read with a one-minute retry backoff. No player/media data is fetched by this analysis. Only a single final phase group with a unique double-elimination path and four winners-side and four losers-side qualifying sets receives inferred labels; manual Phase and Round overrides remain independent. Overlay/ticker reads do not trigger analysis or upstream requests.
+JABS can label Top 8 qualifiers from complete bracket data it has already loaded. The cache holds up to four events with 4,096 sets each and keeps labels for five minutes. JABS uses the round name supplied with the match when the cache has no current label. Loading a match makes no extra start.gg requests for qualifier detection.
+
+Inference requires one final phase group with a unique double-elimination path and four qualifying sets on each side. Operators can still edit Phase and Round independently.
 
 ## Queue ticker
 
@@ -198,7 +191,7 @@ All clients share a native projection cache keyed by the settings revision, queu
 
 The native bridge starts trusted-local admission with the desktop app. The companion Stream Deck plugin connects through the loopback WebSocket without a pairing screen or session key; explicit paired clients remain supported. Any local native process meeting the protocol and header requirements can use the allowlisted commands. Browser Origins remain rejected, and the existing Host, version, command, and confirmation guards still apply. Snapshots include the authoritative active confirmation ID, and dialog closure is broadcast separately from score and queue changes. Connection handling is defined in [the WebSocket transport](src-tauri/src/stream_deck/socket.rs), and renderer message schemas are in [streamDeck.ts](src/shared/streamDeck.ts).
 
-Commands use the operator's existing actions and edit guards. `stinger-perfect` and `stinger-winner` use the same playback action as Ctrl+P and Ctrl+W. Winner requires the current match version. Missing clips open the setup confirmation, which also accepts the bridge’s confirm and cancel commands. Destructive requests open the clickable Yes/No dialog, while the native bridge shows, restores, and requests focus for the main window. Verify focus behavior and device feedback on each supported desktop platform.
+Commands use the operator's existing actions and edit guards. Destructive requests open the clickable Yes/No dialog, while the native bridge shows, restores, and requests focus for the main window. Verify focus behavior and device feedback on each supported desktop platform.
 
 ## Preparing a match manually
 
@@ -218,11 +211,11 @@ Some read operations use POST, including asset checks, player-media lookups, and
 
 `useGeneratorMedia` keeps the last complete preview visible while refreshing images for the same players and artwork. The operator can keep editing and export what is on screen. Changing the game or player waits for the matching images to finish loading before export is allowed. The hook compares content keys to distinguish a refresh from a different selection.
 
-`ScoreboardPlayerName` defines prefix order for scoreboards and thumbnails. `ThumbnailName` uses `useIdentityTextFit` to measure the full name and prefix inside a fixed-height slot. The same hook fits Versus, custom-scoreboard, and stinger identities. It tracks slot size and font loading, with cleanup on unmount. Wrapped text export captures the fitted text spans and their font metrics.
+`ScoreboardPlayerName` defines prefix order for scoreboards and thumbnails. `ThumbnailName` uses `useIdentityTextFit` to measure the full name and prefix inside a fixed-height slot. The same hook fits Versus and custom-scoreboard identities. It tracks slot size and font loading, with cleanup on unmount. Wrapped text export captures the fitted text spans and their font metrics.
 
 ## Fonts and appearance presets
 
-Appearance stores `entranceDelayMs` as an integer from 0 to 30000, defaulting to 0 for older settings and presets. Settings displays seconds. `useOverlayEntrance` holds entrance elements hidden during the wait and cancels pending playback when the source becomes inactive or unmounts. Delay edits do not restart an entrance already playing. Custom scoreboard frames and labels share a 2.4-second upward slide and fade. Photos sit between those layers and keep their usual slide and silhouette reveal, with the same global delay. Highlight confetti includes the same delay before its celebration cue. Stingers retain their separate video-clock timing.
+Appearance stores `entranceDelayMs` as an integer from 0 to 30000, defaulting to 0 for older settings and presets. Settings displays seconds. `useOverlayEntrance` holds entrance elements hidden during the wait and cancels pending playback when the source becomes inactive or unmounts. Delay edits do not restart an entrance already playing. Custom scoreboard frames and labels share a 2.4-second upward slide and fade. Photos sit between those layers and keep their usual slide and silhouette reveal, with the same global delay. Highlight confetti includes the same delay before its celebration cue.
 
 Broadcast text size defaults to `large` in both the native preferences and shared schema. The saved value `default` retains the smaller size for existing settings and presets. New presets and Restore defaults use the larger size.
 

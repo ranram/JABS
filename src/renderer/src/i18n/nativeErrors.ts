@@ -1,3 +1,4 @@
+import { artworkImportErrorSchema } from '@shared/artworkImport';
 import { LocalRequestTimeoutError } from '../localRequestDeadline';
 import translations from './nativeErrors.es-419.json';
 import { i18n } from './index';
@@ -10,6 +11,7 @@ const topEightCodes = [
   'topEightMatchups.unavailable',
   'topEightMatchups.invalidStyling',
   'topEightMatchups.invalidCatalog',
+  'topEightMatchups.invalidPortraitZoom',
   'topEightMatchups.invalidTournamentName',
   'topEightMatchups.invalidMatchupCount',
   'topEightMatchups.invalidBracketOrder',
@@ -44,6 +46,10 @@ export function localizedNativeError(error: unknown, fallback?: string): string 
   }
   if (code === 'moderation.fileTooLarge' || code === 'moderation.tooManyEntries') {
     return i18n.t(`operator:${code}`);
+  }
+  if (code.startsWith('artworkImport.errors.')) {
+    const parsed = artworkImportErrorSchema.safeParse(code.slice('artworkImport.errors.'.length));
+    if (parsed.success) return i18n.t(`operator:artworkImport.errors.${parsed.data}`);
   }
   const topEightCode = topEightCodes.find((key) => key === code);
   if (topEightCode) return i18n.t(`operator:${topEightCode}`);

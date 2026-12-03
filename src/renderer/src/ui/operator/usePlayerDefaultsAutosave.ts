@@ -1,3 +1,4 @@
+import { applyPlayerPreferenceEdits } from '../players/playerPreferenceEdits';
 import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SelectedSetState } from '@shared/models';
@@ -5,7 +6,6 @@ import { playerLabel } from '@shared/playerLibrary';
 import { api } from '../../api';
 import { beginPendingWrite } from '../../pendingWrites';
 import {
-  applyStreamPlayerDefaults,
   mergeStreamPlayerDefaults,
   streamPlayerDefaults,
   type StreamPlayerDefaults
@@ -62,7 +62,7 @@ export function usePlayerDefaultsAutosave(
           const record = await api.libraryPlayer(id);
           if (edits.identity.playerId && record.playerId !== edits.identity.playerId)
             throw new Error(latest.current.t('players.defaultsIdentityChanged'));
-          const saved = await api.saveLibraryPlayer(applyStreamPlayerDefaults(record, edits));
+          const saved = await api.saveLibraryPlayer(applyPlayerPreferenceEdits(record, edits));
           latest.current.notify(
             latest.current.t(saved.warnings.length ? 'players.defaultsModerated' : 'players.defaultsSaved', {
               name: playerLabel(saved.player)

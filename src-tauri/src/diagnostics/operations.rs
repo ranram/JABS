@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "kebab-case")]
 pub enum Operation {
     AppearanceSettings,
+    ArtworkImport,
+    ArtworkImportPreview,
     AssetCatalog,
     AssetImage,
     AssetLogos,
@@ -90,14 +92,6 @@ pub enum Operation {
     StartggStreamQueue,
     StartggVideogames,
     States,
-    StingerClaim,
-    StingerFinish,
-    StingerPlay,
-    StingerReconnect,
-    StingerSource,
-    StingerStop,
-    StingerVideo,
-    Stingers,
     TopEightMatchups,
     VersusHistory,
     VersusScreen,

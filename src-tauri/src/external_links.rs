@@ -11,7 +11,7 @@ fn validated_url(value: &str) -> Result<tauri::Url, String> {
         || !(matches!(
             url.host_str(),
             Some("start.gg" | "www.start.gg" | "developer.start.gg")
-        ) || url.as_str() == DEVELOPMENT_SUPPORT_URL)
+        ) || url.as_str() == DEVELOPMENT_SUPPORT_URL || url.as_str() == crate::asset_packs::UPSTREAM_URL)
         || !url.username().is_empty()
         || url.password().is_some()
         || url.port().is_some()
@@ -21,7 +21,7 @@ fn validated_url(value: &str) -> Result<tauri::Url, String> {
     Ok(url)
 }
 
-/// Opens public start.gg pages and the configured development-support link.
+/// Opens public start.gg pages and the configured support and artwork links.
 #[tauri::command]
 pub async fn open_external_url(url: String) -> Result<(), String> {
     let url = validated_url(&url)?;

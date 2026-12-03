@@ -1,6 +1,6 @@
 import './bracketPreview.css';
 import { useBracketLabel } from '../appearance/AppearanceProvider';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, Select, SimpleGrid, Stack, Switch, Text, TextInput } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useTranslation } from 'react-i18next';
@@ -53,6 +53,7 @@ export function BracketScreenControls({
   );
   const shell = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.5);
+  const showPreview = Boolean(live && settings.state);
 
   useEffect(() => {
     setPhaseId(undefined);
@@ -101,15 +102,15 @@ export function BracketScreenControls({
       active = false;
     };
   }, [currentPhase, eventId, Boolean(settings.state)]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = shell.current;
     if (!node) return;
-    const measure = () => setScale(node.clientWidth / 1920);
+    const measure = () => setScale(Math.min(node.clientWidth / 1920, node.clientHeight / 1080));
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [Boolean(live)]);
+  }, [showPreview]);
 
   if (!settings.state)
     return (
@@ -255,7 +256,7 @@ export function BracketScreenControls({
       )}
       {live && (
         <div ref={shell} className={`bracket-preview-shell${state.showBackground ? '' : ' is-transparent-preview'}`}>
-          <div className="bracket-preview-stage" style={{ transform: `scale(${scale})` }}>
+          <div className="bracket-preview-stage" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
             <BracketPresentation state={{ ...live, settings: state }} preview />
           </div>
         </div>

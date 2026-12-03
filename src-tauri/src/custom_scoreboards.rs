@@ -110,6 +110,8 @@ impl Default for PlayerElementRegions {
 #[serde(rename_all = "camelCase")]
 pub struct ScoreboardVisibility {
     pub flags: bool,
+    #[serde(default = "default_true")]
+    pub slant_flags: bool,
     pub sponsors: bool,
     #[serde(default)]
     pub x_handles: bool,
@@ -119,6 +121,8 @@ pub struct ScoreboardVisibility {
     pub pronouns: bool,
     #[serde(default = "default_true")]
     pub seeds: bool,
+    #[serde(default = "default_true")]
+    pub scores: bool,
     pub round: bool,
     pub tournament_logo: bool,
     pub bottom_rails: bool,
@@ -142,6 +146,10 @@ pub struct ScoreboardTypography {
     pub text_color: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sponsor_color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub score_one_color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub score_two_color: Option<String>,
     pub outline: String,
     pub name_size: u32,
     pub meta_size: u32,
@@ -266,8 +274,8 @@ fn validate(scoreboard: &CustomScoreboard) -> Result<(), String> {
         for region in player_regions(side) {
             validate_region_in_bounds(region, x, 0, 960, 250)?;
         }
-        if side.flag.flag_slant.is_some_and(|slant| slant > 100) {
-            return Err("Choose a flag slant from 0 to 100.".to_owned())
+        if side.flag.flag_slant.is_some_and(|slant| slant > 200) {
+            return Err("Choose a flag slant from 0 to 200.".to_owned())
         }
     }
     for region in [
@@ -284,10 +292,14 @@ fn validate(scoreboard: &CustomScoreboard) -> Result<(), String> {
         .as_deref()
         .is_some_and(|font| !crate::fonts::valid_scoreboard_font(font))
         || !valid_color(&type_settings.text_color)
-        || type_settings
-            .sponsor_color
-            .as_deref()
-            .is_some_and(|color| !valid_color(color))
+        || [
+            type_settings.sponsor_color.as_deref(),
+            type_settings.score_one_color.as_deref(),
+            type_settings.score_two_color.as_deref(),
+        ]
+        .into_iter()
+        .flatten()
+        .any(|color| !valid_color(color))
         || !matches!(type_settings.outline.as_str(), "none" | "soft" | "strong")
         || !(12..=96).contains(&type_settings.name_size)
         || !(10..=64).contains(&type_settings.meta_size)
@@ -419,11 +431,13 @@ fn default_scoreboard(id: String, name: String, frame_revision: String) -> Custo
         player_elements: PlayerElementRegions::default(),
         visibility: ScoreboardVisibility {
             flags: true,
+            slant_flags: true,
             sponsors: true,
             x_handles: false,
             character_names: false,
             pronouns: true,
             seeds: true,
+            scores: true,
             round: true,
             tournament_logo: true,
             bottom_rails: true,
@@ -435,6 +449,8 @@ fn default_scoreboard(id: String, name: String, frame_revision: String) -> Custo
             font: None,
             text_color: "#ffffff".to_owned(),
             sponsor_color: None,
+            score_one_color: None,
+            score_two_color: None,
             outline: "strong".to_owned(),
             name_size: 30,
             meta_size: 17,
@@ -512,8 +528,8 @@ mod tests {
             "revision".to_owned(),
         );
         let mut legacy = serde_json::to_value(&scoreboard).unwrap();
-        for rail in ["infoLeft", "infoCenter", "infoRight", "characterNames"] {
-            legacy["visibility"].as_object_mut().unwrap().remove(rail);
+        for field in ["infoLeft", "infoCenter", "infoRight", "characterNames", "scores", "slantFlags"] {
+            legacy["visibility"].as_object_mut().unwrap().remove(field);
         }
         assert!(legacy["typography"].get("sponsorColor").is_none());
         assert!(legacy["typography"].get("font").is_none());
@@ -530,7 +546,11 @@ mod tests {
         scoreboard.visibility.info_left = false;
         scoreboard.visibility.info_right = false;
         scoreboard.visibility.character_names = true;
+        scoreboard.visibility.scores = false;
+        scoreboard.visibility.slant_flags = false;
         scoreboard.typography.sponsor_color = Some("#66ccff".into());
+        scoreboard.typography.score_one_color = Some("#ed9140".into());
+        scoreboard.typography.score_two_color = Some("#4aa2dd".into());
         scoreboard.typography.text_color = "#ffcc66".into();
         scoreboard.player_elements.player_one.sponsor_logo =
             Some(super::region(420, 150, 120, 80, "right"));
@@ -539,7 +559,7 @@ mod tests {
         let flag = &mut scoreboard.player_elements.player_one.flag;
         flag.region.width = 120;
         flag.region.height = 90;
-        flag.flag_slant = Some(65);
+        flag.flag_slant = Some(200);
         flag.clip_flag_to_frame = Some(true);
         let root = std::env::temp_dir().join(format!(
             "jabs-custom-colors-{}-{}",
@@ -558,7 +578,7 @@ mod tests {
             assert!(super::load(&root, &scoreboard.id).unwrap() == scoreboard);
         }
         let mut invalid_slant = scoreboard.clone();
-        invalid_slant.player_elements.player_one.flag.flag_slant = Some(101);
+        invalid_slant.player_elements.player_one.flag.flag_slant = Some(201);
         assert!(super::save(&root, invalid_slant).is_err());
         for side in ["one", "two"] {
             let mut rejected = scoreboard.clone();
@@ -581,6 +601,12 @@ mod tests {
             assert!(super::save(&root, rejected).is_err());
             let mut rejected = scoreboard.clone();
             rejected.typography.sponsor_color = Some(invalid.into());
+            assert!(super::save(&root, rejected).is_err());
+            let mut rejected = scoreboard.clone();
+            rejected.typography.score_one_color = Some(invalid.into());
+            assert!(super::save(&root, rejected).is_err());
+            let mut rejected = scoreboard.clone();
+            rejected.typography.score_two_color = Some(invalid.into());
             assert!(super::save(&root, rejected).is_err());
         }
         assert!(super::load(&root, &scoreboard.id).unwrap() == scoreboard);

@@ -42,12 +42,35 @@ export const es419 = {
       versus: 'vs.',
       finalScore: 'Marcador final: {{one}} - {{two}}'
     },
+    flags: {
+      none: 'Sin bandera seleccionada',
+      pride: 'Orgullo: {{name}}',
+      prideNames: {
+        agender: 'Agénero',
+        aromantic: 'Arromántico',
+        asexual: 'Asexual',
+        bigender: 'Bigénero',
+        bisexual: 'Bisexual',
+        demisexual: 'Demisexual',
+        gay: 'Gay',
+        genderfluid: 'Género fluido',
+        genderqueer: 'Genderqueer',
+        intersex: 'Intersexual',
+        lesbian: 'Lesbiana',
+        nonbinary: 'No binario',
+        pansexual: 'Pansexual',
+        polyamory: 'Poliamor',
+        polysexual: 'Polisexual',
+        transgender: 'Transgénero'
+      }
+    },
     // Media folders
     pagination: 'Página {{page}} de {{totalPages}}'
   },
   // OBS overlays
   overlay: {
     playerDetails: 'Datos de jugadores',
+    characterPortraits: 'Retratos de los personajes seleccionados',
     invalidTitle: 'URL de overlay no válida',
     invalidBody:
       'Usa /overlay/active/main, /overlay/active/winner, /overlay/active/versus, /overlay/active/stats?player=1, /overlay/active/top-eight-matchups, /overlay/commentators, /overlay/active/bracket o una ruta fija de juego compatible.',
@@ -99,6 +122,27 @@ export const es419 = {
   },
   // Operator interface
   operator: {
+    mobilePairing: {
+      verifyCode: 'Aprueba la conexión solo si este código coincide con el de tu teléfono.',
+      allowControls: 'Controlar la cola y los marcadores en vivo',
+      allowReporting: 'Reportar resultados a start.gg',
+      reject: 'Rechazar',
+      approve: 'Aprobar dispositivo',
+      device: 'Dispositivo {{id}}',
+      readOnly: 'Ver el cuadro',
+      revoke: 'Revocar',
+      title: 'Vincular dispositivo',
+      comingSoon: '¡Próximamente!',
+      instruction: 'Conecta ambos dispositivos a la misma red. En la app móvil JABS Quick Score, abre JABS Desktop y escanea este código.',
+      qrCode: 'Código QR de vinculación',
+      pairedDevices_one: '{{count}} dispositivo vinculado',
+      pairedDevices_other: '{{count}} dispositivos vinculados',
+      connected: 'Dispositivo vinculado.',
+      failed: 'No se pudo iniciar la vinculación.',
+      newCode: 'Nuevo código',
+      disconnect: 'Desconectar todos',
+      showCode: 'Mostrar código QR'
+    },
     ux: {
       obsSetup: 'Configuración de OBS',
       automatic: 'Auto',
@@ -205,7 +249,7 @@ export const es419 = {
         'waiting-winner': 'Esperando un ganador',
         'waiting-report': 'Esperando el reporte del resultado',
         countdown: 'Cuenta regresiva',
-        'waiting-edits': 'Esperando que terminen la edición, el reporte o el stinger',
+        'waiting-edits': 'Esperando que terminen la edición o el reporte',
         'waiting-players': 'Esperando a los rivales · se comprueba esta partida cada 15 segundos',
         loading: 'Cargando la siguiente partida…',
         finished: 'Cola finalizada'
@@ -275,7 +319,7 @@ export const es419 = {
         },
         queueTiming: {
           title: 'Ajusta el tiempo de espera',
-          body: 'En el modo de espera tras definir al ganador, elige **de 1 a 30 minutos**. Editar los minutos mantiene la cola en marcha o en pausa y **reinicia una cuenta regresiva existente** con esa duración. El avance espera mientras editas, guardas, reportas o reproduces un stinger. **Los reportes W/L y DQ** omiten el stinger automático del ganador.'
+          body: 'En el modo de espera tras definir al ganador, elige **de 1 a 30 minutos**. Editar los minutos mantiene la cola en marcha o en pausa y **reinicia una cuenta regresiva existente** con esa duración. El avance espera mientras editas, guardas o reportas.'
         },
         queueSaved: {
           title: 'Retoma tu cola',
@@ -287,7 +331,7 @@ export const es419 = {
         },
         assetCharacters: {
           title: 'Agrega arte de personajes',
-          body: '**Arte de personajes** contiene las imágenes grandes. **Retratos de personajes** contiene los iconos cuadrados. Mantén los archivos de cada juego en sus carpetas. Reemplaza los archivos vacíos **sin cambiar sus nombres**. Los nombres numerados agregan atuendos.'
+          body: 'Abre **Arte de personajes** para el juego seleccionado. Reemplaza los archivos vacíos con tus imágenes **sin cambiar sus nombres**. Numera los archivos para agregar atuendos.'
         },
         assetPhotos: {
           title: 'Agrega fotos de jugadores',
@@ -303,7 +347,7 @@ export const es419 = {
         },
         quickWelcome: {
           title: '¡Bienvenido a JABS!',
-          body: 'Prepara un torneo o una exhibición y agrega los overlays a OBS. Estos menús están disponibles en todas las pestañas. En **Partidas** encontrarás Jugadores, Seleccionar set y Cola. Puedes volver a abrir este recorrido desde **Ayuda → Primeros pasos**.'
+          body: 'Prepara un torneo o una exhibición y agrega los overlays a OBS. Estos menús están disponibles en todas las pestañas. En **Jugadores** verás los perfiles y en **Partidas** encontrarás Seleccionar set y Cola. Puedes volver a abrir este recorrido desde **Ayuda → Primeros pasos**.'
         },
         quickTournament: {
           title: 'Prepara la transmisión de un torneo',
@@ -327,7 +371,7 @@ export const es419 = {
         },
         quickLibrary: {
           title: 'Reutiliza los datos de jugadores',
-          body: 'Abre **Partidas → Jugadores** para guardar perfiles, fotos y personajes de cada juego. Al elegir jugadores guardados para una partida, se completan sus datos. Puedes agregarlos más adelante.'
+          body: 'Abre **Jugadores → Base de datos de jugadores** para guardar perfiles, fotos y personajes de cada juego. Al elegir jugadores guardados para una partida, se completan sus datos. Puedes agregarlos más adelante.'
         },
         quickFinish: {
           title: 'Todo listo para empezar',
@@ -351,7 +395,7 @@ export const es419 = {
         },
         obs: {
           title: 'Conecta OBS',
-          body: 'Copia una URL de este menú y agrégala como Fuente de navegador de **1920×1080** en OBS. **Mantén JABS abierto** durante la transmisión. Para repetir la animación del overlay al volver a la escena, marca “Apagar fuente cuando no sea visible” y “Actualizar el navegador cuando la escena se active”. **Deja ambas opciones sin marcar para Stingers**.'
+          body: 'Copia una URL de este menú y agrégala como Fuente de navegador de **1920×1080** en OBS. **Mantén JABS abierto** durante la transmisión. Para repetir la animación del overlay al volver a la escena, marca “Apagar fuente cuando no sea visible” y “Actualizar el navegador cuando la escena se active”.'
         },
         exhibition: {
           title: 'Empieza sin un torneo',
@@ -415,7 +459,7 @@ export const es419 = {
         },
         library: {
           title: 'Abre Jugadores',
-          body: 'Abre **Partidas → Jugadores** para guardar los datos y personajes habituales de tus jugadores para futuras partidas. Elige **Siguiente** para abrir la biblioteca.'
+          body: 'Abre **Jugadores → Base de datos de jugadores** para guardar los datos y personajes habituales de tus jugadores para futuras partidas. Elige **Siguiente** para abrir la biblioteca.'
         },
         libraryFind: {
           title: 'Agrega un jugador',
@@ -455,7 +499,7 @@ export const es419 = {
         },
         scoreboardLayout: {
           title: 'Ubica los campos en vivo',
-          body: 'Elige un diseño guardado y haz clic o selecciona un campo para moverlo. **Alt+clic** alcanza campos superpuestos. **Las flechas** mueven un campo. Shift lo mueve **10 píxeles**.'
+          body: 'Selecciona un campo y muévelo con las flechas. Mantén presionada la tecla Shift para moverlo **10 píxeles** a la vez. Usa **Alt+clic** para seleccionar campos superpuestos. Para que ambas banderas tengan bordes rectos, desactiva **Inclinar las banderas** en **Apariencia**.'
         },
         scoreboardRails: {
           title: 'Agrega extras de transmisión',
@@ -467,15 +511,106 @@ export const es419 = {
         }
       }
     },
+    artworkImport: {
+      title: 'Importar recursos del juego',
+      menuTitle: 'Importar recursos del juego ({{game}})',
+      instructions: 'Descomprime el paquete de {{game}} en Descargas o busca la carpeta donde lo guardaste. JABS copia las imágenes que elijas a tu biblioteca.',
+      thanks: 'Gracias a joaorb64 y a quienes contribuyen a StreamHelperAssets por reunir estos paquetes.',
+      wrongGame: 'Elige imágenes del juego seleccionado.',
+      browse: 'Buscar las imágenes descargadas',
+      chooseFolder: 'Buscar recursos del juego',
+      upstreamRelease: 'Abrir la publicación de StreamHelperAssets',
+      gallery: 'Explorar imágenes',
+      fromFolder: 'Importar desde una carpeta',
+      loadingGallery: 'Cargando imágenes de StreamHelperAssets…',
+      tryAgain: 'Volver a intentar',
+      packDirectory: 'Carpeta del paquete',
+      downloadPack: 'Descargar paquete',
+      downloadRemaining: 'Descargar imágenes faltantes',
+      packInLibrary: 'Paquete en tu biblioteca',
+      importEyePositions: 'Importar posiciones de los ojos',
+      eyePositionsSaved_zero: 'Este paquete no tiene posiciones nuevas para guardar.',
+      eyePositionsSaved_one: 'Se guardó la posición de los ojos de {{count}} imagen.',
+      eyePositionsSaved_other: 'Se guardó la posición de los ojos de {{count}} imágenes.',
+      findCharacter: 'Buscar un personaje',
+      noMatchingArtwork: 'Ningún personaje coincide con tu búsqueda.',
+      willSetDefault: 'Se usará como predeterminado',
+      willSetOutfit: 'Se usará como atuendo {{number}}',
+      willSetSeveralOutfits: 'Cada imagen muestra el atuendo que usará.',
+      numberedOutfit: 'Atuendo {{number}}',
+      inLibrary: 'En tu biblioteca',
+      downloading: 'Descargando imágenes…',
+      saving: 'Agregando imágenes a tu biblioteca…',
+      cancelling: 'Cancelando la descarga…',
+      cancelDownload: 'Cancelar descarga',
+      downloadResult: '{{installed}} imágenes agregadas a tu biblioteca · {{preserved}} archivos locales conservados',
+      downloadRetry: 'No se pudieron guardar algunas imágenes. Puedes volver a intentar la descarga.',
+      previewUnavailable: 'Vista previa no disponible',
+      baseConfig: 'Configuración del juego',
+      credits: 'Créditos de las imágenes',
+      creditsMissing: 'Consulta la publicación de StreamHelperAssets para ver los créditos.',
+      filenameBased: 'JABS conservará los nombres de archivo en {{game}}. Puedes cambiarlos en la carpeta de imágenes del juego.',
+      summary: '{{ready}} por importar · {{present}} ya presentes · {{conflict}} archivos locales conservados · {{skipped}} omitidos',
+      artworkTable: 'Imágenes por personaje y atuendo',
+      character: 'Personaje',
+      outfitLabel: 'Atuendo',
+      defaultOutfit: 'Predeterminado',
+      render: 'Render',
+      portrait: 'Retrato',
+      status: {
+        ready: 'Por importar',
+        present: 'Ya existe',
+        conflict: 'Se conserva el archivo local',
+        missing: 'No disponible'
+      },
+      select: {
+        render_one: 'Importar {{count}} render',
+        render_other: 'Importar {{count}} renders',
+        portrait_one: 'Importar {{count}} retrato',
+        portrait_other: 'Importar {{count}} retratos'
+      },
+      confirm_one: 'Importar {{count}} imagen',
+      confirm_other: 'Importar {{count}} imágenes',
+      result: '{{installed}} imágenes importadas · {{preserved}} archivos locales conservados desde la vista previa',
+      retry_one: 'No se pudo guardar una imagen. Vuelve a elegir la carpeta de origen para reintentar.',
+      retry_other: 'No se pudieron guardar {{count}} imágenes. Vuelve a elegir la carpeta de origen para reintentar.',
+      retry_zero: 'JABS no pudo guardar el registro de importación. Vuelve a elegir la carpeta de origen para reintentar.',
+      openFolder: 'Abrir carpeta de imágenes del juego',
+      skippedDetails: 'Ver archivos y carpetas omitidos',
+      showMore: 'Mostrar más',
+      skip: {
+        invalidFile: 'Usa un archivo PNG, JPEG o WebP que esté intacto y dentro de los límites de tamaño.',
+        unknownName: 'El nombre del archivo no identifica a un solo personaje del catálogo de JABS.',
+        unknownOutfit: 'Ese número de atuendo no corresponde al formato revisado para el paquete.',
+        duplicateSlot: 'Hay más de un archivo para el mismo personaje, atuendo y tipo de imagen.',
+        unsupportedPack: 'Verifica que la carpeta contenga un paquete compatible de renders o retratos y su archivo config.json.'
+      },
+      errors: {
+        onlineUnavailable: 'JABS no pudo conectarse a StreamHelperAssets. Vuelve a intentarlo en un momento.',
+        noOnlinePack: 'Este juego no tiene un paquete en línea. Puedes importar imágenes desde una carpeta.',
+        invalidDownload: 'El archivo descargado no coincide con la lista de origen o no es una imagen válida. Vuelve a intentarlo.',
+        cancelled: 'Descarga cancelada.',
+        invalidFolder: 'JABS no pudo identificar una sola carpeta del juego en Descargas. Puedes buscar las imágenes donde las guardaste.',
+        invalidConfig: 'Verifica que la carpeta del juego contenga un archivo base_files/config.json que se pueda leer.',
+        unsupportedGame: 'La configuración del juego no coincide con un catálogo de JABS. Verifica que elegiste el archivo correcto.',
+        noPacks: 'JABS no encontró carpetas de imágenes. Extrae el paquete de renders o retratos en la carpeta del juego, y vuelve a intentarlo.',
+        limits: 'Esta importación supera el límite de archivos o de tamaño. Intenta importar un paquete a la vez.',
+        busy: 'Espera a que termine la operación de imágenes en curso y vuelve a intentarlo.',
+        stalePreview: 'Esta vista previa venció. Vuelve a elegir la carpeta de origen.',
+        nothingSelected: 'Selecciona las imágenes que quieres importar.',
+        sourceChanged: 'Las imágenes o la configuración cambiaron después de la vista previa. Vuelve a elegir la carpeta de origen para revisar los cambios.',
+        storage: 'JABS no pudo guardar las imágenes. Revisa el espacio disponible y los permisos de la carpeta de imágenes del juego.'
+      }
+    },
     quickTools: {
       assets: 'Abrir carpeta de recursos',
       folders: 'Carpetas de recursos',
       playerPhotos: 'Fotos de jugadores',
+      characterPortraits: 'Retratos de personajes',
       headshots: 'Retratos de jugadores',
       sponsors: 'Patrocinadores',
       logos: 'Logos de torneos',
       characters: 'Arte de personajes',
-      portraits: 'Retratos de personajes',
       folderFailed: 'No se pudo abrir esta carpeta.',
       tools: 'Herramientas',
       bracketOptions: 'Opciones',
@@ -568,6 +703,18 @@ export const es419 = {
     players: {
       // Library navigation
       title: 'Jugadores',
+      database: 'Base de datos de jugadores',
+      quickAdd: 'Agregar jugador',
+      alreadyInDatabase: '{{name}} ya está en tu base de datos de jugadores.',
+      playerAdded: 'Se agregó a {{name}} a la base de datos de jugadores.',
+      saveDefaults: 'Guardar preferencias del jugador',
+      saveDefaultsHelp: 'Elige qué datos quieres guardar para este jugador.',
+      saveNewDefaultsHelp: 'Se creará un jugador local. Si ya tiene un perfil guardado, selecciónalo primero en el campo del tag.',
+      saveGameDefaults: 'Personajes y atuendo del personaje principal en {{game}}',
+      saveNameDefault: 'Tag preferido',
+      saveFlagDefault: 'Bandera',
+      saveHandleDefault: 'Usuario de X',
+      savePhotoDefault: 'Foto del jugador',
       add: 'Nuevo jugador',
       closePlayer: 'Cerrar jugador',
       search: 'Buscar tags y alias',
@@ -694,7 +841,7 @@ export const es419 = {
       animations: 'Reproducir animaciones de overlays',
       animationDelay: 'Retraso de animaciones (segundos)',
       animationDelayHelp:
-        'Los overlays esperan este tiempo antes de entrar en OBS. Los stingers usan sus propios tiempos.',
+        'Los overlays esperan este tiempo antes de entrar en OBS.',
       presets: 'Apariencias guardadas',
       savedPreset: 'Apariencia guardada',
       currentPreset: 'Apariencia en uso: {{name}}',
@@ -735,7 +882,7 @@ export const es419 = {
       loadingPools: 'Cargando pools…',
       refresh: 'Actualizar bracket',
       refreshHelp:
-        'Los pools activos se actualizan cada minuto. Los terminados solo se actualizan cuando lo solicitas.',
+        'Las fases activas de Top 8 se actualizan cada 30 segundos. Los demás pools activos se actualizan cada minuto. Los pools terminados se actualizan manualmente.',
       chooseScope: 'Elige una fase y un pool para mostrar el bracket.',
       waiting: 'Cargando el pool seleccionado…',
       noMatches: 'Este pool todavía no tiene partidas publicadas.',
@@ -788,63 +935,34 @@ export const es419 = {
     },
 
     // Workspace navigation and overlay settings
-    stingers: {
-      loadFailed: 'No se pudieron cargar los stingers.',
-      activateSource: 'Coloca la fuente de navegador Stingers en tu escena activa de OBS.',
-      loading: 'Cargando stingers…',
-      failed: 'No se pudieron actualizar los stingers.',
-      retry: 'Reintentar',
-      reconnect: 'Reconectar fuente de OBS',
-      perfect: 'Perfect',
-      winner: 'Ganador',
-      video: 'Video',
-      chooseVideo: 'Elegir un video WebM',
-      webmOnly: 'Elige un video WebM. Convierte otros formatos antes de importarlos.',
-      audioHelp: 'Activa “Controlar audio vía OBS” en sus propiedades para ajustar el sonido en el mezclador de OBS.',
-      formats: 'WebM · Video VP8/VP9, audio Opus/Vorbis opcional · Hasta 256 MB.',
-      useDuration: 'Limitar la duración',
-      duration: 'Duración (segundos)',
-      durationHelp:
-        'Los datos del ganador permanecen hasta este momento. Los videos más cortos conservan su último fotograma. La salida empieza 2 segundos antes del final.',
-      playBroadcast: 'Reproducir en OBS',
-      playClip: 'Reproducir {{name}}',
-      playingClip: 'Reproduciendo: {{name}}',
-      queuedClip: 'Iniciando: {{name}}',
-      configure: 'Configurar stingers',
-      configureMissing: 'No hay un stinger de {{name}} configurado. ¿Quieres abrir la configuración de Stingers?',
-      noClips: 'Aún no hay videos configurados.',
-      unavailable: 'Esperando la conexión de stingers.',
-      preview: 'Vista previa aquí',
-      remove: 'Quitar video',
-      stopBroadcast: 'Detener en OBS',
-      stopPreview: 'Detener vista previa',
-      readySources_one: '{{count}} fuente activa en OBS',
-      readySources_other: '{{count}} fuentes activas en OBS',
-      sourceHelp: 'Agrega esta fuente de navegador de 1920×1080 sobre las demás y reutilízala en tus escenas.',
-      automaticWinner: 'Reproducir Ganador al completar el marcador del set',
-      automaticHelp: 'Las correcciones del marcador y las reconexiones no repiten la celebración.',
-      currentWinner: 'Ganador actual: {{name}}',
-      noWinner: 'Completa el marcador del set para reproducir Ganador.',
-      mediaDelay: 'Mostrar recursos tras (s)',
-      layer: 'Posición del video',
-      behind: 'Detrás',
-      inFront: 'Delante',
-      layerHelp: 'Usa un video transparente si va delante.',
-      playbackSettings: 'Ajustes de reproducción del ganador',
-      framing: 'Encuadre del ganador · 1920×1080',
-      framingHelp:
-        'Prepara tu video con las guías de imágenes y nombre. Si solo hay una imagen, ocupa más espacio. Esta vista previa no activa OBS.',
-      previewPlayer: 'Jugador de vista previa',
-      playerOne: 'Jugador 1',
-      playerTwo: 'Jugador 2',
-      photo: 'Foto del jugador',
-      character: 'Arte del personaje',
-      name: 'Nombre del jugador',
-      tooLarge: 'Elige un video de hasta 256 MB.',
-      playbackFailed: 'No se pudo reproducir este video. Revisa su códec y prueba otra exportación.'
+    teamBattle: {
+      font: 'Fuente del marcador',
+      team: 'Equipo {{number}}',
+      name: 'Nombre del equipo',
+      flag: 'Bandera',
+      sponsorsFailed: 'No se pudieron cargar los logos de sponsors/.',
+      score: 'Puntos / vidas',
+      apply: 'Aplicar cambios',
+      loadError: 'No se pudo cargar la batalla por equipos.',
+    },
+    multistream: {
+      off: 'Desactivado',
+      round: 'Ronda',
+      broadcastName: '{{player}} · Nombre en pantalla',
+      playerFlag: '{{player}} · Bandera',
+      automaticFlag: 'Usar bandera del jugador',
+      temporaryNames: 'Los nombres en pantalla se borran al reiniciar JABS. Deja el campo vacío para usar el tag del jugador.',
+      save: 'Guardar marcador',
+
+      style: 'Marcador de multitransmisión',
+      automatic: 'Predeterminado del juego',
+      count: 'Partidas simultáneas',
+      order: 'Las primeras partidas de la cola aparecen de izquierda a derecha, empezando por la fila superior. Cambia el orden de la cola para mover una partida.',
+      obs: 'En OBS, agrega una fuente de navegador de 1920 × 1080 encima de las capturas de juego. Cada marcador cubre una captura de 960 × 540.',
+      queue: 'Abrir la cola de partidas',
+      empty: 'Esperando una partida en la cola',
     },
     workspaces: {
-      stingers: 'Stingers',
       aria: 'Espacios de trabajo de JABS',
       bracket: 'Manejo de bracket',
       customScoreboard: 'Marcador personalizado',
@@ -1050,7 +1168,7 @@ export const es419 = {
       reloadAssets: 'Recargar recursos',
       reloadAssetsHint: 'Busca de nuevo ilustraciones, fotos y logos locales.',
       assetsReloaded:
-        'Recursos recargados · Arte de personajes: {{characterArt}} · Retratos: {{characterPortraits}} · Logos de torneos: {{tournamentLogos}} · Logos de patrocinadores: {{sponsorLogos}} · Fotos de jugadores: {{playerPhotos}}',
+        'Recursos recargados · Arte de personajes: {{characterArt}} · Logos de torneos: {{tournamentLogos}} · Logos de patrocinadores: {{sponsorLogos}} · Fotos de jugadores: {{playerPhotos}}',
       logosReloaded: 'Se encontraron {{count}} logo(s) de torneo.',
       assetsReloadFailed: 'No se pudieron recargar los catálogos locales de recursos.',
       chooseProfile: 'Elige un perfil de juego',
@@ -1226,8 +1344,9 @@ export const es419 = {
       copyObs: 'Copiar URL de overlay',
       copiedOverlay: 'URL copiada: {{overlay}}',
       overlayNames: {
+        'team-battle': 'Batalla por equipos',
+        multistream: 'Multitransmisión',
         'queue-ticker': 'Franja de la cola',
-        stingers: 'Stingers',
         score: 'Scoreboard',
         versus: 'Pantalla versus',
         'stats-player-1': 'Estadísticas: Jugador 1',
@@ -1249,9 +1368,11 @@ export const es419 = {
       closeAria: 'Cerrar acciones del set',
       send: 'Enviar a transmisión',
       sendHelp: 'Muestra los jugadores y los datos de esta partida en OBS.',
+      queueHelp: 'Prepara esta partida mientras la actual sigue en transmisión.',
+      queuedHelp: 'Abre la cola de partidas.',
       quick: 'Actualización rápida de marcador',
       loading: 'Cargando set…',
-      quickHelp: 'Registra y reporta esta partida sin alterar el set al aire.',
+      quickHelp: 'Registra el marcador y reporta el resultado sin cambiar la partida en transmisión.',
       alreadyComplete: 'Este set ya se muestra como completado en start.gg.',
       accepted: 'Aceptado por start.gg',
       streamUnchanged: 'La partida activa de transmisión no cambió.',
@@ -1340,6 +1461,8 @@ export const es419 = {
       keyboardCanvas: 'Área para posicionar el marcador personalizado',
       alignment: 'Alineación',
       textColor: 'Color del texto',
+      overrideScoreColor: 'Usar un color propio para el puntaje del jugador {{number}}',
+      scoreColor: 'Color del puntaje del jugador {{number}}',
       autosaveHelp: 'Los cambios se guardan automáticamente.',
       autosave: {
         saved: 'Cambios guardados',
@@ -1375,6 +1498,8 @@ export const es419 = {
       },
       align: { left: 'Izquierda', center: 'Centro', right: 'Derecha' },
       visibility: {
+        scores: 'Mostrar puntajes',
+        slantFlags: 'Inclinar las banderas',
         flags: 'Mostrar banderas',
         sponsors: 'Mostrar equipos y patrocinadores',
         xHandles: 'Mostrar usuarios de X',
@@ -1401,7 +1526,7 @@ export const es419 = {
         'Presenta los dos enfrentamientos iniciales de ganadores y los dos de perdedores con un retrato por jugador.',
       eventName: 'Nombre del evento',
       detect: 'Buscar enfrentamientos en el evento cargado',
-      loading: 'Cargando la configuración de enfrentamientos…',
+      loading: 'Cargando la configuración de enfrentamientos del Top 8…',
       retry: 'Intentar de nuevo',
       winners: 'Ganadores',
       losers: 'Perdedores',
@@ -1420,7 +1545,7 @@ export const es419 = {
       unavailable: 'La configuración de enfrentamientos del Top 8 no está disponible.',
       serializeFailed: 'JABS no pudo preparar la configuración de enfrentamientos del Top 8.',
       invalidStyling: 'Elige un estilo compatible.',
-      invalidCatalog: 'Elige un catálogo válido de retratos de personajes.',
+      invalidCatalog: 'Elige un catálogo de arte de personajes válido.',
       invalidTournamentName: 'Ingresa un nombre de torneo de 1 a 120 caracteres.',
       invalidMatchupCount: 'Los enfrentamientos del Top 8 requieren exactamente cuatro partidas.',
       invalidBracketOrder:
@@ -1432,6 +1557,9 @@ export const es419 = {
       blockedPlayerName: 'El nombre de un jugador contiene texto bloqueado.',
       blockedSponsor: 'El nombre de un patrocinador contiene texto bloqueado.',
       preview: 'Vista previa de enfrentamientos del Top 8',
+      alignCharacterEyes: 'Alinear los ojos de los personajes',
+      portraitZoom: 'Zoom de retratos',
+      invalidPortraitZoom: 'Elige un zoom de retratos entre 60 % y 125 %.',
       flipPlayerTwo: 'Voltear todos los retratos del Jugador 2'
     },
 
@@ -1510,18 +1638,22 @@ export const es419 = {
       },
       adjustLayer: 'Ajustar arte del participante',
       resetPlacement: 'Restablecer posición',
+      resetSavedFraming: 'Restablecer encuadre guardado',
       tournament: 'Nombre del torneo (opcional)',
       headline: 'Titular (opcional)',
       headlineColor: 'Color del titular',
+      bannerBackground: 'Fondo del encabezado',
+      bannerBackgroundHint: 'Para un banner de ancho completo, usa una imagen de 1920 × 160 px.',
       tournamentLogo: 'Logo del torneo',
       noLogo: 'Sin logo del torneo',
       nowDownloading: 'Descargando ahora…',
       eventUrl: 'URL de evento completado de start.gg',
       loadEventUrl: 'Cargar Top 8 del evento',
       loadFromStartgg: 'Cargar desde start.gg',
-      manualEventDetails: 'Detalles manuales del evento',
-      manualEventUrl: 'Enlace del evento',
-      manualEventUrlHint: 'Se muestra al pie del PNG exportado cuando se completa.',
+      customEventUrl: 'Enlace personalizado de start.gg',
+      customEventUrlHint: 'Usa el enlace de una serie en el gráfico. Deja el campo vacío para mostrar el enlace del evento importado.',
+      framingLoadFailed: 'No se pudo cargar el encuadre guardado de los personajes.',
+      framingSaveFailed: 'No se pudo guardar el encuadre de este personaje para futuros gráficos.',
       participantCount: 'Número de participantes',
       standingsLoaded: 'Se cargaron los resultados finales de {{event}}. Puedes editar los datos de cada jugador.',
       standingsNotFinal: 'start.gg todavía no reporta top 8 finalizado para este evento. El Top 8 manual no cambió.',
@@ -1532,7 +1664,6 @@ export const es419 = {
       downloadFailed: 'JABS no pudo generar el PNG del Top 8.',
       assetsMatched: 'Imágenes de personajes encontradas: {{count}}',
       assetFolder: 'Arte de personajes:',
-      portraitFolder: 'Retratos de personajes:',
       preview: 'Vista previa en vivo',
       previewQuality: 'El PNG usa tus ilustraciones originales a 1920×1080.',
       placements: 'Posiciones del Top 8',
@@ -1548,7 +1679,8 @@ export const es419 = {
         entrantCount: 'Ingresa exactamente ocho jugadores para el Top 8.',
         placements:
           'Las posiciones deben usar el orden convencional de doble eliminación: 1.º, 2.º, 3.º, 4.º, dos 5.º y dos 7.º.',
-        playerTag: 'Ingresa un nombre para cada jugador.'
+        playerTag: 'Ingresa un nombre para cada jugador.',
+        customEventUrl: 'Ingresa un enlace de start.gg o borra el contenido del campo.'
       }
     },
 
@@ -1568,7 +1700,6 @@ export const es419 = {
         combined: 'Personaje + foto'
       },
       assetFolder: 'Arte de personajes:',
-      portraitFolder: 'Retratos de personajes:',
       tournament: 'Nombre del torneo (opcional)',
       headline: 'Fase · Ronda (opcional)',
       headlineColor: 'Color de fase y ronda',

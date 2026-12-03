@@ -66,6 +66,7 @@ fn save_to_entry(
         .secure_storage_available
         .store(true, Ordering::Release);
     clear_session(runtime)?;
+    runtime.mobile_link.credential_changed();
     Ok(TokenStatus {
         configured: true,
         storage_available: true,
@@ -82,6 +83,7 @@ pub fn set_session(runtime: &RuntimeState, token: String) -> Result<TokenStatus,
         .map_err(|_| "Token session state is unavailable.".to_owned())?;
     *session = Some(Zeroizing::new(token.trim().to_owned()));
     drop(session);
+    runtime.mobile_link.credential_changed();
     Ok(status(runtime))
 }
 
@@ -96,6 +98,7 @@ fn clear_tokens(
     mut delete_credential: impl FnMut(&str) -> keyring::Result<()>,
 ) -> Result<TokenStatus, String> {
     clear_session(runtime)?;
+    runtime.mobile_link.credential_changed();
     // A storage failure can leave a saved token behind. Always try deleting
     // both the current credential and the one used by older installations.
     let mut cleared = true;

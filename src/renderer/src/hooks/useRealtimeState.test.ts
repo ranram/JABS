@@ -6,16 +6,12 @@ import { useRealtimeState } from './useRealtimeState';
 import { useLogoAssetUrl } from './useLogoAssetUrl';
 import { useCatalogRevision, useGamePreparationRevision, useAssetRevision } from './useCatalogRevision';
 import { api, acceptCatalogMessage } from '../api';
-import { useStingers } from './useStingers';
-import type { StingerState } from '@shared/stingers';
 import { initializeI18n } from '../i18n';
 
 beforeAll(initializeI18n);
 
 const media = vi.hoisted(() => ({
   logo: vi.fn(async () => 'old-logo'),
-  stingers: vi.fn(),
-  reconnectStingers: vi.fn()
 }));
 vi.mock('../api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../api')>();
@@ -25,8 +21,6 @@ vi.mock('../api', async (importOriginal) => {
     api: {
       ...actual.api,
       logoAssetUrl: media.logo,
-      stingers: media.stingers,
-      reconnectStingers: media.reconnectStingers
     }
   };
 });
@@ -42,8 +36,6 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   Socket.instances = [];
-  media.stingers.mockReset();
-  media.reconnectStingers.mockReset();
 });
 
 it('refreshes on-demand stats without overlapping slow loads or polling after unmount', async () => {
@@ -166,61 +158,6 @@ it('keeps socket updates newer than pending HTTP loads, including across reconne
   expect(Socket.instances.at(-1)!.close).toHaveBeenCalledOnce();
 });
 
-it('renews the stinger stream on a source reset, preserving settings and refusing messages from the abandoned connection', async () => {
-  vi.useFakeTimers();
-  vi.stubGlobal('WebSocket', Socket);
-  const initial: StingerState = {
-    connectionId: 'before',
-    readySources: 1,
-    settings: {
-      perfect: {},
-      winner: {},
-      automaticWinner: true,
-      mediaDelaySeconds: 0,
-      videoLayer: 'foreground',
-      updatedAt: '1'
-    }
-  };
-  const recovered = { ...initial, connectionId: 'after', readySources: 0 };
-  media.stingers.mockResolvedValue(initial);
-  media.reconnectStingers.mockImplementation(async () => {
-    media.stingers.mockResolvedValue(recovered);
-    return recovered;
-  });
-  const hook = await mountHook(useStingers);
-  const firstSocket = Socket.instances[0]!;
-  await act(async () => {
-    await hook.current.reconnectSources();
-  });
-  expect(media.reconnectStingers).toHaveBeenCalledOnce();
-  expect(firstSocket.close).toHaveBeenCalledOnce();
-  expect(hook.current.state).toEqual(recovered);
-  await act(async () => {
-    firstSocket.dispatchEvent(
-      new MessageEvent('message', { data: JSON.stringify({ event: 'stinger-state', payload: initial }) })
-    );
-  });
-  expect(hook.current.state).toEqual(recovered);
-  const resetSocket = Socket.instances.at(-1)!;
-  const healthy = { ...recovered, readySources: 1 };
-  await act(async () => {
-    resetSocket.dispatchEvent(
-      new MessageEvent('message', { data: JSON.stringify({ event: 'stinger-state', payload: healthy }) })
-    );
-  });
-  expect(hook.current.state?.readySources).toBe(1);
-  // A server-side reset must also renew an OBS page's stream without an operator click in that page.
-  const restarted = { ...healthy, connectionId: 'restart', readySources: 0 };
-  media.stingers.mockResolvedValue(restarted);
-  await act(async () => {
-    resetSocket.dispatchEvent(
-      new MessageEvent('message', { data: JSON.stringify({ event: 'stinger-state', payload: restarted }) })
-    );
-  });
-  expect(resetSocket.close).toHaveBeenCalledOnce();
-  expect(Socket.instances.at(-1)).not.toBe(resetSocket);
-  expect(hook.current.state).toEqual(restarted);
-});
 
 it('keeps unchanged images cached and reserves folder setup for explicit reloads', async () => {
   const baseline = 10_000;

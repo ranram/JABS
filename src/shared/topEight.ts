@@ -1,4 +1,5 @@
 import { gameProfiles, type GameId } from './gameProfiles';
+import { z } from 'zod';
 import type { GraphicBackground } from './models';
 import { playerMediaModeIds } from './mediaPlacement';
 
@@ -7,6 +8,17 @@ export type TopEightStyleId = (typeof topEightStyleIds)[number];
 export const topEightMediaModeIds = playerMediaModeIds;
 export type TopEightMediaMode = (typeof topEightMediaModeIds)[number];
 export const conventionalTopEightPlacements = [1, 2, 3, 4, 5, 5, 7, 7] as const;
+
+export const topEightFramingSchema = z.record(
+  z.string(),
+  z.object({
+    x: z.number().finite(),
+    y: z.number().finite(),
+    scale: z.number().min(0.18).max(4),
+    flipped: z.boolean()
+  })
+);
+export type TopEightFraming = z.infer<typeof topEightFramingSchema>;
 
 export function topEightMediaBaseScale(style: TopEightStyleId, placement: number): number {
   if (placement === 1) return 1;
@@ -46,13 +58,38 @@ export type TopEightDraft = {
   headline: string;
   headlineColor: string;
   eventUrl?: string;
+  customEventUrl?: string;
   participantCount?: number;
   logoAssetId?: string;
   background?: GraphicBackground;
   entrants: TopEightEntrant[];
 };
 
-export type TopEightValidationCode = 'entrantCount' | 'placements' | 'playerTag';
+export type TopEightValidationCode = 'entrantCount' | 'placements' | 'playerTag' | 'customEventUrl';
+
+export function customTopEightEventUrl(input?: string): string | undefined {
+  const value = input?.trim();
+  if (!value || /\s/.test(value)) return undefined;
+  const withScheme = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+  try {
+    const url = new URL(withScheme);
+    if (
+      url.protocol === 'https:' &&
+      ['start.gg', 'www.start.gg'].includes(url.hostname) &&
+      !url.port &&
+      !url.username &&
+      !url.password &&
+      url.pathname !== '/'
+    )
+      return url.href;
+  } catch {
+    return undefined;
+  }
+}
+
+export function topEightDisplayEventUrl(draft: TopEightDraft): string | undefined {
+  return customTopEightEventUrl(draft.customEventUrl) ?? draft.eventUrl?.trim();
+}
 
 export function createTopEightDraft(gameId: GameId = 'street-fighter-6'): TopEightDraft {
   return {
@@ -82,6 +119,7 @@ export function hasConventionalTopEightPlacements(
 }
 
 export function validateTopEightDraft(draft: TopEightDraft): TopEightValidationCode | undefined {
+  if (draft.customEventUrl?.trim() && !customTopEightEventUrl(draft.customEventUrl)) return 'customEventUrl';
   if (draft.entrants.length !== 8) {
     return 'entrantCount';
   }

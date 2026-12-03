@@ -6,7 +6,6 @@ import type { SetSummary } from './models';
 const playerSchema = z.object({
   playerId: z.string().optional(),
   localPlayerId: z.string().optional(),
-  portraitAssetId: z.string().optional(),
   entrantId: z.string().optional(),
   name: z.string().trim().min(1).refine(utf16AtMost(100)),
   sponsor: z.string().trim().refine(utf16AtMost(100)).optional(),
@@ -20,11 +19,15 @@ const matchupSchema = z.object({
   players: z.tuple([playerSchema, playerSchema])
 });
 
+export const topEightPortraitZoom = { min: 60, max: 125, initial: 80, step: 5 };
+
 export const topEightMatchupsStateSchema = z.object({
   stylingGameId: z.custom<GameId>((value) => typeof value === 'string' && canonicalGameId(value) === value),
   showBackground: z.boolean().default(true),
   showTournamentLogo: z.boolean().default(true),
   flipPlayerTwoPortraits: z.boolean().default(false),
+  alignCharacterEyes: z.boolean().default(true),
+  portraitZoom: z.number().int().min(topEightPortraitZoom.min).max(topEightPortraitZoom.max).default(topEightPortraitZoom.initial),
   assetCatalogSlug: z.string().trim().min(1).refine(utf16AtMost(100)),
   tournamentName: z.string().trim().min(1).refine(utf16AtMost(120)),
   eventName: z.string().trim().refine(utf16AtMost(120)).optional(),

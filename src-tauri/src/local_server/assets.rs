@@ -1,12 +1,37 @@
-use super::{reject_untrusted_mutation, secure_json};
+use super::{reject_untrusted_mutation, secure_json, serve_raster};
 use crate::runtime::RuntimeState;
 use axum::{
     Json,
-    extract::State,
+    extract::{Path, Query, State},
     http::{HeaderMap, StatusCode},
     response::Response,
 };
+use serde::Deserialize;
 use std::sync::Arc;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct CharacterRasterQuery {
+    #[serde(default)]
+    eye_position: bool,
+    #[serde(default)]
+    portrait: bool,
+}
+
+pub(super) async fn game_character_asset(
+    State(runtime): State<Arc<RuntimeState>>,
+    Path((game_id, asset_id)): Path<(String, String)>,
+    Query(query): Query<CharacterRasterQuery>,
+) -> Response {
+    let resolve = if query.portrait {
+        crate::catalogs::resolve_game_character_portrait
+    } else {
+        crate::catalogs::resolve_game_character_asset
+    };
+    let resolved = resolve(&runtime.game_asset_directory, &game_id, &asset_id);
+    let eyes = (query.eye_position && !query.portrait).then_some((runtime, game_id, asset_id));
+    serve_raster(resolved, "Character artwork", eyes).await
+}
 
 pub(super) async fn reload(
     State(runtime): State<Arc<RuntimeState>>,
@@ -26,6 +51,17 @@ async fn refresh(runtime: Arc<RuntimeState>, headers: HeaderMap, force: bool) ->
     if let Some(response) = reject_untrusted_mutation(&headers) {
         return response;
     }
+    let Ok(_artwork_operation) = runtime.artwork_importer.operation.try_lock() else {
+        if force {
+            return secure_json((
+                StatusCode::CONFLICT,
+                Json(serde_json::json!({ "error": "artworkImport.errors.busy" })),
+            ));
+        }
+        return secure_json(Json(serde_json::json!({
+            "revision": *runtime.asset_catalog_revision.borrow(), "changed": false
+        })));
+    };
     let checking = runtime.clone();
     let changed = tokio::task::spawn_blocking(move || checking.asset_changes.changed()).await;
     let changed = match changed {

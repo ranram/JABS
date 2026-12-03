@@ -16,31 +16,13 @@ use std::{collections::{HashMap, HashSet}, path::Path, sync::{LazyLock, RwLock, 
 use time::{Duration, OffsetDateTime, format_description::well_known::Rfc3339};
 use tokio::sync::broadcast;
 
-const GAME_IDS: [&str; 15] = [
-    "street-fighter-6",
-    "tekken-8",
-    "avatar-legends",
-    "marvel-tokon",
-    "guilty-gear-strive",
-    "2xko",
-    "blazblue-centralfiction",
-    "fatal-fury-city-of-the-wolves",
-    "granblue-fantasy-versus-rising",
-    "king-of-fighters-xv",
-    "melty-blood-type-lumina",
-    "mortal-kombat-1",
-    "ultimate-marvel-vs-capcom-3",
-    "super-smash-bros-ultimate",
-    "under-night-in-birth-ii-sys-celes",
-];
-
 static CHARACTER_TEAM_LIMITS: LazyLock<HashMap<String, usize>> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../src/shared/characterTeamPolicies.json"))
         .expect("shared character-team policies must be valid")
 });
 
 pub fn is_supported_game_id(game_id: &str) -> bool {
-    GAME_IDS.contains(&game_id)
+    CHARACTER_TEAM_LIMITS.contains_key(game_id)
 }
 
 #[derive(Clone, Deserialize, PartialEq, Eq, Serialize)]
@@ -118,7 +100,7 @@ pub struct SelectedSet {
     pub updated_at: String,
 }
 
-#[derive(Clone, Deserialize, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Player {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -156,11 +138,27 @@ pub struct Player {
     pub score: u32,
 }
 
-#[derive(Clone, Deserialize, PartialEq, Eq, Serialize)]
+#[derive(Clone, Default, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BroadcastPresentation {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seeds_enabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scores_visible: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub flags_visible: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sponsors_visible: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub x_handles_visible: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pronouns_visible: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub round_visible: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sponsor_theme_colors: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub custom_scores_visible: Option<bool>,
     pub info_bar_enabled: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub info_left: Option<String>,
@@ -213,7 +211,7 @@ impl UpdateSelectedSetError {
 pub struct ExhibitionGameSelection {
     pub game_id: String,
     pub game_name: String,
-    pub videogame_id: String,
+    pub videogame_id: Option<String>,
     pub asset_catalog_slug: String,
     pub updated_at: String,
 }
@@ -498,14 +496,13 @@ impl OverlayStore {
                 "The stream match changed while you were choosing a game. Select the game again.".to_owned()
             ));
         }
+        let valid_game_reference = match selection.videogame_id.as_deref() {
+            Some(id) => !id.is_empty() && id.len() <= 20 && id.bytes().all(|byte| byte.is_ascii_digit()),
+            None => selection.asset_catalog_slug == selection.game_id,
+        };
         if selection.game_name.trim().is_empty()
             || selection.game_name.len() > 180
-            || selection.videogame_id.is_empty()
-            || selection.videogame_id.len() > 20
-            || !selection
-                .videogame_id
-                .bytes()
-                .all(|byte| byte.is_ascii_digit())
+            || !valid_game_reference
         {
             return Err(invalid("Choose a valid exhibition game.".to_owned()));
         }
@@ -515,7 +512,7 @@ impl OverlayStore {
         let selected = &mut next.selected_set;
         selected.game_id = selection.game_id;
         selected.game_name = Some(selection.game_name.trim().to_owned());
-        selected.videogame_id = Some(selection.videogame_id);
+        selected.videogame_id = selection.videogame_id;
         selected.asset_catalog_slug = Some(selection.asset_catalog_slug);
         self.presentation.lock().map_err(|_| invalid("Stream settings are unavailable.".to_owned()))?.apply_style(selected);
         // Keep the players and broadcast settings when changing exhibition games.
@@ -545,7 +542,13 @@ impl OverlayStore {
     }
 
     pub fn set_score(&self, database: &Database, side: &str, requested_score: u32) -> Result<Value, String> {
-        self.mutate(database, |selected_set| {
+        self.set_score_checked(database, side, requested_score, None)
+    }
+
+    pub(crate) fn set_score_checked(
+        &self, database: &Database, side: &str, requested_score: u32, updated_at: Option<&str>,
+    ) -> Result<Value, String> {
+        self.mutate(database, updated_at, |selected_set| {
             let selections = recorded_character_selections(selected_set);
             let (winner_id, previous_score, other_score) = match side {
                 "one" => (
@@ -588,8 +591,8 @@ impl OverlayStore {
         })
     }
 
-    pub fn reset_scores(&self, database: &Database) -> Result<Value, String> {
-        self.mutate(database, |selected_set| {
+    pub fn reset_scores(&self, database: &Database, updated_at: Option<&str>) -> Result<Value, String> {
+        self.mutate(database, updated_at, |selected_set| {
             selected_set.player_one.score = 0;
             selected_set.player_two.score = 0;
             selected_set.game_history = Some(Vec::new());
@@ -599,8 +602,8 @@ impl OverlayStore {
         })
     }
 
-    pub fn swap_players(&self, database: &Database) -> Result<Value, String> {
-        self.mutate(database, |selected_set| {
+    pub fn swap_players(&self, database: &Database, updated_at: Option<&str>) -> Result<Value, String> {
+        self.mutate(database, updated_at, |selected_set| {
             let generated_name = format!(
                 "{} vs {}",
                 selected_set.player_one.name,
@@ -626,7 +629,7 @@ impl OverlayStore {
         reported_state: &str,
         outcome: Option<ReportOutcome>,
     ) -> Result<Value, String> {
-        self.mutate(database, |selected_set| {
+        self.mutate(database, None, |selected_set| {
             if selected_set.set_id.as_deref() != Some(set_id)
                 || selected_set.updated_at != expected_updated_at
             {
@@ -643,10 +646,14 @@ impl OverlayStore {
     fn mutate(
         &self,
         database: &Database,
+        updated_at: Option<&str>,
         mutation: impl FnOnce(&mut SelectedSet) -> Result<(), String>,
     ) -> Result<Value, String> {
         let mut current = self.state.write()
             .map_err(|_| "Local stream state is unavailable.".to_owned())?;
+        if updated_at.is_some_and(|expected| expected != current.selected_set.updated_at) {
+            return Err("The on-stream match changed. Check the latest score and try again.".into());
+        }
         let mut next = current.clone();
         mutation(&mut next.selected_set)?;
         if next.selected_set.use_reported_broadcast_winner
@@ -719,14 +726,7 @@ fn default_state() -> OverlayState {
             best_of: 3,
             startgg_best_of: None,
             show_first_to: false,
-            broadcast: Some(BroadcastPresentation {
-                seeds_enabled: None,
-                info_bar_enabled: false,
-                info_left: None,
-                info_right: None,
-                logo_enabled: false,
-                logo_asset_id: None,
-            }),
+            broadcast: Some(BroadcastPresentation::default()),
             game_history: Some(Vec::new()),
             player_one: Player {
                 local_player_id: None, player_photo_asset_id: None, portrait_asset_id: None,
@@ -902,10 +902,6 @@ pub fn migrate_match_format(selected_set: &mut SelectedSet) {
 
 pub(crate) fn valid_startgg_best_of(value: u32) -> bool {
     (1..=19).contains(&value) && value % 2 == 1
-}
-
-pub fn is_game_id(value: &str) -> bool {
-    GAME_IDS.contains(&value)
 }
 
 pub fn validate_selected_set(selected_set: &SelectedSet) -> Result<(), String> {
@@ -1088,7 +1084,7 @@ mod tests {
             .unwrap();
 
         for (side, other, player) in [("one", "two", "playerOne"), ("two", "one", "playerTwo")] {
-            store.reset_scores(&database).unwrap();
+            store.reset_scores(&database, None).unwrap();
             for score in 1..=5 {
                 store.set_score(&database, side, score).unwrap();
                 store.set_score(&database, other, score).unwrap();
@@ -1148,7 +1144,7 @@ mod tests {
                     .len(),
                 14
             );
-            store.swap_players(&database).unwrap();
+            store.swap_players(&database, None).unwrap();
             assert_eq!(
                 store.selected_set().unwrap().player_one.score,
                 if side == "one" { 5 } else { 9 }
@@ -1181,7 +1177,7 @@ mod tests {
                 .update_selected_set(&database, unused, unused, selected)
                 .unwrap();
             for (side, player) in [("one", "playerOne"), ("two", "playerTwo")] {
-                store.reset_scores(&database).unwrap();
+                store.reset_scores(&database, None).unwrap();
                 for score in 1..=target {
                     let state = store.set_score(&database, side, score).unwrap();
                     assert_eq!(
@@ -1236,7 +1232,7 @@ mod tests {
         let selection = |updated_at: String| ExhibitionGameSelection {
             game_id: "street-fighter-6".to_owned(),
             game_name: "Samurai Shodown".to_owned(),
-            videogame_id: "334".to_owned(),
+            videogame_id: Some("334".to_owned()),
             asset_catalog_slug: "samurai-shodown".to_owned(),
             updated_at,
         };
@@ -1302,7 +1298,7 @@ mod tests {
         store.select_exhibition_game(&database, ExhibitionGameSelection {
             game_id: "street-fighter-6".into(),
             game_name: "Vampire Savior: The Lord of Vampire".into(),
-            videogame_id: "582".into(),
+            videogame_id: Some("582".into()),
             asset_catalog_slug: "vampire-savior-the-lord-of-vampire".into(),
             updated_at: store.selected_set().unwrap().updated_at,
         }).unwrap();
@@ -1400,7 +1396,7 @@ mod tests {
         );
         let state = store.set_score(&database, "one", 1).unwrap();
         assert_eq!(state["selectedSet"]["gameHistory"].as_array().unwrap().len(), 2);
-        let state = store.swap_players(&database).unwrap();
+        let state = store.swap_players(&database, None).unwrap();
         assert_eq!(state["selectedSet"]["playerTwo"]["score"], 1);
 
         let restored = OverlayStore::load(&database).unwrap().current().unwrap();

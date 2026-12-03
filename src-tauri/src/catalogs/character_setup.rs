@@ -1,7 +1,7 @@
 use super::character_assets::{
-    character_asset, character_asset_directory, character_portrait_directory, rosters,
+    character_asset, character_asset_directory, rosters,
 };
-use super::{catalog_asset_ids_result, valid_media_id};
+use super::catalog_asset_ids_result;
 use std::{
     fs::{self, OpenOptions},
     io::{ErrorKind, Write},
@@ -70,11 +70,8 @@ pub fn prepare_character_files(
         return Err("Choose a valid game before preparing artwork folders.".to_owned());
     }
     let game_directory = root.join(game_id);
-    let directories = [
-        character_asset_directory(root, game_id),
-        character_portrait_directory(root, game_id),
-    ];
-    for directory in [&game_directory, &directories[0], &directories[1]] {
+    let directory = character_asset_directory(root, game_id);
+    for directory in [&game_directory, &directory] {
         fs::create_dir_all(directory).map_err(|_| "Unable to prepare the game artwork folders.")?;
         if !fs::symlink_metadata(directory).is_ok_and(|metadata| metadata.is_dir()) {
             return Err("Game artwork folders must be local directories.".to_owned());
@@ -91,18 +88,16 @@ pub fn prepare_character_files(
     }
     let aliases = super::character_assets::aliases().get(game_id);
     let mut created = 0;
-    for directory in &directories {
-        let existing = catalog_asset_ids_result(directory)?;
-        for character in characters {
-            if character_asset(character, &existing, &[], aliases).is_some() {
-                continue;
-            }
-            let Some(filename) = placeholder_filename(character) else {
-                continue;
-            };
-            if write_new_file(&directory.join(filename), &[])? {
-                created += 1;
-            }
+    let existing = catalog_asset_ids_result(&directory)?;
+    for character in characters {
+        if character_asset(character, &existing, &[], aliases).is_some() {
+            continue;
+        }
+        let Some(filename) = placeholder_filename(character) else {
+            continue;
+        };
+        if write_new_file(&directory.join(filename), &[])? {
+            created += 1;
         }
     }
     Ok(created)
@@ -145,7 +140,7 @@ fn write_new_file(path: &Path, bytes: &[u8]) -> Result<bool, String> {
     }
 }
 
-fn placeholder_filename(name: &str) -> Option<String> {
+pub(crate) fn placeholder_filename(name: &str) -> Option<String> {
     let stem: String = name
         .trim()
         .chars()
@@ -158,18 +153,11 @@ fn placeholder_filename(name: &str) -> Option<String> {
         })
         .collect();
     let stem = stem.trim_matches([' ', '.']);
-    // Windows reserves these names even when they have an image extension.
-    let device = stem.split('.').next()?.to_ascii_uppercase();
-    if stem.len() > 180
-        || matches!(device.as_str(), "CON" | "PRN" | "AUX" | "NUL")
-        || (device.len() == 4
-            && (device.starts_with("COM") || device.starts_with("LPT"))
-            && matches!(device.as_bytes()[3], b'1'..=b'9'))
-    {
+    if stem.len() > 180 {
         return None;
     }
     let filename = format!("{stem}.png");
-    valid_media_id(&filename).then_some(filename)
+    super::is_regular_artwork_filename(&filename).then_some(filename)
 }
 
 #[cfg(test)]
@@ -188,7 +176,7 @@ mod tests {
         fs::create_dir_all(&directory).unwrap();
         fs::write(directory.join("Ryu.webp"), b"RIFF0000WEBPartwork").unwrap();
         let names = vec!["Ryu".to_owned(), "Android 18".to_owned(), "K'".to_owned()];
-        assert_eq!(prepare_character_files(&root, game, &names).unwrap(), 5);
+        assert_eq!(prepare_character_files(&root, game, &names).unwrap(), 2);
         assert!(!directory.join("Ryu.png").exists());
         assert_eq!(
             fs::read(directory.join("Ryu.webp")).unwrap(),
@@ -227,7 +215,7 @@ mod tests {
         .unwrap();
         let summary = serde_json::to_value(summary).unwrap();
         assert_eq!(summary["counts"]["characterArt"], 1);
-        assert_eq!(summary["counts"]["characterPortraits"], 0);
+        assert!(!root.join(game).join("portraits").exists());
         fs::write(directory.join("Android 18.webp"), b"RIFF0000WEBPartwork").unwrap();
         let assets =
             serde_json::to_value(list_game_character_assets(&root, game).unwrap()).unwrap();
@@ -260,11 +248,11 @@ mod tests {
             fs::create_dir_all(&artwork).unwrap();
             fs::write(artwork.join("Ryu.webp"), b"RIFF0000WEBPartwork").unwrap();
             assert!(repair_existing_character_folders(&root).is_empty());
-            let portrait = root.join(game).join("portraits").join(format!("{missing}.png"));
-            assert_eq!(fs::metadata(&portrait).unwrap().len(), 0);
-            fs::remove_file(&portrait).unwrap();
+            let placeholder = artwork.join(format!("{missing}.png"));
+            assert_eq!(fs::metadata(&placeholder).unwrap().len(), 0);
+            fs::remove_file(&placeholder).unwrap();
             assert!(repair_existing_character_folders(&root).is_empty());
-            assert!(portrait.exists());
+            assert!(placeholder.exists());
             assert_eq!(fs::read(artwork.join("Ryu.webp")).unwrap(), b"RIFF0000WEBPartwork");
         }
         fs::remove_dir_all(root).unwrap();

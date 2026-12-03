@@ -1,6 +1,7 @@
 import { Loader, Select, TextInput } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { gameIdForStartggVideogame, gameProfiles } from '@shared/gameProfiles';
 import type { StartggVideogame } from '@shared/startggVideogames';
 import { api } from '../../api';
 import type { GameAssetPreparationStatus } from './useGameAssetPreparation';
@@ -17,6 +18,10 @@ export function loadGameCatalog() {
   return catalogRequest;
 }
 
+export type GameChoice = StartggVideogame & { videogameId?: string };
+
+const fatalShiftGame: GameChoice = { id: 'e-s-laf', name: gameProfiles['e-s-laf'].label };
+
 type GameSelectProps = {
   tournamentLoaded: boolean;
   eventGameName?: string;
@@ -24,7 +29,7 @@ type GameSelectProps = {
   preparation: GameAssetPreparationStatus;
   disabled?: boolean;
   label?: string;
-  onChange(game: StartggVideogame): void;
+  onChange(game: GameChoice): void;
 };
 
 export function GameSelect({
@@ -43,18 +48,24 @@ export function GameSelect({
   const [cached, setCached] = useState(false);
   const [selectedId, setSelectedId] = useState<string>();
   const locale = i18n.resolvedLanguage ?? i18n.language;
-  const label = (game: StartggVideogame) => game.name || t('generators.unnamedGame', { id: game.id });
+  const choices = useMemo(() => {
+    const remoteChoices = games.map((game) => ({ ...game, videogameId: game.id }));
+    return games.some((game) => gameIdForStartggVideogame(game) === fatalShiftGame.id)
+      ? remoteChoices
+      : [fatalShiftGame, ...remoteChoices];
+  }, [games]);
+  const label = (game: GameChoice) => game.name || t('generators.unnamedGame', { id: game.id });
   const options = useMemo(
-    () => sortByLabel(games, (game) => game.name, locale).map((game) => ({ value: game.id, label: label(game) })),
-    [games, locale, t]
+    () => sortByLabel(choices, (game) => game.name, locale).map((game) => ({ value: game.id, label: label(game) })),
+    [choices, locale, t]
   );
   const selected =
-    games.find((game) => {
+    choices.find((game) => {
       if (game.id !== selectedId) return false;
       const matchesName = game.name === gameName;
       const matchesUnnamedGame = !game.name && gameName.endsWith(game.id);
       return matchesName || matchesUnnamedGame;
-    }) ?? games.find((game) => label(game) === gameName);
+    }) ?? choices.find((game) => label(game) === gameName);
   const selectOptions = useMemo(
     () => (selected || !gameName ? options : [{ value: '__current__', label: gameName }, ...options]),
     [selected, options, gameName]
@@ -110,7 +121,7 @@ export function GameSelect({
       inputWrapperOrder={['label', 'input', 'description', 'error']}
       onDropdownOpen={() => void openCatalog()}
       onChange={(id) => {
-        const game = games.find((game) => game.id === id);
+        const game = choices.find((game) => game.id === id);
         if (game) {
           setSelectedId(game.id);
           onChange(game);

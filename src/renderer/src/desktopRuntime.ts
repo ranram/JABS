@@ -1,5 +1,15 @@
+import { Channel } from '@tauri-apps/api/core';
 import { invokeNative } from './nativeCommand';
 import type { TokenStatus } from '@shared/models';
+import {
+  artworkDownloadProgressSchema,
+  artworkEyeImportSchema,
+  artworkImportPreviewSchema,
+  artworkImportResultSchema,
+  streamHelperGallerySchema,
+  type ArtworkDownloadProgress
+} from '@shared/artworkImport';
+import { decodeResponse } from './responseDecoder';
 
 type TauriWindow = Window & {
   __TAURI_INTERNALS__?: unknown;
@@ -40,6 +50,59 @@ export async function openNativeMediaDirectory(kind: MediaDirectoryKind, subpath
   await invokeNative<void>('open_media_directory', { kind, subpath });
 }
 
+export const streamHelperAssetsRelease = 'https://github.com/joaorb64/StreamHelperAssets/releases/tag/f6d1fc9d';
+
+type ArtworkImportPicker = {
+  game: string;
+  folderTitle: string;
+  browse: boolean;
+};
+
+export async function browseStreamHelperAssets(game: string, videogameId?: string) {
+  const value = await invokeNative<unknown>('browse_streamhelper_assets', { game, videogameId });
+  return decodeResponse(value, streamHelperGallerySchema, 'StreamHelperAssets', { area: 'assets' });
+}
+
+export function previewStreamHelperImage(game: string, imageId: number, videogameId?: string) {
+  return invokeNative<ArrayBuffer>('preview_streamhelper_image', { game, imageId, videogameId });
+}
+
+export async function downloadStreamHelperAssets(
+  request: { game: string; videogameId?: string; folder: string },
+  onProgress: (progress: ArtworkDownloadProgress) => void
+) {
+  const progress = new Channel<unknown>();
+  progress.onmessage = (value) => {
+    const parsed = artworkDownloadProgressSchema.safeParse(value);
+    if (parsed.success) onProgress(parsed.data);
+  };
+  try {
+    const value = await invokeNative<unknown>('download_streamhelper_assets', { request, progress });
+    return decodeResponse(value, artworkImportResultSchema, 'StreamHelperAssets', { area: 'assets' });
+  } finally {
+    progress.onmessage = () => {};
+  }
+}
+
+export async function importStreamHelperEyePositions(request: { game: string; videogameId?: string; folder: string }) {
+  const value = await invokeNative<unknown>('import_streamhelper_eye_positions', { request });
+  return decodeResponse(value, artworkEyeImportSchema, 'StreamHelperAssets', { area: 'assets' });
+}
+
+export function cancelStreamHelperDownload() {
+  return invokeNative<void>('cancel_streamhelper_download');
+}
+
+export async function previewStreamHelperArtwork(picker: ArtworkImportPicker) {
+  const value = await invokeNative<unknown>('preview_streamhelper_import', { picker });
+  return decodeResponse(value, artworkImportPreviewSchema.nullable(), 'StreamHelperAssets', { area: 'assets' });
+}
+
+export async function importStreamHelperArtwork(id: number, renders: boolean, portraits: boolean) {
+  const value = await invokeNative<unknown>('import_streamhelper_artwork', { id, renders, portraits });
+  return decodeResponse(value, artworkImportResultSchema, 'StreamHelperAssets', { area: 'assets' });
+}
+
 export type ModerationAllowlistStatus = {
   entryCount: number;
 };
@@ -57,6 +120,8 @@ export function reloadNativeModerationAllowlist(): Promise<ModerationAllowlistSt
 }
 
 export type LocalHandoffUrl =
+  | 'team-battle'
+  | 'multistream'
   | 'score'
   | 'versus'
   | 'stats-player-1'
@@ -66,10 +131,11 @@ export type LocalHandoffUrl =
   | 'top-eight-matchups'
   | 'commentators'
   | 'bracket'
-  | 'stingers'
   | 'queue-ticker';
 
 const overlayPaths: Record<LocalHandoffUrl, string> = {
+  'team-battle': '/overlay/team-battle',
+  multistream: '/overlay/multistream',
   score: '/overlay/active/main',
   versus: '/overlay/active/versus',
   'stats-player-1': '/overlay/active/stats?player=1',
@@ -79,7 +145,6 @@ const overlayPaths: Record<LocalHandoffUrl, string> = {
   'top-eight-matchups': '/overlay/active/top-eight-matchups',
   commentators: '/overlay/commentators',
   bracket: '/overlay/active/bracket',
-  stingers: '/overlay/stingers',
   'queue-ticker': '/overlay/queue-ticker'
 };
 

@@ -19,6 +19,8 @@ moderation-allowlist.txt
 game-assets/*/characters/
 game-assets/*/portraits/
 game-assets/*/.jabs-roster*
+game-assets/*/.jabs-pack*
+game-assets/*/.jabs-staging/
 players/*
 !players/README.md
 player_headshots/*

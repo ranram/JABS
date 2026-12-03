@@ -9,7 +9,7 @@ export type TutorialStep = {
   openLibrary?: boolean;
   openQueue?: boolean;
   openSelector?: boolean;
-  openMenu?: 'matches' | 'assets';
+  openMenu?: 'matches' | 'assets' | 'players';
   link?: string;
 };
 
@@ -27,7 +27,7 @@ export const tutorials = {
     { id: 'quickStream', target: '.editor-panel', fallbackTarget: '.startgg-panel' },
     { id: 'quickReporting', target: target('report-result'), fallbackTarget: target('api-access') },
     obs,
-    { id: 'quickLibrary', target: target('players'), openMenu: 'matches' },
+    { id: 'quickLibrary', target: target('players'), openMenu: 'players' },
     { id: 'quickFinish', target: target('help') }
   ],
   tournament: [
@@ -79,7 +79,7 @@ export const tutorials = {
     { id: 'reporting', target: target('api-access') }
   ],
   library: [
-    { id: 'library', target: target('players'), openMenu: 'matches' },
+    { id: 'library', target: target('players'), openMenu: 'players' },
     { id: 'libraryFind', target: '[data-tutorial="player-library-create"]', openLibrary: true },
     { id: 'librarySelect', target: '.player-library-list', openLibrary: true },
     { id: 'libraryDefaults', target: '.player-library-workspace', openLibrary: true },

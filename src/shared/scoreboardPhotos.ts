@@ -94,6 +94,8 @@ export type PhotoProtectedArea = { bounds: number[]; shape?: string };
 export type ScoreboardPhotoLayout = {
   gameId?: string;
   maskId: string;
+  // The portrait sits in the game HUD and must keep its position against the capture.
+  fixedAperture?: boolean;
   sides: { left: PhotoShape; right: PhotoShape };
   protectedAreas: PhotoProtectedArea[];
 };

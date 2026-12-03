@@ -1,29 +1,39 @@
 import { mergeSavedPlayerDefaults, useSavedPlayerDefaults } from '../players/useSavedPlayerDefaults';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { matchCharacterName } from '@shared/characterRosters';
 import { gameProfiles, type GameId } from '@shared/gameProfiles';
 import type { StartggEventStandingsResult } from '@shared/models';
 import {
-  clampMediaTransform,
+  defaultMediaTransform,
   defaultPlayerMediaPlacement,
-  type MediaLayerKind,
-  type MediaTransform,
-  type PlayerMediaPlacement
+  type MediaTransform
 } from '@shared/mediaPlacement';
 import {
   createTopEightDraft,
   type TopEightDraft,
   type TopEightEntrant,
+  type TopEightFraming,
   type TopEightMediaMode,
   type TopEightStyleId
 } from '@shared/topEight';
 import { generatorCharacterSelection } from './generatorGameContext';
+import type { TopEightFramingSnapshot } from './useTopEightFraming';
+import {
+  clampTopEightMediaTransform,
+  type TopEightFramingKeys,
+  type TopEightMediaLayer,
+  type TopEightMediaPlacement
+} from './topEightMediaPlacement';
+
+type PlacementEdits = Partial<Record<TopEightMediaLayer, Record<string, MediaTransform>>>;
 
 export type TopEightDraftController = {
   draft: TopEightDraft;
-  mediaPlacements: PlayerMediaPlacement[];
-  selectedLayer?: { entrant: number; layer: MediaLayerKind };
-  setSelectedLayer(value: { entrant: number; layer: MediaLayerKind } | undefined): void;
+  framingRevision: number;
+  framingSnapshot: RefObject<TopEightFramingSnapshot | undefined>;
+  placementsWithFraming(keys?: TopEightFramingKeys[], framing?: TopEightFraming): TopEightMediaPlacement[];
+  selectedLayer?: { entrant: number; layer: TopEightMediaLayer };
+  setSelectedLayer(value: { entrant: number; layer: TopEightMediaLayer } | undefined): void;
   setGameContext(gameId: GameId | undefined, gameName: string | undefined, assetCatalogSlug?: string): void;
   setStyling(stylingGameId: GameId): void;
   setAssetCatalogSlug(assetCatalogSlug: string): void;
@@ -34,16 +44,17 @@ export type TopEightDraftController = {
   setHeadlineColor(value: string): void;
   setLogo(assetId: string | undefined): void;
   setBackground(background: TopEightDraft['background']): void;
-  setEventUrl(value: string): void;
+  setCustomEventUrl(value: string): void;
   setParticipantCount(value: number | undefined): void;
   setEntrant(index: number, patch: Partial<TopEightEntrant>): void;
-  setMediaTransform(index: number, layer: MediaLayerKind, transform: MediaTransform): void;
-  resetMediaTransform(index: number, layer: MediaLayerKind): void;
+  setMediaTransform(index: number, layer: TopEightMediaLayer, transform: MediaTransform, key?: string): void;
+  resetMediaTransform(index: number, layer: TopEightMediaLayer, key?: string): void;
   useFinalStandings(result: StartggEventStandingsResult): void;
 };
 
 export function useTopEightDraft(initialGameId?: GameId): TopEightDraftController {
   const [draft, setDraft] = useState(() => createTopEightDraft(initialGameId));
+  const [standingsRevision, setStandingsRevision] = useState(0);
   useSavedPlayerDefaults(
     draft.entrants,
     draft.assetCatalogSlug,
@@ -55,17 +66,55 @@ export function useTopEightDraft(initialGameId?: GameId): TopEightDraftControlle
         )
       }));
     },
-    draft.eventUrl
+    String(standingsRevision),
+    { useNameOverride: true }
   );
-  const [selectedLayer, setSelectedLayer] = useState<{ entrant: number; layer: MediaLayerKind }>();
+  const [selectedLayer, setSelectedLayer] = useState<{ entrant: number; layer: TopEightMediaLayer }>();
   useEffect(
     () => setSelectedLayer(undefined),
     [draft.gameId, draft.stylingGameId, draft.style, draft.mediaMode, JSON.stringify(draft.entrants.map((player) => player.name))]
   );
-  const [mediaPlacements, setMediaPlacements] = useState<PlayerMediaPlacement[]>(createMediaPlacements);
+  const [framingRevision, setFramingRevision] = useState(0);
+  const framingSnapshot = useRef<TopEightFramingSnapshot | undefined>(undefined);
+  const [mediaEdits, setMediaEdits] = useState<PlacementEdits[]>(createPlacementEdits);
+  function resetDraftPlacements() {
+    setMediaEdits(createPlacementEdits());
+    setFramingRevision((revision) => revision + 1);
+  }
+
+  function setMediaTransform(index: number, layer: TopEightMediaLayer, transform: MediaTransform, key = '') {
+    if (draft.mediaMode === 'photo' && layer !== 'photo') return;
+    if (draft.mediaMode === 'character' && layer === 'photo') return;
+    setMediaEdits((current) =>
+      current.map((placement, placementIndex) =>
+        placementIndex === index ? {
+          ...placement,
+          [layer]: { ...placement[layer], [key]: clampTopEightMediaTransform(transform) }
+        } : placement
+      )
+    );
+  }
+
+  function placementsWithFraming(keys: TopEightFramingKeys[] = [], framing: TopEightFraming = {}) {
+    return mediaEdits.map((edits, index) => {
+      const placement: TopEightMediaPlacement = defaultPlayerMediaPlacement();
+      const layerKeys = keys[index] ?? {};
+      for (const [layer, key] of Object.entries(layerKeys) as [TopEightMediaLayer, string][]) {
+        if (key && framing[key]) placement[layer] = framing[key];
+      }
+      for (const layer of Object.keys(edits) as TopEightMediaLayer[]) {
+        const edit = edits[layer]?.[layerKeys[layer] ?? ''];
+        if (edit) placement[layer] = edit;
+      }
+      return placement;
+    });
+  }
+
   return {
     draft,
-    mediaPlacements,
+    framingRevision,
+    framingSnapshot,
+    placementsWithFraming,
     selectedLayer,
     setSelectedLayer,
     setGameContext(gameId, gameName, assetCatalogSlug) {
@@ -83,7 +132,7 @@ export function useTopEightDraft(initialGameId?: GameId): TopEightDraftControlle
           )
         }))
       }));
-      setMediaPlacements(createMediaPlacements());
+      resetDraftPlacements();
     },
     setStyling: (stylingGameId) => setDraft((current) => ({ ...current, stylingGameId })),
     setAssetCatalogSlug: (assetCatalogSlug) => setDraft((current) => ({ ...current, assetCatalogSlug })),
@@ -94,7 +143,7 @@ export function useTopEightDraft(initialGameId?: GameId): TopEightDraftControlle
     setHeadlineColor: (headlineColor) => setDraft((current) => ({ ...current, headlineColor })),
     setLogo: (logoAssetId) => setDraft((current) => ({ ...current, logoAssetId })),
     setBackground: (background) => setDraft((current) => ({ ...current, background })),
-    setEventUrl: (eventUrl) => setDraft((current) => ({ ...current, eventUrl })),
+    setCustomEventUrl: (customEventUrl) => setDraft((current) => ({ ...current, customEventUrl })),
     setParticipantCount: (participantCount) => setDraft((current) => ({ ...current, participantCount })),
     setEntrant(index, patch) {
       setDraft((current) => ({
@@ -104,21 +153,9 @@ export function useTopEightDraft(initialGameId?: GameId): TopEightDraftControlle
         )
       }));
     },
-    setMediaTransform(index, layer, transform) {
-      if (draft.mediaMode !== 'combined' && layer !== (draft.mediaMode === 'photo' ? 'photo' : 'character')) return;
-      setMediaPlacements((current) =>
-        current.map((placement, placementIndex) =>
-          placementIndex === index ? { ...placement, [layer]: clampMediaTransform(transform) } : placement
-        )
-      );
-    },
-    resetMediaTransform(index, layer) {
-      if (draft.mediaMode !== 'combined' && layer !== (draft.mediaMode === 'photo' ? 'photo' : 'character')) return;
-      setMediaPlacements((current) =>
-        current.map((placement, placementIndex) =>
-          placementIndex === index ? { ...placement, [layer]: defaultPlayerMediaPlacement()[layer] } : placement
-        )
-      );
+    setMediaTransform,
+    resetMediaTransform(index, layer, key) {
+      setMediaTransform(index, layer, defaultMediaTransform(), key);
     },
     useFinalStandings(result) {
       setDraft((current) => ({
@@ -127,9 +164,11 @@ export function useTopEightDraft(initialGameId?: GameId): TopEightDraftControlle
         eventUrl: result.eventUrl,
         participantCount: result.numEntrants,
         entrants: result.standings.map((standing) => {
-          const existing = current.entrants.find(
-            (entrant) => Boolean(standing.playerId) && entrant.playerId === standing.playerId
-          );
+          const sameEvent = current.eventUrl === result.eventUrl &&
+            (Boolean(result.eventUrl) || current.tournamentName === result.eventName);
+          const existing = sameEvent && standing.playerId
+            ? current.entrants.find((entrant) => entrant.playerId === standing.playerId)
+            : undefined;
           const importedCharacter = current.gameId ? matchCharacterName(current.gameId, standing.character) : undefined;
           const characterChanged = Boolean(importedCharacter && importedCharacter !== existing?.character);
           return {
@@ -149,11 +188,12 @@ export function useTopEightDraft(initialGameId?: GameId): TopEightDraftControlle
           };
         })
       }));
-      setMediaPlacements(createMediaPlacements());
+      setStandingsRevision((revision) => revision + 1);
+      resetDraftPlacements();
     }
   };
 }
 
-function createMediaPlacements(): PlayerMediaPlacement[] {
-  return Array.from({ length: 8 }, defaultPlayerMediaPlacement);
+function createPlacementEdits(): PlacementEdits[] {
+  return Array.from({ length: 8 }, () => ({}));
 }

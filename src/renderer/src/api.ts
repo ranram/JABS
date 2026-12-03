@@ -16,13 +16,14 @@ import {
   type LibraryIdentity
 } from '@shared/playerLibrary';
 import { appearancePreferencesSchema, type AppearancePreferences } from '@shared/appearancePreferences';
+import { topEightFramingSchema } from '@shared/topEight';
+import type { MediaTransform } from '@shared/mediaPlacement';
 import {
   gameCharacterPreparationSchema,
   startggVideogamesSchema,
   type GameCharacterPreparation
 } from '@shared/startggVideogames';
 import { invalidateCatalogConsumers, invalidatePlayerLibraryConsumers, requestGameFolderCheck } from './hooks/useCatalogRevision';
-import { stingerStateSchema, stingerClaimSchema, type StingerSettings, type StingerKind } from '@shared/stingers';
 import { playerLibraryMessageSchema, assetCatalogMessageSchema, assetCatalogRevisionSchema, assetCatalogCheckSchema } from '@shared/assetCatalog';
 import { bracketScreenStateSchema, type BracketSettings } from '@shared/bracketScreen';
 import type { QueueContext } from '@shared/matchQueue';
@@ -66,11 +67,8 @@ import { overlayStateSchema } from '@shared/overlayState';
 import { customScoreboardListSchema, customScoreboardSchema, type CustomScoreboard } from '@shared/customScoreboards';
 import { withJsonBodyHeaders } from './requestInit';
 import { BoundedPromiseCache } from './boundedPromiseCache';
-import { prepareImage } from './imagePreparation';
-import { trimTransparentPadding } from './trimTransparentPadding';
-import { blobDataUrl } from './blobDataUrl';
-import { RequestTrace, httpFailureReason, requestFailureReason } from './requestDiagnostics';
-import { createLocalApiTransport, LocalApiError } from './localApiTransport';
+import { loadRaster, type RasterAsset } from './assetRaster';
+import { createLocalApiTransport } from './localApiTransport';
 export { LocalApiError } from './localApiTransport';
 import {
   scoreboardPhotoSettingsSchema,
@@ -128,13 +126,13 @@ if (window.location.pathname.startsWith('/overlay')) {
     );
   });
 }
-const catalogRasterUrls = new BoundedPromiseCache<string>(96, { maxWeight: 64 * 1024 * 1024, weigh: (value) => value.length * 2 });
+const catalogRasterUrls = new BoundedPromiseCache<RasterAsset>(96, { maxWeight: 64 * 1024 * 1024, weigh: ({ url }) => url.length * 2 });
 const gamePreparationRequests = new Map<string, Promise<GameCharacterPreparation>>();
-const customScoreboardFrameUrls = new BoundedPromiseCache<string>(4, { maxWeight: 32 * 1024 * 1024, weigh: (value) => value.length * 2 });
+const customScoreboardFrameUrls = new BoundedPromiseCache<RasterAsset>(4, { maxWeight: 32 * 1024 * 1024, weigh: ({ url }) => url.length * 2 });
 let nativePlayerRevision: number | undefined;
 let nativeCatalogRevision: number | undefined;
 
-function applyCatalogRevision(revision: number): void {
+export function applyCatalogRevision(revision: number): void {
   // Several state hooks share this stream. Refresh each page only once per reload.
   if (nativeCatalogRevision === revision) return;
   nativeCatalogRevision = revision;
@@ -168,39 +166,13 @@ export function invalidateCatalogRasterCache({ recheckGameFolders = true } = {})
   invalidateCatalogConsumers(recheckGameFolders);
 }
 
-async function cachedRasterUrl(cache: BoundedPromiseCache<string>, path: string, trimPadding = false): Promise<string> {
-  // Cache original and trimmed images separately.
-  return cache.getOrCreate(`${trimPadding ? 'trimmed' : 'source'}:${path}`, async () => {
-    const apiBase = await apiBasePromise;
-    const trace = new RequestTrace(path);
-    let response: Response;
-    try {
-      response = await fetch(`${apiBase}${path}`);
-    } catch (error) {
-      trace.record('image-failed', requestFailureReason(error));
-      throw error;
-    }
-    if (!response.ok) {
-      trace.record('image-failed', httpFailureReason(response.status), response.status);
-      throw new LocalApiError(`Local image request failed (${response.status}).`, response.status);
-    }
-    const contentType = response.headers.get('content-type')?.split(';', 1)[0];
-    if (!contentType || !['image/png', 'image/jpeg', 'image/webp'].includes(contentType)) {
-      trace.record('image-failed', 'invalid-response', response.status);
-      throw new Error('The local image response had an invalid content type.');
-    }
-    const blob = await response.blob();
-    const header = trimPadding && contentType === 'image/jpeg' ? new Uint8Array(await blob.slice(0, 3).arrayBuffer()) : undefined;
-    const opaque = header?.[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff;
-    return prepareImage(async () => {
-      const source = await blobDataUrl(blob);
-      return trimPadding && !opaque ? trimTransparentPadding(source) : source;
-    });
-  });
+async function cachedRaster(cache: BoundedPromiseCache<RasterAsset>, path: string, trimPadding = false) {
+  const key = `${trimPadding ? 'trimmed' : 'source'}:${path}`;
+  return cache.getOrCreate(key, async () => loadRaster(await apiBasePromise, path, trimPadding));
 }
 
 async function catalogRasterUrl(path: string, trimPadding = false): Promise<string> {
-  return cachedRasterUrl(catalogRasterUrls, path, trimPadding);
+  return (await cachedRaster(catalogRasterUrls, path, trimPadding)).url;
 }
 
 window.addEventListener('pagehide', () => invalidateCatalogRasterCache(), { once: true });
@@ -215,17 +187,6 @@ export async function websocketUrl(): Promise<string> {
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
   url.pathname = '/ws';
   return url.toString();
-}
-
-// OBS may embed an older browser without AbortSignal.timeout.
-async function stingerRequest(path: string, init?: RequestInit, timeoutMs = 4000) {
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(new DOMException('', 'TimeoutError')), timeoutMs);
-  try {
-    return await request(path, { ...init, signal: controller.signal }, { decoder: stingerStateSchema });
-  } finally {
-    window.clearTimeout(timer);
-  }
 }
 
 export const api = {
@@ -246,48 +207,6 @@ export const api = {
     ),
   playerHeadshotAssetUrl: (id: string, trimPadding = true) =>
     catalogRasterUrl(`/assets/player-headshots/${encodeURIComponent(id)}`, trimPadding),
-  stingers: () => stingerRequest('/api/broadcast/stingers'),
-  updateStingers: (settings: StingerSettings) =>
-    request(
-      '/api/broadcast/stingers',
-      { method: 'PUT', body: JSON.stringify(settings) },
-      { decoder: stingerStateSchema }
-    ),
-  importStinger: (kind: StingerKind, file: File) =>
-    request(
-      `/api/broadcast/stingers/video/${kind}?name=${encodeURIComponent(file.name)}`,
-      { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file },
-      { decoder: stingerStateSchema }
-    ),
-  removeStinger: (kind: StingerKind) =>
-    request(`/api/broadcast/stingers/video/${kind}`, { method: 'DELETE' }, { decoder: stingerStateSchema }),
-  playStinger: (kind: StingerKind) =>
-    request(
-      '/api/broadcast/stingers/play',
-      { method: 'POST', body: JSON.stringify({ kind }) },
-      { decoder: stingerStateSchema }
-    ),
-  stopStinger: () => request('/api/broadcast/stingers/stop', { method: 'POST' }, { decoder: stingerStateSchema }),
-  reconnectStingers: () => stingerRequest('/api/broadcast/stingers/reconnect', { method: 'POST' }),
-  stingerSource: (clientId: string, active: boolean, program: boolean) =>
-    stingerRequest(
-      '/api/broadcast/stingers/source',
-      { method: 'POST', body: JSON.stringify({ clientId, active, program }) },
-      2000
-    ),
-  claimStinger: (clientId: string, cueId: string) =>
-    request(
-      '/api/broadcast/stingers/claim',
-      { method: 'POST', body: JSON.stringify({ clientId, cueId }) },
-      { decoder: stingerClaimSchema }
-    ),
-  finishStinger: (clientId: string, cueId: string, error?: string) =>
-    request(
-      '/api/broadcast/stingers/finish',
-      { method: 'POST', body: JSON.stringify({ clientId, cueId, error }) },
-      { decoder: stingerStateSchema }
-    ),
-  stingerVideoUrl: async (id: string) => `${await apiBasePromise}/assets/stingers/${encodeURIComponent(id)}`,
   lookupLibraryPlayer: (reference: string) =>
     request(
       '/api/players/lookup',
@@ -324,6 +243,12 @@ export const api = {
     return { ...health, recoveryNotices: health.recoveryNotices.map((notice) => localizedNativeError(notice)) };
   },
   logos: () => request<{ logos: LogoAsset[] }>('/api/assets/logos'),
+  topEightFraming: (game: string) =>
+    request(`/api/generators/top-eight/framing/${encodeURIComponent(game)}`, undefined, { decoder: topEightFramingSchema }),
+  saveTopEightFraming: (game: string, key: string, transform: MediaTransform | null) =>
+    request<void>(`/api/generators/top-eight/framing/${encodeURIComponent(game)}`, {
+      method: 'PUT', body: JSON.stringify({ key, transform })
+    }),
   playerStats: (player: StatsPlayer) =>
     request(`/api/broadcast/player-stats?player=${player}`, undefined, { decoder: playerStatsSchema }),
   playerStatsSettings: () =>
@@ -454,10 +379,10 @@ export const api = {
   gameCharacterAssetUrl: (gameId: string, assetId: string) =>
     catalogRasterUrl(`/assets/game-characters/${encodeURIComponent(gameId)}/${encodeURIComponent(assetId)}`, true),
   gameCharacterPortraitUrl: (gameId: string, assetId: string) =>
-    catalogRasterUrl(
-      `/assets/game-character-portraits/${encodeURIComponent(gameId)}/${encodeURIComponent(assetId)}`,
-      true
-    ),
+    catalogRasterUrl(`/assets/game-characters/${encodeURIComponent(gameId)}/${encodeURIComponent(assetId)}?portrait=true`),
+  gameCharacterEyeArtwork: (gameId: string, assetId: string) =>
+    cachedRaster(catalogRasterUrls,
+      `/assets/game-characters/${encodeURIComponent(gameId)}/${encodeURIComponent(assetId)}?eyePosition=true`, true),
   customScoreboards: () => request('/api/custom-scoreboards', undefined, { decoder: customScoreboardListSchema }),
   importCustomScoreboard: (name: string, file: File) =>
     request<CustomScoreboard>(
@@ -474,7 +399,7 @@ export const api = {
   deleteCustomScoreboard: (scoreboardId: string) =>
     request<{ deleted: true }>(`/api/custom-scoreboards/${encodeURIComponent(scoreboardId)}`, { method: 'DELETE' }),
   customScoreboardFrameUrl: (scoreboard: Pick<CustomScoreboard, 'id'>) =>
-    cachedRasterUrl(customScoreboardFrameUrls, `/assets/custom-scoreboards/${encodeURIComponent(scoreboard.id)}/frame`),
+    cachedRaster(customScoreboardFrameUrls, `/assets/custom-scoreboards/${encodeURIComponent(scoreboard.id)}/frame`).then(({ url }) => url),
   countries: () => request<{ countries: CountryOption[] }>('/api/locations/countries'),
   states: (country: string) =>
     request<{ states: StateOption[] }>(`/api/locations/states?country=${encodeURIComponent(country)}`),
@@ -634,12 +559,12 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ field, value })
     }),
-  setScore: (side: 'one' | 'two', score: number) =>
+  setScore: (side: 'one' | 'two', score: number, updatedAt?: string) =>
     request<OverlayState>(
       '/api/state/score',
       {
         method: 'POST',
-        body: JSON.stringify({ side, score })
+        body: JSON.stringify({ side, score, updatedAt })
       },
       { decoder: overlayStateSchema }
     ),
@@ -649,9 +574,9 @@ export const api = {
       { method: 'POST', body: JSON.stringify({ updatedAt, useReported }) },
       { decoder: overlayStateSchema }
     ),
-  resetScores: () =>
+  resetScores: (updatedAt?: string) =>
     request<OverlayState>(
-      '/api/state/scores/reset',
+      updatedAt ? `/api/state/scores/reset?updatedAt=${encodeURIComponent(updatedAt)}` : '/api/state/scores/reset',
       {
         method: 'POST'
       },

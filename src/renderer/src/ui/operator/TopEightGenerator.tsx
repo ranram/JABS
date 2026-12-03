@@ -3,10 +3,10 @@ import { CharacterSelect } from './CharacterSelect';
 import { GeneratorChoiceControl } from './GeneratorChoiceControl';
 import { GeneratorNavigation } from './GeneratorNavigation';
 import { PanelHeader } from '../PanelHeader';
-import { TrophyIcon, SlidersHorizontalIcon, UsersIcon, MonitorIcon } from '../icons';
+import { FloppyDiskIcon, OperatorIcon, TrophyIcon, SlidersHorizontalIcon, UsersIcon, MonitorIcon } from '../icons';
 import { PlayerNameInput } from '../players/PlayerNameInput';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Center, ColorInput, Group, Loader, Overlay, Paper, Select, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Button, Center, ColorInput, Group, Loader, Overlay, Paper, Select, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { notifications } from '@mantine/notifications';
 import { charactersForAssetCatalog } from '@shared/characterRosters';
@@ -15,7 +15,7 @@ import { gameAssetCatalogSlug } from '@shared/gameAssetCatalog';
 import { characterTeamSelection, maxCharactersForGame, playerCharacters } from '@shared/characterTeams';
 
 import type { CountryOption, LogoAsset } from '@shared/models';
-import type { MediaLayerKind, MediaTransform } from '@shared/mediaPlacement';
+import { topEightPortraitLayer, type TopEightMediaLayer } from './topEightMediaPlacement';
 import { normalizeEventSlug } from '@shared/startgg';
 import {
   hasConventionalTopEightPlacements,
@@ -29,6 +29,8 @@ import { sortByLabel } from './operatorUtils';
 import { DisplayFlagSelect } from './DisplayFlagSelect';
 import { CharacterOutfitSelect } from './CharacterOutfitSelect';
 import { TopEightCanvas, topEightTrustedText } from './TopEightCanvas';
+import { topEightCardFramingKeys } from './TopEightCardArtwork';
+import { useTopEightFraming } from './useTopEightFraming';
 import { useTopEightMedia } from './useTopEightMedia';
 import { useLogoAssetUrl } from '../../hooks/useLogoAssetUrl';
 import type { TopEightDraftController } from './useTopEightDraft';
@@ -38,6 +40,7 @@ import { GraphicBackgroundControls } from './GraphicBackgroundControls';
 import { BufferedTextInput } from './BufferedTextInput';
 import { GeneratorMediaControls } from './GeneratorMediaControls';
 import { TopEightEventDetails } from './TopEightEventDetails';
+import { TopEightPlayerDefaultsModal } from './TopEightPlayerDefaultsModal';
 import './generatorFonts.css';
 import './adjustableMedia.css';
 import './topEight.css';
@@ -45,6 +48,7 @@ import './topEight.css';
 type TopEightGeneratorProps = {
   gameSelector?: ReactNode;
   gameContextReady?: boolean;
+  onStandingsGame?: (selection: { assetCatalogSlug: string; videogameId?: string }) => void;
   controller: TopEightDraftController;
   profiles: GameProfile[];
   selectedEventId?: string;
@@ -58,6 +62,7 @@ export function TopEightGenerator({
   controller,
   gameSelector,
   gameContextReady = true,
+  onStandingsGame,
   profiles,
   selectedEventId,
   moderationRevision,
@@ -67,6 +72,8 @@ export function TopEightGenerator({
 }: TopEightGeneratorProps) {
   const { t, i18n } = useTranslation(['operator', 'common']);
   const { draft } = controller;
+  const [defaultsIndex, setDefaultsIndex] = useState<number>();
+  const defaultsEntrant = defaultsIndex === undefined ? undefined : draft.entrants[defaultsIndex];
   const profile = profiles.find((candidate) => candidate.id === draft.gameId) ?? profiles[0];
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const sortedProfiles = useMemo(
@@ -107,15 +114,22 @@ export function TopEightGenerator({
     () =>
       media.map((entrantMedia) => ({
         characterUrl: previewDraft.mediaMode !== 'photo' ? entrantMedia.characterUrl : undefined,
+        leadAssetId: entrantMedia.leadAssetId,
+        leadFrame: entrantMedia.leadFrame,
         playerPhotoUrl: previewDraft.mediaMode !== 'character' ? entrantMedia.playerPhotoUrl : undefined,
+        playerPhotoFrame: entrantMedia.playerPhotoFrame,
         sponsorLogoUrl: entrantMedia.sponsorLogoUrl,
         characterPortraits: previewDraft.mediaMode !== 'photo' ? entrantMedia.characterPortraits : undefined
       })),
     [media, previewDraft.mediaMode]
   );
+  const framing = useTopEightFraming(draft.assetCatalogSlug, controller.framingRevision, controller.framingSnapshot);
+  const framingKeys = useMemo(() => previewDraft.entrants.map((entrant, index) =>
+    topEightCardFramingKeys(visibleMedia[index] ?? {}, playerCharacters(entrant).length, previewDraft.mediaMode, entrant.placement === 1)
+  ), [previewDraft.entrants, previewDraft.mediaMode, visibleMedia]);
   const stylingProfile = profiles.find((candidate) => candidate.id === previewDraft.stylingGameId) ?? profile;
   const validation = validateTopEightDraft(draft);
-  const previewCurrent = (mediaReady || mediaRefreshing) && previewDraft === draft;
+  const previewCurrent = (mediaReady || mediaRefreshing) && previewDraft === draft && framing.ready;
   const logoUrl = useLogoAssetUrl(draft.logoAssetId);
   const sortedLogos = useMemo(
     () => sortByLabel(logos, (logo) => logo.label, i18n.resolvedLanguage ?? i18n.language),
@@ -137,6 +151,7 @@ export function TopEightGenerator({
   }, [selectedEventId, draft.assetCatalogSlug, moderationRevision]);
   const [exporting, setExporting] = useState(false);
   const { selectedLayer, setSelectedLayer } = controller;
+  const selectedFramingKey = selectedLayer && framingKeys[selectedLayer.entrant]?.[selectedLayer.layer];
   const sectionId = useId();
   const canvasRef = useRef<HTMLElement>(null);
   const automaticStandingsRequest = useRef<
@@ -150,21 +165,25 @@ export function TopEightGenerator({
   const placementOptions = useMemo(
     () =>
       visibleMedia.flatMap((entrantMedia, index) => {
-        const layers: MediaLayerKind[] = [];
+        const layers: TopEightMediaLayer[] = [];
         if (draft.mediaMode !== 'photo' && entrantMedia.characterUrl) layers.push('character');
         if (draft.mediaMode === 'photo' || (draft.mediaMode === 'combined' && entrantMedia.playerPhotoUrl))
           layers.push('photo');
-        return layers.map((layer) => ({
+        const player = draft.entrants[index]?.name ?? `Player ${index + 1}`;
+        const options = layers.map<{ value: string; label: string }>((layer) => ({
           value: `${index}:${layer}`,
           label: t(layer === 'photo' ? 'operator:thumbnail.adjustPhoto' : 'operator:thumbnail.adjustCharacter', {
-            player: draft.entrants[index]?.name ?? `Player ${index + 1}`
+            player
           })
         }));
+        return options.concat((entrantMedia.characterPortraits ?? []).map(({ character }) => ({
+          value: `${index}:${topEightPortraitLayer(character)}`,
+          label: `${player} · ${character}`
+        })));
       }),
     [draft.entrants, draft.mediaMode, visibleMedia, t]
   );
   useEffect(() => {
-    if (!placementOptions.length) return;
     if (
       selectedLayer &&
       placementOptions.some((option) => option.value === `${selectedLayer.entrant}:${selectedLayer.layer}`)
@@ -207,8 +226,9 @@ export function TopEightGenerator({
   }, [selectedEventId, moderationRevision]);
 
   function resetSelectedPlacement() {
-    if (!selectedLayer) return;
-    controller.resetMediaTransform(selectedLayer.entrant, selectedLayer.layer);
+    if (!selectedLayer || !previewCurrent) return;
+    controller.resetMediaTransform(selectedLayer.entrant, selectedLayer.layer, selectedFramingKey);
+    if (selectedFramingKey) framing.save(selectedFramingKey, null);
     window.requestAnimationFrame(() => {
       canvasRef.current
         ?.querySelector<HTMLElement>('.keyboard-adjustable-media.is-selected')
@@ -241,11 +261,12 @@ export function TopEightGenerator({
       return;
     }
     const detectedGame = result.eventGameName
-      ? gameIdForStartggVideogame({ id: '', name: result.eventGameName })
+      ? gameIdForStartggVideogame({ id: result.eventVideogameId ?? '', name: result.eventGameName })
       : undefined;
     if (!selectedEventId && gameContextReady) {
-      const detectedAssetSlug = detectedGame ?? gameAssetCatalogSlug({ name: result.eventGameName });
+      const detectedAssetSlug = detectedGame ?? gameAssetCatalogSlug({ id: result.eventVideogameId, name: result.eventGameName });
       controller.setGameContext(detectedGame, result.eventGameName, detectedAssetSlug);
+      if (detectedAssetSlug) onStandingsGame?.({ assetCatalogSlug: detectedAssetSlug, videogameId: result.eventVideogameId });
     }
     controller.useFinalStandings(result);
     setImportRevision((revision) => revision + 1);
@@ -339,7 +360,7 @@ export function TopEightGenerator({
                   {t('operator:generators.selectEvent')}
                 </Text>
               )}
-              {validation && (
+              {validation && validation !== 'customEventUrl' && (
                 <Text size="sm" c="yellow">
                   {t(`operator:topEight.validation.${validation}`)}
                 </Text>
@@ -405,7 +426,12 @@ export function TopEightGenerator({
                 onChange={controller.setHeadlineColor}
                 format="hex"
               />
-              <GraphicBackgroundControls value={draft.background} onChange={controller.setBackground} />
+              <GraphicBackgroundControls
+                title={t('operator:topEight.bannerBackground')}
+                hint={t('operator:topEight.bannerBackgroundHint')}
+                value={draft.background}
+                onChange={controller.setBackground}
+              />
               <Group justify="flex-end" align="center">
                 <Text size="xs" c="dimmed">
                   {t('operator:topEight.assetsMatched', { count: availableCharacterNames.length })}
@@ -440,11 +466,11 @@ export function TopEightGenerator({
           <Text c="dimmed" size="xs" mb="sm">
             {t('operator:topEight.previewQuality')}
           </Text>
-          <GeneratorMediaControls
+          <GeneratorMediaControls<TopEightMediaLayer>
             options={placementOptions}
             selection={selectedLayer && { index: selectedLayer.entrant, layer: selectedLayer.layer }}
             label={t('operator:topEight.adjustLayer')}
-            resetLabel={t('operator:topEight.resetPlacement')}
+            resetLabel={t(selectedFramingKey ? 'operator:topEight.resetSavedFraming' : 'operator:topEight.resetPlacement')}
             onSelect={(selection) =>
               setSelectedLayer(selection && { entrant: selection.index, layer: selection.layer })
             }
@@ -457,13 +483,16 @@ export function TopEightGenerator({
             stylingProfile={stylingProfile}
             media={visibleMedia}
             logoUrl={logoUrl}
-            placements={controller.mediaPlacements}
+            placements={controller.placementsWithFraming(framingKeys, framing.framing)}
             selectedLayer={selectedLayer}
             onSelectLayer={(entrant, layer) => setSelectedLayer({ entrant, layer })}
-            onPlacementChange={(index: number, layer: MediaLayerKind, transform: MediaTransform) =>
-              controller.setMediaTransform(index, layer, transform)
-            }
+            onPlacementChange={(index, layer, transform) => {
+              const key = framingKeys[index]?.[layer];
+              controller.setMediaTransform(index, layer, transform, key);
+              if (key) framing.save(key, transform);
+            }}
           />
+          {framing.failed && <Text size="sm" c="red">{t(`operator:topEight.${framing.failed}`)}</Text>}
           {standingsNotice?.imported && (
             <Text size="sm" ta="center" mt="sm">
               {standingsNotice.text}
@@ -524,7 +553,7 @@ export function TopEightGenerator({
                     placeholder={t('common:actions.select')}
                     searchable
                     clearable
-                    maxValues={maxCharactersForGame(draft.assetCatalogSlug ?? draft.gameId)}
+                    maxValues={Math.max(2, maxCharactersForGame(draft.assetCatalogSlug ?? draft.gameId))}
                     data={characters.map((character) => ({ value: character, label: character }))}
                     onChange={(values) => controller.setEntrant(index, characterTeamSelection(values, entrant))}
                   />
@@ -557,11 +586,30 @@ export function TopEightGenerator({
                     }
                   />
                 </div>
+                <Button
+                  fullWidth
+                  size="sm"
+                  variant="light"
+                  disabled={!gameContextReady || !entrant.name.trim()}
+                  leftSection={<OperatorIcon icon={FloppyDiskIcon} size={14} />}
+                  onClick={() => setDefaultsIndex(index)}
+                >
+                  {t('operator:players.saveDefaults')}
+                </Button>
               </Paper>
             ))}
           </SimpleGrid>
         </Paper>
       </Stack>
+      {defaultsIndex !== undefined && defaultsEntrant && (
+        <TopEightPlayerDefaultsModal
+          entrant={defaultsEntrant}
+          gameKey={draft.assetCatalogSlug}
+          gameName={draft.gameName}
+          onSaved={(patch) => controller.setEntrant(defaultsIndex, patch)}
+          onClose={() => setDefaultsIndex(undefined)}
+        />
+      )}
     </div>
   );
 }

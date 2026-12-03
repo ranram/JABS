@@ -48,9 +48,6 @@ pub enum Event {
     ObsSourceConnected,
     ObsSourceDisconnected,
     ObsReconnectRequested,
-    StingerStarted,
-    StingerFinished,
-    StingerFailed,
     RendererError,
     QueueContextMissing,
     RendererRejection,
@@ -111,8 +108,6 @@ impl Event {
             | Self::StreamSaveCompleted
             | Self::ObsSourceConnected
             | Self::ObsReconnectRequested
-            | Self::StingerStarted
-            | Self::StingerFinished
             | Self::RealtimeReconnected => "info",
             Self::LocalRequestCancelled | Self::LocalRequestRecovered => "info",
             Self::PreviousSessionUnfinished
@@ -417,8 +412,6 @@ pub(crate) fn startgg_failure(code: &str) {
 pub fn http_failure(route: &str, status: u16) {
     let area = if route.starts_with("/assets/") || route.starts_with("/api/assets/") {
         Area::Assets
-    } else if route.contains("stingers") {
-        Area::Obs
     } else if route.contains("report") {
         Area::Reporting
     } else if route.starts_with("/api/startgg/") {

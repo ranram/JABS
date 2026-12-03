@@ -150,9 +150,9 @@ export function runTutorial({
     const libraryOpen = Boolean(document.querySelector('.player-library-panel'));
     const queueOpen = Boolean(document.querySelector(queuePanel));
     const selectorOpen = Boolean(document.querySelector('[data-tutorial="set-selector"]'));
-    const needsMatches =
-      (step.openLibrary && !libraryOpen) || (step.openQueue && !queueOpen) || (step.openSelector && !selectorOpen);
-    revealMenu(step.openMenu ?? (needsMatches ? 'matches' : undefined));
+    const needsMatches = (step.openQueue && !queueOpen) || (step.openSelector && !selectorOpen);
+    const menu = step.openLibrary && !libraryOpen ? 'players' : needsMatches ? 'matches' : undefined;
+    revealMenu(step.openMenu ?? menu);
     if (step.openSelector && !selectorOpen && !document.querySelector(step.target)) {
       const launcher = await waitForTarget('[data-tutorial="set-selector-open"]', request.signal);
       if (disposed || request.signal.aborted) return;

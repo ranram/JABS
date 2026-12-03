@@ -46,7 +46,7 @@ function standings(event = 'first', character?: string): StartggEventStandingsRe
   };
 }
 
-it('fills imported outfits from the library and preserves edits when another event is loaded', async () => {
+it('keeps outfit edits on re-import and reloads saved outfits for a new event', async () => {
   resolvePlayers.mockResolvedValue([savedPlayer()]);
   const hook = await mountHook(() => useTopEightDraft('street-fighter-6'));
   await act(async () => hook.current.useFinalStandings(standings('first', 'Ryu')));
@@ -60,7 +60,7 @@ it('fills imported outfits from the library and preserves edits when another eve
   await act(async () => hook.current.setEntrant(0, { characterAssetId: 'ryu-3.png' }));
   await act(async () => {
     hook.current.setGameContext('street-fighter-6', 'Street Fighter 6', 'street-fighter-6');
-    hook.current.useFinalStandings(standings('second'));
+    hook.current.useFinalStandings(standings('first'));
   });
   expect(hook.current.draft.entrants[0]).toMatchObject({
     character: 'Ryu',
@@ -74,6 +74,8 @@ it('fills imported outfits from the library and preserves edits when another eve
   });
   expect(resolvePlayers).toHaveBeenCalledTimes(lookupsAfterFirstEvent + 1);
 
+  await act(async () => hook.current.useFinalStandings(standings('second')));
+  expect(hook.current.draft.entrants[0]?.characterAssetId).toBe('ryu-2.png');
   await act(async () => hook.current.useFinalStandings(standings('third', 'Ken')));
   expect(hook.current.draft.entrants[0]).toMatchObject({ character: 'Ken' });
   expect(hook.current.draft.entrants[0]?.characterAssetId).toBeUndefined();
@@ -110,4 +112,17 @@ it('applies saved artwork while preserving an unrelated field edited during the 
   await act(async () => hook.current.setEntrant(0, { country: 'HN' }));
   await act(async () => pending.resolve([savedPlayer()]));
   expect(hook.current.draft.entrants[0]).toMatchObject({ country: 'HN', characterAssetId: 'ryu-2.png' });
+});
+
+it('preserves large artwork pans and restores the automatic crop on reset', async () => {
+  resolvePlayers.mockResolvedValue([]);
+  const hook = await mountHook(() => useTopEightDraft('street-fighter-6'));
+  const handstandFraming = { x: 1.15, y: -1.48, scale: 3, flipped: false };
+
+  await act(async () => hook.current.setMediaTransform(6, 'character', handstandFraming));
+  expect(hook.current.placementsWithFraming()[6].character).toEqual(handstandFraming);
+  expect(hook.current.placementsWithFraming()[5].character).toEqual({ x: 0, y: 0, scale: 1, flipped: false });
+
+  await act(async () => hook.current.resetMediaTransform(6, 'character'));
+  expect(hook.current.placementsWithFraming()[6].character).toEqual({ x: 0, y: 0, scale: 1, flipped: false });
 });

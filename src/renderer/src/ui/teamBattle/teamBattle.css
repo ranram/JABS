@@ -1,0 +1,82 @@
+.battle-stage {
+  width: 1920px;
+  height: 1080px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 18px;
+  box-sizing: border-box;
+}
+.battle-strip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  --battle-rule: 3px solid #e5bc64;
+  --battle-row-height: 40px;
+  box-sizing: border-box;
+  border: var(--battle-rule);
+  width: min(350px, 100%);
+  font:
+    24px/1 'JABS Bebas Neue',
+    sans-serif;
+  color: white;
+}
+.battle-side {
+  --side: #79b9ee;
+  --wash: #204f7a;
+  position: relative;
+  border-radius: 0;
+  overflow: hidden;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  column-gap: 8px;
+  min-height: var(--battle-row-height);
+  background: linear-gradient(100deg, var(--wash), #191b21 90%);
+}
+.battle-side + .battle-side {
+  --side: #ff8075;
+  --wash: #79303c;
+  border-top: var(--battle-rule);
+}
+.battle-identity {
+  grid-column: 2;
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+.battle-name {
+  position: relative;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px #000;
+}
+.battle-points {
+  grid-column: 3;
+  align-self: stretch;
+  min-width: 50px;
+  display: grid;
+  place-items: center;
+  padding-inline: 8px;
+  border-left: var(--battle-rule);
+  background: var(--side);
+  color: #171312;
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+}
+.battle-flag {
+  grid-area: 1 / 1;
+  align-self: stretch;
+  box-sizing: content-box;
+  width: calc(var(--battle-row-height) * 250 / 167);
+  min-height: var(--battle-row-height);
+  border-right: var(--battle-rule);
+  background-clip: padding-box;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}

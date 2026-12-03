@@ -1,5 +1,5 @@
 import type { PlayerState } from '@shared/models';
-import type { LibraryIdentity, LibraryPlayer, PlayerGamePreferences } from '@shared/playerLibrary';
+import type { LibraryIdentity, PlayerGamePreferences } from '@shared/playerLibrary';
 import { playerCharacters } from '@shared/characterTeams';
 
 const profileFields = ['country', 'state', 'displayFlag', 'pronouns', 'xHandle'] as const;
@@ -57,16 +57,4 @@ export function mergeStreamPlayerDefaults(
   const games = { ...older.games };
   for (const [key, patch] of Object.entries(newer.games)) games[key] = { ...games[key], ...patch };
   return { ...newer, overrides: { ...older.overrides, ...newer.overrides }, games };
-}
-
-export function applyStreamPlayerDefaults(player: LibraryPlayer, edits: StreamPlayerDefaults): LibraryPlayer {
-  const games = [...player.games];
-  for (const [gameKey, patch] of Object.entries(edits.games)) {
-    const index = games.findIndex((game) => game.gameKey === gameKey);
-    const current = games[index] ?? { gameKey, characters: [], characterAssetId: null, portraitAssetId: null };
-    const next = { ...current, ...patch, gameKey };
-    if (index < 0) games.push(next);
-    else games[index] = next;
-  }
-  return { ...player, overrides: { ...player.overrides, ...edits.overrides }, games };
 }

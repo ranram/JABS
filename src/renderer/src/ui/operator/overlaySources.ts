@@ -1,6 +1,6 @@
 import type { LocalHandoffUrl } from '../../desktopRuntime';
 
-type PublicOverlayKind = Exclude<LocalHandoffUrl, 'champion' | 'stingers'>;
+type PublicOverlayKind = Exclude<LocalHandoffUrl, 'champion'>;
 
 /** Group OBS sources by their settings panel. The old Champion URL has no separate panel. */
 export const overlaySources = {
@@ -17,5 +17,7 @@ export type OtherOverlayType = keyof typeof overlaySources;
 export const otherOverlayTypes = Object.keys(overlaySources) as OtherOverlayType[];
 export const publicOverlayKinds: readonly PublicOverlayKind[] = [
   'score',
+  'team-battle',
+  'multistream',
   ...Object.values(overlaySources).flat()
 ];

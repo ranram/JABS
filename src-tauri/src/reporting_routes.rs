@@ -26,7 +26,7 @@ pub fn router() -> Router<Arc<RuntimeState>> {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct ReportSetBody {
+pub(crate) struct ReportSetBody {
     outcome: Option<crate::state::ReportOutcome>,
     set_id: String,
     winner_id: String,
@@ -40,6 +40,10 @@ async fn report_startgg_set(
     Json(body): Json<ReportSetBody>,
 ) -> Response {
     if let Some(response) = reject_untrusted_mutation(&headers) { return response; }
+    submit_active_report(runtime, body).await
+}
+
+pub(crate) async fn submit_active_report(runtime: Arc<RuntimeState>, body: ReportSetBody) -> Response {
     if !body.confirmed {
         return state_result(Err("Confirm the start.gg report before submitting it.".to_owned()));
     }
@@ -113,7 +117,7 @@ async fn perform_active_report(runtime: &RuntimeState, body: ReportSetBody) -> R
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct QuickReportBody {
+pub(crate) struct QuickReportBody {
     outcome: Option<crate::state::ReportOutcome>,
     set_id: String,
     game_id: String,
@@ -130,10 +134,20 @@ async fn quick_report_startgg_set(
     Json(body): Json<QuickReportBody>,
 ) -> Response {
     if let Some(response) = reject_untrusted_mutation(&headers) { return response; }
+    submit_quick_report(runtime, body).await
+}
+
+pub(crate) async fn submit_quick_report(runtime: Arc<RuntimeState>, body: QuickReportBody) -> Response {
+    submit_quick_report_for_event(runtime, body, None).await
+}
+
+pub(crate) async fn submit_quick_report_for_event(
+    runtime: Arc<RuntimeState>, body: QuickReportBody, event_id: Option<String>,
+) -> Response {
     if !body.confirmed {
         return state_result(Err("Confirm the start.gg report before submitting it.".to_owned()));
     }
-    if !crate::state::is_game_id(&body.game_id) {
+    if !crate::state::is_supported_game_id(&body.game_id) {
         return state_result(Err("Choose a supported game.".to_owned()));
     }
     if body.game_history.as_ref().is_some_and(|history| history.len() > 99) {
@@ -144,15 +158,18 @@ async fn quick_report_startgg_set(
     }
     let report_runtime = runtime.clone();
     run_report(runtime, body.set_id.clone(), async move {
-        perform_quick_report(&report_runtime, body).await
+        perform_quick_report(&report_runtime, body, event_id.as_deref()).await
     }).await
 }
 
-async fn perform_quick_report(runtime: &RuntimeState, body: QuickReportBody) -> Response {
+async fn perform_quick_report(runtime: &RuntimeState, body: QuickReportBody, event_id: Option<&str>) -> Response {
     let mut current = match fresh_report_set(runtime, &body.set_id, &body.game_id, &body.expected).await {
         Ok(current) => current,
         Err(response) => return response,
     };
+    if event_id.is_some() && current.event_id.as_deref() != event_id {
+        return state_result(Err("This set is outside the event selected on JABS Desktop.".into()));
+    }
     current.player_one.score = body.player_one_score;
     current.player_two.score = body.player_two_score;
     current.game_history = body.game_history;
@@ -174,6 +191,11 @@ async fn perform_quick_report(runtime: &RuntimeState, body: QuickReportBody) -> 
     });
     if let Err(response) = check_quick_report_target(runtime, &body.set_id) {
         return response;
+    }
+    if let Some(event_id) = event_id {
+        if let Err(error) = runtime.mobile_link.bracket_for_event(event_id) {
+            return state_result(Err(error));
+        }
     }
     let reported = match crate::startgg::report_set(
         runtime, &body.set_id, &readiness.winner_id, game_data.as_deref(),

@@ -202,7 +202,7 @@ function SetSelectorPanelComponent({
   useEffect(() => {
     const root = resultsRef.current;
     const target = loadMoreRef.current;
-    if (!root || !target || !hasMore || loadingMore) return;
+    if (!root || !target || !hasMore || loading || loadingMore) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -212,7 +212,7 @@ function SetSelectorPanelComponent({
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [hasMore, loadingMore, onLoadMore, pageInfo?.page]);
+  }, [hasMore, loading, loadingMore, onLoadMore, pageInfo?.page]);
 
   return (
     <Paper

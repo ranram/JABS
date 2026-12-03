@@ -6,6 +6,7 @@ import { expect, it, vi } from 'vitest';
 import { createTestOverlayState, createTestCustomScoreboard } from '@shared/testFixtures';
 import { scoreboardPhotoLayout } from '@shared/scoreboardPhotos';
 import { mountView } from '../../hooks/hookTestHarness';
+import { i18n } from '../../i18n';
 import { ScoreboardPlayerPhotos } from './ScoreboardPlayerPhotos';
 import { StreamBroadcastControls } from '../operator/StreamBroadcastControls';
 import { CustomScoreboardCanvas } from '../CustomScoreboardCanvas';
@@ -17,6 +18,7 @@ it('toggles SF6 character pills below the masks and keeps custom placement fixed
   selectedSet.playerOne.character = 'Ryu';
   selectedSet.playerTwo.characters = ['M. Bison'];
   const view = await mountView(() => h(ScoreboardPlayerPhotos, { selectedSet, animateEntrance: false }));
+  const onBroadcastChange = vi.fn();
   const controls = await mountView(() =>
     h(
       MantineProvider,
@@ -26,12 +28,18 @@ it('toggles SF6 character pills below the masks and keeps custom placement fixed
         broadcast: selectedSet.broadcast,
         isExhibition: false,
         logos: [],
-        onChange: vi.fn()
+        onChange: onBroadcastChange
       })
     )
   );
   const characterSwitch = () =>
     controls.container.querySelector<HTMLInputElement>('[data-testid=editor-character-names-enabled]');
+  const flagLabel = [...controls.container.querySelectorAll('label')].find(
+    (label) => label.textContent === i18n.t('operator:customScoreboard.visibility.flags')
+  )!;
+  expect(flagLabel.closest('.stream-broadcast-options')).toBe(characterSwitch()?.closest('.stream-broadcast-options'));
+  await act(async () => document.getElementById(flagLabel.htmlFor)!.click());
+  expect(onBroadcastChange).toHaveBeenCalledWith({ flagsVisible: false });
   expect(view.container.querySelector('[data-detail=character]')).toBeNull();
   await act(async () => characterSwitch()!.click());
   expect(transport.save).toHaveBeenLastCalledWith(expect.objectContaining({ showCharacterNames: true }));
@@ -85,6 +93,7 @@ it('toggles SF6 character pills below the masks and keeps custom placement fixed
   selectedSet.customScoreboardId = scoreboard.id;
   await controls.rerender();
   expect(characterSwitch()).toBeNull();
+  expect(controls.container.textContent).not.toContain(i18n.t('operator:customScoreboard.visibility.flags'));
   selectedSet.gameId = '2xko';
   selectedSet.assetCatalogSlug = '2xko';
   await view.rerender();

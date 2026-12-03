@@ -64,11 +64,19 @@
 .workspace-maintenance-preferences {
   margin-left: auto;
 }
+.workspace-maintenance-preferences > span:has(.pair-device-button) {
+  display: flex;
+  min-width: 0;
+}
 
 @container maintenance-toolbar (max-width: 1100px) {
   .workspace-maintenance-container .workspace-maintenance-bar {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+  }
+  .workspace-maintenance-container .workspace-maintenance-bar:has(.pair-device-button) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   .workspace-maintenance-container .workspace-maintenance-bar > .workspace-maintenance-group {
     padding-left: 0;
@@ -81,13 +89,7 @@
   .workspace-maintenance-bar .mantine-Button-label {
     overflow-wrap: anywhere;
   }
-  .workspace-maintenance-container .workspace-maintenance-obs,
-  .workspace-maintenance-container .workspace-maintenance-preferences {
-    display: grid;
-    grid-column: span 2;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-left: 0;
-    padding-top: 8px;
-    border-top: 1px solid var(--operator-container-border);
+  .workspace-maintenance-container .workspace-maintenance-bar > .workspace-maintenance-preferences {
+    display: contents;
   }
 }

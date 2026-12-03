@@ -46,6 +46,24 @@ impl Entry {
             *name = next_name;
         }
         if resolved.entrant_one_id == resolved.entrant_two_id { return false }
+        let replaced = [
+            resolved.entrant_one_id != self.entrant_one_id,
+            resolved.entrant_two_id != self.entrant_two_id,
+        ];
+        if replaced.contains(&true) {
+            resolved.scoreboard_scores = None;
+            for (index, replaced) in replaced.into_iter().enumerate() {
+                if !replaced { continue; }
+                resolved.countries[index] = None;
+                if let Some(details) = &mut resolved.board_details {
+                    details.flags[index].clear();
+                    details.scores = [None, None];
+                }
+                if let Some(names) = &mut resolved.temporary_names {
+                    names[index].clear();
+                }
+            }
+        }
         *self = resolved;
         changed
     }
@@ -206,6 +224,7 @@ impl QueueStore {
             return Ok(Vec::new());
         }
         let mut next = inner.clone();
+        let game_id = next.snapshot.context.as_ref().map(|context| context.game_id.as_str());
         let active_id = current_id(&inner.snapshot).map(str::to_owned);
         let mut changed = false;
         let mut active_reset = false;
@@ -222,6 +241,19 @@ impl QueueStore {
             else {
                 continue;
             };
+            if let Some(format) = set.get("startggBestOf") {
+                let confirmed = format.as_u64().and_then(|value| u32::try_from(value).ok())
+                    .filter(|value| crate::state::valid_startgg_best_of(*value));
+                let best_of = confirmed.unwrap_or_else(|| crate::match_formats::default_best_of(
+                    game_id.unwrap_or_default(),
+                    set["phase"].as_str().or(entry.phase.as_deref()),
+                    set["phaseGroup"].as_str(),
+                    set["round"].as_str().or(entry.round.as_deref()),
+                ));
+                changed |= entry.startgg_best_of != confirmed || entry.best_of != Some(best_of);
+                entry.startgg_best_of = confirmed;
+                entry.best_of = Some(best_of);
+            }
             if !entry.has_players() && active_id.as_deref() != Some(entry.set_id.as_str()) {
                 changed |= entry.resolve_entrants(set);
             }
@@ -231,6 +263,27 @@ impl QueueStore {
                 && two == Some(entry.entrant_two_id.as_str()))
                 || (one == Some(entry.entrant_two_id.as_str())
                     && two == Some(entry.entrant_one_id.as_str()));
+            if same_players {
+                for (i, slot) in ["entrantOne", "entrantTwo"].iter().enumerate() {
+                    let index = if one == Some(entry.entrant_one_id.as_str()) { i } else { 1-i };
+                    if let Some(country) = set[*slot]["country"].as_str() {
+                        if entry.countries[index].as_deref() != Some(country) {
+                            entry.countries[index] = Some(country.to_owned());
+                            changed = true;
+                        }
+                    }
+                }
+                if let (Some(one_score), Some(two_score)) = (
+                    set["entrantOneScore"].as_u64(), set["entrantTwoScore"].as_u64(),
+                ) {
+                    let mut scores = [one_score.min(100) as u32, two_score.min(100) as u32];
+                    if one != Some(entry.entrant_one_id.as_str()) {
+                        scores.swap(0, 1);
+                    }
+                    changed |= entry.scoreboard_scores != Some(scores);
+                    entry.scoreboard_scores = Some(scores);
+                }
+            }
             if same_players && set["state"].as_str() == Some("3") {
                 changed |= entry.observe_reported_result(set, one == Some(entry.entrant_one_id.as_str()));
             }
@@ -240,7 +293,7 @@ impl QueueStore {
                         && (entry.result_status != Some(ResultStatus::Reported)
                             || entry.upstream_reset) =>
                 {
-                    entry.completed_at = entry.completed_at.clone().or_else(|| crate::database::now_rfc3339().ok());
+                    entry.completed_at = crate::database::now_rfc3339().ok();
                     entry.result_status = Some(ResultStatus::Reported);
                     entry.upstream_reset = false;
                     changed = true;
@@ -266,6 +319,7 @@ impl QueueStore {
                         reset_ids.push(entry.set_id.clone());
                     }
                     entry.result_status = None;
+                    entry.scoreboard_scores = Some([0, 0]);
                     entry.reported_result = None;
                     entry.completed_at = None;
                     entry.upstream_reset = true;
@@ -350,7 +404,9 @@ impl QueueStore {
             return Ok(());
         }
         let mut next = inner.clone();
-        next.snapshot.entries[index].completed_at = if result.is_some() {
+        next.snapshot.entries[index].completed_at = if result == Some(ResultStatus::Reported) && entry.result_status != result {
+            crate::database::now_rfc3339().ok()
+        } else if result.is_some() {
             next.snapshot.entries[index].completed_at.clone().or_else(|| crate::database::now_rfc3339().ok())
         } else { None };
         next.snapshot.entries[index].reported_result = None;

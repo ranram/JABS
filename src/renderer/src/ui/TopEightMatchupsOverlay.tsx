@@ -5,7 +5,8 @@ import { useCatalogRevision } from '../hooks/useCatalogRevision';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TopEightMatchupsState } from '@shared/topEightMatchups';
-import type { GameCharacterAsset } from '@shared/models';
+import { selectedCharacterAssetId, selectedCharacterPortraitId } from '@shared/characterAssets';
+import { loadMatchupPortrait, positionPortrait, type MatchupPortrait } from '../characterPortraits';
 import { resolveGameProfile } from '@shared/gameProfiles';
 import { api } from '../api';
 import { useTopEightMatchupsState } from '../hooks/useTopEightMatchupsState';
@@ -14,6 +15,7 @@ import './operator/generatorFonts.css';
 import './topEightMatchupsOverlay.css';
 import { useOverlayEntrance } from './useOverlayEntrance';
 import { topEightMatchupsEntrance } from './topEightMatchupsEntrance';
+import { BroadcastHeader } from './BroadcastHeader';
 
 export function TopEightMatchupsOverlay() {
   const { t } = useTranslation(['overlay', 'common']);
@@ -56,14 +58,13 @@ function TopEightMatchupsPresentationContent({
       className={`top8-matchups-overlay ${profile.overlay.themeClass}${state.showBackground ? '' : ' is-transparent-background'}${preview ? ' top8-matchups-preview-canvas' : ''}`}
       style={style}
     >
-      <header>
-        <span>{t('overlay:topEightMatchups.title')}</span>
-        <div>
-          <strong><DisplayText text={state.tournamentName} /></strong>
-          {state.eventName && <small><DisplayText text={state.eventName} /></small>}
-        </div>
-      </header>
-      {state.showTournamentLogo && logoUrl && <img className="top8-matchups-logo" src={logoUrl} alt="" />}
+      <BroadcastHeader
+        className="top8-matchups-header"
+        headline={t('overlay:topEightMatchups.title')}
+        tournament={state.tournamentName && <DisplayText text={state.tournamentName} />}
+        subtitle={state.eventName && <DisplayText text={state.eventName} />}
+        logo={state.showTournamentLogo && logoUrl && <img className="top8-matchups-logo" src={logoUrl} alt="" />}
+      />
       <MatchupColumn
         title={winnersLabel}
         matchups={state.matchups.slice(0, 2)}
@@ -72,6 +73,7 @@ function TopEightMatchupsPresentationContent({
         portraitsReady={ready}
         side="winners"
         flipPlayerTwo={state.flipPlayerTwoPortraits}
+        portraitZoom={state.portraitZoom}
       />
       <MatchupColumn
         title={losersLabel}
@@ -81,6 +83,7 @@ function TopEightMatchupsPresentationContent({
         portraitsReady={ready}
         side="losers"
         flipPlayerTwo={state.flipPlayerTwoPortraits}
+        portraitZoom={state.portraitZoom}
       />
       {connectionError && <div className="overlay-connection-status">{t('common:status.reconnecting')}</div>}
     </main>
@@ -94,15 +97,17 @@ function MatchupColumn({
   portraitsReady,
   offset,
   side,
-  flipPlayerTwo
+  flipPlayerTwo,
+  portraitZoom
 }: {
   title: string;
   matchups: TopEightMatchupsState['matchups'];
-  portraits: Record<string, string>;
+  portraits: Record<string, MatchupPortrait>;
   portraitsReady: boolean;
   offset: number;
   side: 'winners' | 'losers';
   flipPlayerTwo: boolean;
+  portraitZoom: number;
 }) {
   return (
     <section className={`top8-matchups-column is-${side}`}>
@@ -112,16 +117,19 @@ function MatchupColumn({
           {matchup.players.map((player, playerIndex) => {
             const portrait = portraits[String(offset + matchupIndex * 2 + playerIndex)];
             const sponsor = player.sponsor?.trim();
+            const flipped = flipPlayerTwo && playerIndex === 1;
             return (
               <div className="top8-matchup-player" key={player.entrantId ?? `${player.name}-${playerIndex}`}>
                 <div className="top8-matchup-portrait">
                   {portrait ? (
-                    <img
-                      data-entrance={`portrait-${offset + matchupIndex * 2 + playerIndex}`}
-                      className={flipPlayerTwo && playerIndex === 1 ? 'is-flipped' : undefined}
-                      src={portrait}
-                      alt=""
-                    />
+                    <div className="top8-matchup-artwork" data-entrance={`portrait-${offset + matchupIndex * 2 + playerIndex}`}>
+                      <img
+                        className={flipped ? 'is-flipped' : undefined}
+                        style={portraitPlacement(portrait, portraitZoom, flipped)}
+                        src={portrait.url}
+                        alt=""
+                      />
+                    </div>
                   ) : portraitsReady && player.character ? (
                     <span className="top8-matchup-character-fallback"><DisplayText text={player.character} /></span>
                   ) : null}
@@ -140,27 +148,54 @@ function MatchupColumn({
   );
 }
 
+function portraitPlacement(portrait: MatchupPortrait, zoom: number, flipped: boolean): CSSProperties | undefined {
+  const { framing } = portrait;
+  if (!framing) return undefined;
+  const { width, height, left, top } = positionPortrait(framing, zoom / 100, flipped);
+  return {
+    position: 'absolute',
+    objectFit: 'fill',
+    width: `${width * 100}%`,
+    height: `${height * 100}%`,
+    left: `${left * 100}%`,
+    top: `${top * 100}%`
+  };
+}
+
 function useTopEightMatchupPortraits(state: TopEightMatchupsState) {
   const revision = useCatalogRevision();
-  const players = state.matchups.flatMap(({ players }) => players);
   const key = JSON.stringify({
     slug: state.assetCatalogSlug,
-    players: players.map(({ character, characterAssetId, portraitAssetId }) => ({ character, characterAssetId, portraitAssetId }))
+    alignEyes: state.alignCharacterEyes,
+    players: state.matchups.flatMap(({ players }) =>
+      players.map(({ character, characterAssetId }) => ({ character, characterAssetId }))
+    )
   });
-  const [resolved, setResolved] = useState<{ key: string; portraits: Record<string, string> }>();
+  const [resolved, setResolved] = useState<{ key: string; portraits: Record<string, MatchupPortrait> }>();
   useEffect(() => {
     let active = true;
-    void api
-      .gameCharacterAssets(state.assetCatalogSlug)
+    const { slug, players, alignEyes } = JSON.parse(key) as {
+      slug: string;
+      alignEyes: boolean;
+      players: Array<{ character?: string; characterAssetId?: string }>;
+    };
+    void api.gameCharacterAssets(slug)
       .then(async ({ assets }) => {
-        const entries = await Promise.all(
-          players.map(async (player, index) => {
-            const id = portraitAssetIdFor(player, assets);
-            return id
-              ? ([String(index), await api.gameCharacterPortraitUrl(state.assetCatalogSlug, id)] as const)
-              : undefined;
-          })
-        );
+        if (!active) return;
+        const artwork = new Map<string, Promise<MatchupPortrait | undefined>>();
+        const entries = await Promise.all(players.map(async (player, index) => {
+          const assetId = selectedCharacterAssetId(player, assets);
+          const portraitId = selectedCharacterPortraitId(player, assets);
+          if (!assetId && !portraitId) return undefined;
+          const mediaKey = JSON.stringify([assetId, portraitId]);
+          let pending = artwork.get(mediaKey);
+          if (!pending) {
+            pending = loadMatchupPortrait(slug, assetId, portraitId, alignEyes).catch(() => undefined);
+            artwork.set(mediaKey, pending);
+          }
+          const portrait = await pending;
+          return portrait ? [String(index), portrait] as const : undefined;
+        }));
         if (active) setResolved({ key, portraits: Object.fromEntries(entries.filter((entry) => entry !== undefined)) });
       })
       .catch(() => {
@@ -174,20 +209,6 @@ function useTopEightMatchupPortraits(state: TopEightMatchupsState) {
     portraits: resolved?.key === key ? resolved.portraits : {},
     ready: resolved?.key === key
   };
-}
-
-function portraitAssetIdFor(
-  player: TopEightMatchupsState['matchups'][number]['players'][number],
-  assets: readonly GameCharacterAsset[]
-) {
-  const asset = assets.find(({ character }) => character === player.character);
-  if (!asset) return undefined;
-  return (
-    asset.variants.find(
-      ({ assetId, portraitAssetId }) =>
-        assetId === (player.portraitAssetId ?? player.characterAssetId) || portraitAssetId === (player.portraitAssetId ?? player.characterAssetId)
-    )?.portraitAssetId ?? asset.portraitAssetId
-  );
 }
 
 export const TopEightMatchupsPresentation = withBroadcastLanguage(TopEightMatchupsPresentationContent);

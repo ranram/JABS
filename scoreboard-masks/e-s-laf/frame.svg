@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <title>E's Laf++ — opaque photo backing (left and right)</title>
+  <path d="M 0 0 H 205 V 84 H 172 L 208 159 H 0 Z" fill="#111423"/>
+  <path d="M 0 0 H 205 V 84 H 172 L 208 159 H 0 Z" transform="translate(1920 0) scale(-1 1)" fill="#111423"/>
+</svg>

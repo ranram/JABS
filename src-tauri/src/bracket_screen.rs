@@ -11,9 +11,13 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::sync::{Arc, RwLock};
+use std::time::{Duration, Instant};
 use tokio::sync::{broadcast, Mutex};
 
 mod reader;
+
+const POOL_REFRESH_INTERVAL: Duration = Duration::from_secs(60);
+const TOP_EIGHT_REFRESH_INTERVAL: Duration = Duration::from_secs(30);
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -44,16 +48,42 @@ pub struct Settings {
     pub updated_at: String,
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ScreenState {
     settings: Settings,
     #[serde(skip)]
     scope_revision: u64,
+    #[serde(skip)]
+    last_refresh_started_at: Option<Instant>,
     #[serde(skip_serializing_if = "Option::is_none")]
     snapshot: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     error: Option<String>,
+}
+
+impl ScreenState {
+    fn automatic_refresh_due(&self, now: Instant) -> bool {
+        let snapshot = self.snapshot.as_ref().unwrap_or(&Value::Null);
+        let completed = snapshot["completed"].as_bool() == Some(true);
+        if completed
+            && snapshot["matches"]
+                .as_array()
+                .is_some_and(|matches| !matches.is_empty())
+        {
+            return false;
+        }
+        let top_eight = snapshot["phaseName"]
+            .as_str()
+            .is_some_and(crate::match_formats::is_named_top_eight_phase);
+        let interval = if top_eight && !completed && self.error.is_none() {
+            TOP_EIGHT_REFRESH_INTERVAL
+        } else {
+            POOL_REFRESH_INTERVAL
+        };
+        self.last_refresh_started_at
+            .is_none_or(|started| now.duration_since(started) >= interval)
+    }
 }
 
 pub struct BracketScreenStore {
@@ -95,6 +125,7 @@ impl BracketScreenStore {
             state: RwLock::new(ScreenState {
                 settings,
                 scope_revision: 0,
+                last_refresh_started_at: None,
                 snapshot: None,
                 error: None,
             }),
@@ -131,6 +162,7 @@ impl BracketScreenStore {
         save(database, &submitted)?;
         if submitted.scope != state.settings.scope {
             state.scope_revision += 1;
+            state.last_refresh_started_at = None;
             state.snapshot = None;
             state.error = None;
         }
@@ -144,6 +176,7 @@ impl BracketScreenStore {
             .map_err(|_| "Bracket settings are unavailable.")?;
         state.settings.scope = None;
         state.scope_revision += 1;
+        state.last_refresh_started_at = None;
         state.settings.winners_round = None;
         state.settings.losers_round = None;
         state.settings.updated_at = crate::state::next_timestamp(&state.settings.updated_at)?;
@@ -158,7 +191,7 @@ impl BracketScreenStore {
         scope: &Scope,
         revision: u64,
         result: Result<Value, String>,
-    ) -> Result<Value, String> {
+    ) -> Result<(), String> {
         let mut state = self
             .state
             .write()
@@ -173,7 +206,7 @@ impl BracketScreenStore {
             }
             self.publish(&state)?;
         }
-        serde_json::to_value(&*state).map_err(|_| "Could not read the bracket screen.".into())
+        Ok(())
     }
 }
 
@@ -256,7 +289,11 @@ pub async fn refresh_route(
     if let Some(response) = crate::local_server::reject_untrusted_mutation(&headers) {
         return response;
     }
-    respond(refresh(&runtime, true).await)
+    respond(
+        refresh(&runtime, true)
+            .await
+            .and_then(|()| runtime.bracket_screen.current()),
+    )
 }
 fn respond(result: Result<Value, String>) -> Response {
     match result {
@@ -267,48 +304,33 @@ fn respond(result: Result<Value, String>) -> Response {
         )),
     }
 }
-async fn refresh(runtime: &RuntimeState, force: bool) -> Result<Value, String> {
+async fn refresh(runtime: &RuntimeState, force: bool) -> Result<(), String> {
     // All OBS clients share one refresh. A selector change starts a fresh request
     // after the old one ends, and finish() refuses to publish into a different pool.
     let _guard = runtime.bracket_screen.refresh.lock().await;
-    let state = runtime
-        .bracket_screen
-        .state
-        .read()
-        .map_err(|_| "Bracket settings are unavailable.")?
-        .clone();
-    let Some(scope) = state.settings.scope else {
-        return runtime.bracket_screen.current();
+    let (scope, revision) = {
+        let mut state = runtime
+            .bracket_screen
+            .state
+            .write()
+            .map_err(|_| "Bracket settings are unavailable.")?;
+        let Some(scope) = state.settings.scope.as_ref() else {
+            return Ok(());
+        };
+        let now = Instant::now();
+        if !force && !state.automatic_refresh_due(now) {
+            return Ok(());
+        }
+        let scope = scope.clone();
+        state.last_refresh_started_at = Some(now);
+        (scope, state.scope_revision)
     };
-    if !force
-        && state.snapshot.as_ref().is_some_and(|snapshot| {
-            (snapshot["completed"].as_bool() == Some(true)
-                && snapshot["matches"]
-                    .as_array()
-                    .is_some_and(|matches| !matches.is_empty()))
-                || snapshot["fetchedAt"]
-                    .as_str()
-                    .and_then(|value| {
-                        time::OffsetDateTime::parse(
-                            value,
-                            &time::format_description::well_known::Rfc3339,
-                        )
-                        .ok()
-                    })
-                    .is_some_and(|fetched| {
-                        time::OffsetDateTime::now_utc() - fetched < time::Duration::seconds(55)
-                    })
-        })
-    {
-        return runtime.bracket_screen.current();
-    }
     let result = reader::read(runtime, &scope).await;
-    runtime
-        .bracket_screen
-        .finish(&scope, state.scope_revision, result)
+    runtime.bracket_screen.finish(&scope, revision, result)
 }
 pub async fn run_refresh(runtime: Arc<RuntimeState>) {
-    let mut tick = tokio::time::interval(std::time::Duration::from_secs(60));
+    // Check local deadlines independently of when the operator selected or refreshed a pool.
+    let mut tick = tokio::time::interval(Duration::from_secs(1));
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
         tick.tick().await;
@@ -319,6 +341,39 @@ pub async fn run_refresh(runtime: Arc<RuntimeState>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_active_top_eight_phases_poll_every_thirty_seconds() {
+        let db = Database::open(std::path::Path::new(":memory:")).unwrap();
+        let store = BracketScreenStore::load(&db).unwrap();
+        let mut state = store.state.write().unwrap();
+        let started = Instant::now();
+        assert!(state.automatic_refresh_due(started));
+        state.last_refresh_started_at = Some(started);
+
+        for (phase, interval) in [
+            ("Top 8", 30),
+            ("Top8", 30),
+            ("TOP-EIGHT", 30),
+            ("Pools", 60),
+            ("Top 8 Qualifiers", 60),
+            ("Top 80", 60),
+        ] {
+            state.snapshot = Some(json!({"phaseName": phase, "completed": false}));
+            assert!(!state.automatic_refresh_due(started + Duration::from_secs(interval - 1)));
+            assert!(state.automatic_refresh_due(started + Duration::from_secs(interval)));
+        }
+
+        state.snapshot = Some(json!({"phaseName": "Top 8", "completed": false}));
+        state.error = Some("Rate limit exceeded".into());
+        assert!(!state.automatic_refresh_due(started + Duration::from_secs(30)));
+        assert!(state.automatic_refresh_due(started + Duration::from_secs(60)));
+
+        state.error = None;
+        state.snapshot = Some(json!({"phaseName": "Top 8", "completed": true, "matches": [{}]}));
+        assert!(!state.automatic_refresh_due(started + Duration::from_secs(120)));
+    }
+
     #[test]
     fn bracket_scope_changes_reject_late_results_and_preserve_only_styling_on_restart() {
         let db = Database::open(std::path::Path::new(":memory:")).unwrap();

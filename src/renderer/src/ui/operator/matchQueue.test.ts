@@ -104,7 +104,8 @@ function Fixture() {
     h(
       'div',
       { className: 'editor-panel' },
-      h('input', { 'aria-label': 'Stream player', defaultValue: 'Keep this draft' })
+      h('input', { 'aria-label': 'Stream player', defaultValue: 'Keep this draft' }),
+      h('button', null, 'Score control')
     ),
     h('button', { onClick: () => void queue?.add('4') }, 'Add set'),
     h(MatchQueueControls)
@@ -144,7 +145,10 @@ it('allows a TBD set to be added from its actions without sending it to stream',
     });
   }
   await mount(undefined, h(PendingSetActions));
-  const add = button(i18n.t('operator:queue.add'));
+  const actions = document.querySelector('.set-action-choices')!;
+  const add = actions.querySelector<HTMLButtonElement>('.queue-choice')!;
+  expect(add.querySelector('.set-action-title')?.textContent).toBe(i18n.t('operator:queue.add'));
+  expect(actions.querySelector('.stream-choice .set-action-arrow')).toBeNull();
   expect(add.disabled).toBe(false);
   expect(document.querySelector('[role=dialog]')?.textContent).toContain('TBD');
   await act(async () => add.click());
@@ -200,7 +204,7 @@ it('adds without opening the queue or replacing the stream draft and protects fo
   expect(transport.add).toHaveBeenCalledWith(1, context, '4');
   expect(document.querySelector('[role="dialog"]')).toBeNull();
   expect(input.value).toBe('Keep this draft');
-  await act(async () => input.blur());
+  await act(async () => button('Score control').focus());
   expect(transport.heartbeat).toHaveBeenLastCalledWith({
     clientId: expect.any(String),
     eventId: '456',

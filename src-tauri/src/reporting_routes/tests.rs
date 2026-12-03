@@ -330,7 +330,7 @@ fn local_scoring_swaps_and_autosave_preserve_the_fetched_report_baseline() {
         .overlay
         .set_score(&runtime.database, "one", 2)
         .unwrap();
-    runtime.overlay.swap_players(&runtime.database).unwrap();
+    runtime.overlay.swap_players(&runtime.database, None).unwrap();
     let pending_report = active_report(&runtime, true);
     let mut draft = runtime.overlay.selected_set().unwrap();
     // Renderer schemas omit native report metadata; an autosave must preserve it.

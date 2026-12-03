@@ -11,6 +11,18 @@ export function ScoreboardSponsorLogo({
   align?: 'left' | 'center' | 'right';
 }) {
   const url = usePlayerSponsorLogo(side);
+  return <ScoreboardSponsorArtwork url={url} side={side} align={align} />;
+}
+
+export function ScoreboardSponsorArtwork({
+  url,
+  side,
+  align
+}: {
+  url?: string;
+  side: 'left' | 'right';
+  align?: 'left' | 'center' | 'right';
+}) {
   const content = useScoreboardLogoContent(url);
   const [failedUrl, setFailedUrl] = useState<string>();
   if (!url || !content || failedUrl === url) return null;

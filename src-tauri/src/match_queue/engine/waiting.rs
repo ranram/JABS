@@ -48,11 +48,7 @@ pub(super) async fn retry(runtime: &Arc<RuntimeState>) -> bool {
         Ok(inner) if inner.waiting.is_some() => inner.snapshot.revision,
         _ => return false,
     };
-    let blocked = runtime.reporting_set_id.lock().await.is_some()
-        || runtime
-            .stingers
-            .current()
-            .is_ok_and(|state| state.cue.is_some());
+    let blocked = runtime.reporting_set_id.lock().await.is_some();
     match retry_plan(runtime, blocked) {
         Ok(Some(plan)) => {
             let _ = apply_transition(runtime, plan).await;
@@ -168,6 +164,7 @@ mod tests {
                 entry: inner.snapshot.entries[1].clone(),
                 updated_at: live.updated_at,
                 automatic,
+                mobile: false,
                 run_after_load: true,
                 remove_current: false,
             }

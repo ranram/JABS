@@ -43,6 +43,10 @@ it('localizes native HTTP and desktop failures with field details and keeps Engl
   expect(localizedNativeError('topEightMatchups.invalidPlayerName')).toBe(
     i18n.t('operator:topEightMatchups.invalidPlayerName')
   );
+  expect(localizedNativeError('topEightMatchups.invalidPortraitZoom')).toContain('60 % y 125 %');
+  expect(localizedNativeError('This pairing request has expired or changed.')).toBe(
+    'Esta solicitud de vinculación venció o cambió.'
+  );
   expect(localizedNativeError('moderation.lineTooLong|7')).toContain('7');
   expect(localizedNativeError('moderation.lineTooLong|7')).not.toContain('moderation.');
   expect(localizedNativeError('moderation.protectedEntry|3')).toBe(

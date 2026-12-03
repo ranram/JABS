@@ -51,7 +51,6 @@ pub(crate) fn selected_character_artwork(
     let variant = player.character_asset_id.as_ref().and_then(|selected| {
         asset.variants.iter().find(|variant| {
             variant.asset_id.as_ref() == Some(selected)
-                || variant.portrait_asset_id.as_ref() == Some(selected)
         })
     });
     variant.and_then(|variant| variant.asset_id.clone()).or_else(|| asset.asset_id.clone())
@@ -116,10 +115,12 @@ pub fn list_game_character_assets(
     let portrait_directory = character_portrait_directory(root_directory, game_id);
     std::fs::create_dir_all(&directory)
         .map_err(|_| "Unable to prepare the local game artwork catalog.".to_owned())?;
-    std::fs::create_dir_all(&portrait_directory)
-        .map_err(|_| "Unable to prepare the local game portrait catalog.".to_owned())?;
     let mut asset_ids = catalog_asset_ids_result(&directory)?;
-    let mut portrait_asset_ids = catalog_asset_ids_result(&portrait_directory)?;
+    let mut portrait_asset_ids = if std::fs::symlink_metadata(&portrait_directory).is_ok_and(|entry| entry.is_dir()) {
+        catalog_asset_ids_result(&portrait_directory).unwrap_or_default()
+    } else {
+        Vec::new()
+    };
     asset_ids.sort_by_key(|asset_id| (asset_id.to_lowercase(), asset_id.clone()));
     portrait_asset_ids.sort_by_key(|asset_id| (asset_id.to_lowercase(), asset_id.clone()));
     let prepared_roster = super::character_setup::saved_roster(root_directory, game_id);
@@ -275,6 +276,24 @@ fn split_variant_suffix(stem: &str) -> (&str, Option<u32>) {
     if base.is_empty() || number.is_none() { (stem, None) } else { (base, number) }
 }
 
+/// Resolve the same filename spellings that the roster uses to show outfit slots.
+pub(crate) fn character_asset_slot(
+    root: &Path, game_id: &str, asset_id: &str,
+) -> Option<(String, u32)> {
+    let stem = asset_stem(asset_id);
+    if !rosters().contains_key(game_id) {
+        let (base, variant) = split_variant_suffix(stem);
+        let character = media_stem_label(base);
+        return (!normalize_character_label(&character).is_empty())
+            .then_some((character, variant.unwrap_or_default()));
+    }
+    if let Some(character) = canonical_character_for_catalog(root, game_id, stem) {
+        return Some((character, 0));
+    }
+    let (base, number) = split_variant_suffix(stem);
+    Some((canonical_character_for_catalog(root, game_id, base)?, number?))
+}
+
 pub(super) fn character_asset(
     character: &str,
     asset_ids: &[String],
@@ -325,7 +344,7 @@ pub(super) fn character_asset(
     })
 }
 
-fn normalize_character_label(value: &str) -> String {
+pub(crate) fn normalize_character_label(value: &str) -> String {
     normalize_label(&value.replace('&', " and "))
 }
 
@@ -357,13 +376,10 @@ mod tests {
         let root = std::env::temp_dir().join(format!("jabs-aliases-{}", std::process::id()));
         let game = "street-fighter-6";
         let directory = root.join(game).join("characters");
-        let portraits = root.join(game).join("portraits");
         std::fs::create_dir_all(&directory).unwrap();
-        std::fs::create_dir_all(&portraits).unwrap();
         for file in ["Bison2.png", "M.Bison2.png", "Viper.png", "AKI3.png"] {
             std::fs::write(directory.join(file), b"art").unwrap();
         }
-        std::fs::write(portraits.join("Dictator2.png"), b"portrait").unwrap();
         for (game, entries) in super::aliases() {
             for (alias, canonical) in entries {
                 assert_eq!(canonical_character_for_catalog(&root, game, alias).as_ref(), Some(canonical));
@@ -378,15 +394,36 @@ mod tests {
         assert_eq!(bison.variants.len(), 1);
         assert_eq!(bison.variants[0].label, "2");
         assert_eq!(bison.asset_id.as_deref(), Some("M.Bison2.png"));
-        assert_eq!(bison.portrait_asset_id.as_deref(), Some("Dictator2.png"));
         assert!(assets.iter().any(|asset| asset.character == "C. Viper"));
         assert!(assets.iter().any(|asset| asset.character == "A.K.I."));
-        let custom = root.join("custom-game").join("portraits");
+        let custom = root.join("custom-game").join("characters");
         std::fs::create_dir_all(&custom).unwrap();
         std::fs::write(custom.join("Bison2.png"), b"portrait").unwrap();
         assert_eq!(canonical_character_for_catalog(&root, "custom-game", "Bison").as_deref(), Some("Bison"));
         assert_eq!(canonical_character_for_catalog(&root, "custom-game", "Dictator"), None);
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn optional_prepared_portraits_join_artwork_outfits_without_creating_a_folder() {
+        let root = tempfile::tempdir().unwrap();
+        let game = "street-fighter-6";
+        let directory = root.path().join(game);
+        assert!(list_game_character_assets(root.path(), game).unwrap().is_empty());
+        assert!(!directory.join("portraits").exists());
+        std::fs::create_dir(directory.join("portraits")).unwrap();
+        std::fs::write(directory.join("characters/Ryu-2.png"), b"art").unwrap();
+        std::fs::write(directory.join("portraits/Ryu-2.webp"), b"portrait").unwrap();
+        std::fs::write(directory.join("portraits/Ken.png"), b"portrait").unwrap();
+        let assets = list_game_character_assets(root.path(), game).unwrap();
+        let ryu = assets.iter().find(|asset| asset.character == "Ryu").unwrap();
+        assert_eq!(ryu.variants[0].asset_id.as_deref(), Some("Ryu-2.png"));
+        assert_eq!(ryu.variants[0].portrait_asset_id.as_deref(), Some("Ryu-2.webp"));
+        let ken = assets.iter().find(|asset| asset.character == "Ken").unwrap();
+        assert!(ken.asset_id.is_none());
+        assert_eq!(ken.portrait_asset_id.as_deref(), Some("Ken.png"));
+        assert!(super::resolve_game_character_portrait(root.path(), game, "Ken.png").is_some());
+        assert!(super::resolve_game_character_asset(root.path(), game, "Ken.png").is_none());
     }
 
     #[test]
@@ -430,12 +467,10 @@ mod tests {
             std::thread::current().name().unwrap_or("catalog")
         ));
         let directory = dynamic_root.join("samurai-shodown").join("characters");
-        let portrait_directory = dynamic_root.join("samurai-shodown").join("portraits");
         std::fs::create_dir_all(&directory).expect("dynamic catalog directory should be created");
-        std::fs::create_dir_all(&portrait_directory).expect("portrait catalog directory should be created");
         std::fs::write(directory.join("Haohmaru-1.png"), b"catalog test").unwrap();
         std::fs::write(directory.join("haohmaru2.webp"), b"catalog test").unwrap();
-        std::fs::write(portrait_directory.join("Haohmaru.webp"), b"portrait test").unwrap();
+        std::fs::write(directory.join("Haohmaru.webp"), b"portrait test").unwrap();
         let assets = list_game_character_assets(&dynamic_root, "samurai-shodown").unwrap();
         assert_eq!(assets.len(), 1);
         assert_eq!(assets[0].character, "Haohmaru");
@@ -445,37 +480,4 @@ mod tests {
         std::fs::remove_dir_all(&dynamic_root).expect("dynamic catalog fixture should be removed");
     }
 
-    #[test]
-    fn portrait_only_variants_are_kept_beside_default_character_artwork() {
-        let root = std::env::temp_dir().join(format!(
-            "jabs-portrait-variants-{}-{}",
-            std::process::id(),
-            std::thread::current().name().unwrap_or("catalog")
-        ));
-        let character_directory = root.join("street-fighter-6").join("characters");
-        let portrait_directory = root.join("street-fighter-6").join("portraits");
-        std::fs::create_dir_all(&character_directory).unwrap();
-        std::fs::create_dir_all(&portrait_directory).unwrap();
-        std::fs::write(character_directory.join("AKI.png"), b"artwork").unwrap();
-        for name in ["AKI1.png", "AKI2.png", "AKI3.png"] {
-            std::fs::write(portrait_directory.join(name), b"portrait").unwrap();
-        }
-
-        let assets = list_game_character_assets(&root, "street-fighter-6").unwrap();
-        let aki = assets.iter().find(|asset| asset.character == "A.K.I.").unwrap();
-        assert_eq!(
-            aki.variants.iter().map(|variant| (
-                variant.label.as_str(),
-                variant.asset_id.as_deref(),
-                variant.portrait_asset_id.as_deref()
-            )).collect::<Vec<_>>(),
-            vec![
-                ("Default", Some("AKI.png"), None),
-                ("1", None, Some("AKI1.png")),
-                ("2", None, Some("AKI2.png")),
-                ("3", None, Some("AKI3.png"))
-            ]
-        );
-        std::fs::remove_dir_all(&root).unwrap();
-    }
 }

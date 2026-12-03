@@ -32,7 +32,7 @@ export type BracketController = {
     selectPhaseGroup(phaseGroupId: string): Promise<void>;
     browseStation(): Promise<void>;
     browseAllEventSets(): Promise<void>;
-    loadSets(scope?: StartggSetScope, page?: number): Promise<void>;
+    loadSets(scope?: StartggSetScope, page?: number, keepListedSetsUsable?: boolean): Promise<void>;
     loadMoreSets(): Promise<void>;
     refreshAfterReport(): Promise<boolean>;
   };

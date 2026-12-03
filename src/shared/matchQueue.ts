@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { bestOfLengthSchema } from './startgg';
+import { playerStateSchema } from './overlayState';
 
 export const queueContextSchema = z.object({
   eventId: z.string().min(1),
@@ -13,12 +15,29 @@ export const queueEntrySchema = z.object({
   playerTwo: z.string(),
   entrantOneId: z.string(),
   entrantTwoId: z.string(),
+  boardDetails: z
+    .object({
+      round: z.string(),
+      flags: z.tuple([z.string(), z.string()]),
+      scores: z.tuple([z.number().nullable(), z.number().nullable()])
+    })
+    .optional(),
+  temporaryNames: z.tuple([z.string(), z.string()]).optional(),
+  countries: z.tuple([z.string().nullable(), z.string().nullable()]).optional(),
+  completedAt: z.string().optional(),
+  scoreboardPlayers: z.tuple([playerStateSchema, playerStateSchema]).optional(),
+  scoreboardScores: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]).optional(),
+  bestOf: z.number().int().positive().optional(),
+  startggBestOf: bestOfLengthSchema.optional(),
   round: z.string().optional(),
   phase: z.string().optional(),
   resultStatus: z.enum(['completed', 'reported']).optional()
 });
 export const queueModeSchema = z.enum(['manual', 'report', 'winner-delay']);
 export const matchQueueSchema = z.object({
+  multistreamStyle: z.string().optional(),
+  stationEntries: z.array(z.number().int().nonnegative()).max(4).optional(),
+  multistreamCount: z.union([z.literal(0), z.literal(2), z.literal(3), z.literal(4)]).optional(),
   context: queueContextSchema.optional(),
   entries: z.array(queueEntrySchema).max(100),
   cursor: z.number().int().nonnegative().nullable(),
@@ -47,9 +66,17 @@ export type QueueEntry = z.infer<typeof queueEntrySchema>;
 export type QueueMode = z.infer<typeof queueModeSchema>;
 export type MatchQueue = z.infer<typeof matchQueueSchema>;
 export type QueueAction =
+  | {
+      action: 'board-details';
+      setId: string;
+      entrantIds: [string, string];
+      boardDetails: NonNullable<QueueEntry['boardDetails']>;
+      temporaryNames?: [string, string];
+    }
   | { action: 'pause' | 'resume' | 'start' | 'previous' | 'next' | 'clear' }
   | { action: 'remove' | 'jump'; setId: string }
   | { action: 'reorder'; order: string[] }
+  | { action: 'multistream'; multistreamCount?: number; multistreamStyle?: string }
   | { action: 'settings'; mode: QueueMode; delayMinutes: number };
 export function parseQueueRealtime(value: unknown): MatchQueue | undefined {
   const result = z.object({ event: z.literal('match-queue'), payload: matchQueueSchema }).safeParse(value);

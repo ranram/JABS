@@ -356,6 +356,16 @@
   gap: 8px;
 }
 
+.stream-appearance-content .stream-broadcast-options.mantine-SimpleGrid-root {
+  align-items: start;
+  row-gap: 5px;
+  column-gap: 10px;
+}
+
+.stream-appearance-content .stream-broadcast-options .mantine-Checkbox-label {
+  padding-inline-start: 6px;
+}
+
 .stream-control-grid > .player-editor[data-player-side='one'] {
   grid-area: 1 / 1;
 }

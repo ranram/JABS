@@ -52,15 +52,16 @@ export function ScoreboardDetails({
     selectedSet.gameId;
   const layout = scoreboardDetailLayouts[gameId];
   const top = scoreboardDetailsTop(gameId, topInset);
+  const broadcast = selectedSet.broadcast;
   return (
-    <aside className="scoreboard-details" aria-label={t('overlay:playerDetails')}>
+    <aside className="scoreboard-details" data-game={gameId} aria-label={t('overlay:playerDetails')}>
       {[selectedSet.playerOne, selectedSet.playerTwo].map((player, index) => {
         const side = index === 0 ? 'left' : 'right';
         const handle = normalizeXHandle(player.xHandle);
         const seed = scoreboardSeed(selectedSet, index);
         const fields: Array<{ kind: ScoreboardDetailKind; value?: string }> = [
-          { kind: 'xHandle', value: handle ? `@${handle}` : undefined },
-          { kind: 'pronouns', value: player.pronouns?.trim() || undefined },
+          { kind: 'xHandle', value: broadcast?.xHandlesVisible !== false && handle ? `@${handle}` : undefined },
+          { kind: 'pronouns', value: broadcast?.pronounsVisible === false ? undefined : player.pronouns?.trim() || undefined },
           {
             kind: 'seed',
             value: seed !== undefined ? t('match.seed', { seed }) : undefined

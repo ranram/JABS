@@ -6,7 +6,7 @@ import { versusHistoryMatch, type VersusHistory, type VersusScreenState } from '
 import { CatalogImage } from '../CatalogImage';
 import { DisplayText } from '../DisplayText';
 import { useMatchFormatLabel } from '../useMatchFormatLabel';
-import { displayFlagLabel, displayFlagUrl, isPrideDisplayFlag } from '../overlayPlayerPresentation';
+import { useDisplayFlagLabel, displayFlagUrl, isPrideDisplayFlag } from '../overlayPlayerPresentation';
 import { useIdentityTextFit } from '../useIdentityTextFit';
 import type { SubjectMedia } from '../useVersusMedia';
 import type { VersusDetail } from './useVersusDetails';
@@ -97,6 +97,7 @@ export function VersusMatchCard({
 }
 
 function PlayerName({ player, name, index }: { player: PlayerState; name: string; index: number }) {
+  const displayFlagLabel = useDisplayFlagLabel();
   const ref = useIdentityTextFit(name, '.versus-name-text');
   const flagUrl = displayFlagUrl(player.country, player.displayFlag);
   return (
@@ -109,7 +110,7 @@ function PlayerName({ player, name, index }: { player: PlayerState; name: string
           <img
             className={`versus-country-flag${isPrideDisplayFlag(player.displayFlag) ? ' is-pride' : ''}`}
             src={flagUrl}
-            alt={displayFlagLabel(player.country, player.displayFlag) ?? ''}
+            alt={displayFlagLabel(player.country, player.displayFlag)}
           />
         )}
       </div>

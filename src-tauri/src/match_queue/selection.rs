@@ -1,6 +1,12 @@
 use super::*;
 use crate::runtime::RuntimeState;
 
+struct QueuedSelection<'a> {
+    revision: u64,
+    updated_at: &'a str,
+    mobile: bool,
+}
+
 impl QueueStore {
     pub(crate) fn select_for_stream(
         &self,
@@ -8,11 +14,26 @@ impl QueueStore {
         fresh: SelectedSet,
         context: Option<Context>,
     ) -> Result<serde_json::Value, String> {
+        self.select_for_stream_checked(runtime, fresh, context, None)
+    }
+
+    fn select_for_stream_checked(
+        &self, runtime: &RuntimeState, fresh: SelectedSet, context: Option<Context>,
+        queued: Option<QueuedSelection<'_>>,
+    ) -> Result<serde_json::Value, String> {
         let mut inner = self
             .inner
             .lock()
             .map_err(|_| "The match queue is unavailable.")?;
         let live = runtime.overlay.selected_set()?;
+        if let Some(selection) = &queued {
+            if inner.snapshot.revision != selection.revision || live.updated_at != selection.updated_at {
+                return Err("The queue changed. Review its current order and try again.".into());
+            }
+            if selection.mobile {
+                engine::guard_mobile_transition(runtime, &inner)?;
+            }
+        }
         let initialize = inner.snapshot.entries.is_empty() && context.is_some();
         let aligns = initialize || (!inner.snapshot.entries.is_empty()
             && inner.snapshot.context.as_ref().is_some_and(|context| {
@@ -73,6 +94,13 @@ impl QueueStore {
             old_position = next.snapshot.entries.iter()
                 .position(|candidate| candidate.set_id == entry.set_id);
             if let Some(existing) = old_position.map(|index| &next.snapshot.entries[index]) {
+                if existing.entrant_one_id == entry.entrant_one_id && existing.entrant_two_id == entry.entrant_two_id {
+                    entry.board_details = existing.board_details.clone().map(|mut details| {
+                        details.scores = [None, None];
+                        details
+                    });
+                    entry.temporary_names = existing.temporary_names.clone();
+                }
                 if !entry.upstream_double_dq {
                     entry.reported_result = existing.reported_result.clone();
                 }
@@ -129,11 +157,12 @@ impl QueueStore {
         let state = if defer {
             runtime.overlay.current()?
         } else {
-            runtime.overlay.replace_selected_set(
+            runtime.overlay.replace_selected_set_if_current(
                 &runtime.database,
                 &runtime.logo_directory,
                 &runtime.game_asset_directory,
                 fresh,
+                queued.as_ref().map(|selection| selection.updated_at),
             )?
         };
         if !defer {
@@ -168,6 +197,7 @@ pub(super) async fn send(
     runtime: &std::sync::Arc<RuntimeState>,
     revision: u64,
     id: Option<&str>,
+    mobile: bool,
 ) -> Result<Snapshot, String> {
     {
         let inner = runtime
@@ -180,6 +210,9 @@ pub(super) async fn send(
         }
         if inner.loading {
             return Err("A queued match is already loading.".into());
+        }
+        if mobile {
+            engine::guard_mobile_transition(runtime, &inner)?;
         }
     }
     let snapshot = runtime.match_queue.current()?;
@@ -199,7 +232,7 @@ pub(super) async fn send(
         set_id: id.into(),
         game_id: context.game_id,
         asset_catalog_slug: context.asset_catalog_slug,
-        event_id: Some(context.event_id),
+        event_id: (!mobile).then(|| context.event_id.clone()),
         tournament_slug: Some(context.tournament_slug),
         queue_context: None,
         restore_overrides: true,
@@ -209,14 +242,18 @@ pub(super) async fn send(
         .await
         .map_err(|error| error.error)?
         .ok_or("Set not found.")?;
+    if fresh.event_id.as_deref() != Some(context.event_id.as_str()) {
+        return Err("The queued set belongs to another event.".into());
+    }
     let mut fresh = crate::local_server::prepare_imported_set(runtime, &body, fresh)?;
     crate::state::censor_untrusted_selected_set(&mut fresh);
-    if runtime.match_queue.current()?.revision != revision
-        || runtime.overlay.selected_set()?.updated_at != baseline
-    {
-        return Err("The queue changed. Review its current order and try again.".into());
+    let reporting = if mobile { Some(runtime.reporting_set_id.lock().await) } else { None };
+    if reporting.as_ref().is_some_and(|report| report.is_some()) {
+        return Err("Wait for the current result report before changing matches.".into());
     }
-    runtime.match_queue.select_for_stream(runtime, fresh, None)?;
+    runtime.match_queue.select_for_stream_checked(runtime, fresh, None, Some(QueuedSelection {
+        revision, updated_at: &baseline, mobile,
+    }))?;
     let next = runtime.overlay.selected_set()?;
     if previous.set_id != next.set_id {
         let _ = runtime.versus_screen.restore_media_for_match_change(

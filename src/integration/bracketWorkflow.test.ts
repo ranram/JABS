@@ -15,7 +15,6 @@ import { useBracketBrowser } from '../renderer/src/ui/operator/useBracketBrowser
 import { beginPendingWrite, usePendingWrites } from '../renderer/src/pendingWrites';
 import { useReportOutcome } from '../renderer/src/ui/operator/ResultOutcomeControls';
 
-vi.mock('../renderer/src/hooks/useStingers', () => ({ useStingers: () => ({}) }));
 vi.mock('@mantine/notifications', () => ({ notifications: { show: vi.fn(), hide: vi.fn() } }));
 vi.mock('../renderer/src/api', async (original) => {
   const actual = await original<typeof import('../renderer/src/api')>();
@@ -26,6 +25,7 @@ vi.mock('../renderer/src/api', async (original) => {
       customScoreboards: async () => ({ scoreboards: [] }),
       prepareGameCharacters: async () => ({ rosterAvailable: true, created: 0 }),
       gameCharacterAssets: async () => ({ assets: [] }),
+      searchPlayers: async () => ({ players: [], total: 0 }),
       resolvePlayerMedia: async () => ({ subjects: [] }),
       playerMedia: async () => ({ playerOne: {}, playerTwo: {} }),
       identityMedia: (identities: Parameters<typeof actual.api.identityMedia>[0]) => identities.length
@@ -187,10 +187,16 @@ it('loads pool matches and reuses the selector across workspaces without bypassi
   expect(gateway.sets).toHaveBeenLastCalledWith({ type: 'phaseGroup', eventId: '1708357', phaseGroupId: '3453929' }, 1);
   expect(document.querySelectorAll('.set-row')).toHaveLength(10);
   await act(async () => (document.querySelector('[role=dialog] .mantine-Modal-close') as HTMLButtonElement).click());
+  await openMatches();
+  const menu = selectorButton().closest<HTMLElement>('[role="menu"]')!;
+  vi.spyOn(menu, 'getClientRects').mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+  menu.style.visibility = 'visible';
+  await act(async () => menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'F5', bubbles: true, cancelable: true })));
+  expect(document.querySelector('.player-library-panel')).not.toBeNull();
+  expect(view.container.querySelector('[data-tutorial="matches-menu"]')?.getAttribute('aria-expanded')).toBe('false');
+  await act(async () => (document.querySelector('[role=dialog] .mantine-Modal-close') as HTMLButtonElement).click());
   await act(async () => {
-    window.dispatchEvent(
-      new KeyboardEvent('keydown', { code: 'KeyE', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true })
-    );
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F7', bubbles: true, cancelable: true }));
   });
   await act(async () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
   expect(document.activeElement).toBe(document.querySelector('[data-testid="set-search"]'));

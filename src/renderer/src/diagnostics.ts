@@ -99,11 +99,10 @@ export function recordDiagnostic(event: DiagnosticEvent, context: DiagnosticCont
 export function diagnosticArea(operation: string): DiagnosticArea {
   if (operation.startsWith('queue-') || operation.startsWith('bracket-')) return 'bracket';
   if (['overlay-state', 'selected-set', 'exhibition-game', 'score', 'broadcast-winner', 'scores-reset', 'players-swap', 'players-clear'].includes(operation)) return 'stream';
-  if (operation.includes('stinger')) return 'obs';
   if (operation.includes('report')) return 'reporting';
   if (operation.includes('startgg')) return 'startgg';
   if (operation.includes('player') || operation.includes('library')) return 'players';
-  if (operation.includes('asset') || operation.includes('media')) return 'assets';
+  if (operation.includes('asset') || operation.includes('media') || operation.startsWith('artwork-import')) return 'assets';
   if (operation.includes('update')) return 'updates';
   if (operation.includes('appearance') || operation.includes('settings')) return 'settings';
   if (operation.includes('commentator') || operation.includes('screen') || operation.includes('matchups') || operation.includes('scoreboard')) return 'stream';

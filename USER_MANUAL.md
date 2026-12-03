@@ -8,7 +8,7 @@ Load a start.gg tournament link, then open **Set Selector** beside **Clear playe
 
 You can open Set Selector from any tab. It stays open while you queue matches, send them to stream, or report through **Quick Score Update**.
 
-Changes in **Edit stream state** save automatically. Open **Scoreboard appearance** to choose the style, font, photos, logos, and broadcast rails. X accounts, pronouns, and tournament seeds appear separately from the names and scores. Their positions follow the game when you switch styles. Custom scoreboards use the positions saved in their layout.
+Changes in **Edit stream state** save automatically. Open **Scoreboard appearance** to choose the style, font, photos, and logos. Use the switches there to show or hide scores, flags, and player details on the built-in scoreboard. Hiding scores leaves the live score intact. Custom scoreboards have their own visibility settings.
 
 For a loaded start.gg match, **Phase** and **Round** are separate editable fields. Phase stays hidden for exhibitions. JABS labels identified Top 8 qualification matches **Top 8 Qualifier (W)** or **Top 8 Qualifier (L)**. Otherwise, it keeps the round name from start.gg. You can edit either field. JABS remembers your labels for that match.
 
@@ -20,7 +20,7 @@ Choose **Clear player details** in the editor header to prepare a match manually
 
 To report results to start.gg after clearing, load the match through **Matches → Set Selector**. Entering players manually will not link a match to the ongoing tournament.
 
-Tournament seeds appear as read-only values in player details. Use **Scoreboard appearance → Show seeds in scoreboards** to hide or show them without changing the imported values. Exhibitions do not show seeds. Versus Screen keeps its own seed-row selection.
+Tournament seeds come from start.gg. Turn **Show seeds in scoreboards** on or off under **Scoreboard appearance**. Versus Screen has its own seed setting.
 
 For an exhibition, choose a game and enter the players without loading a tournament. Select saved players from the library to reuse their game preferences. If both have start.gg profiles, the Versus Screen can also show their head-to-head history. First-to formats and Topanga Rules are available for exhibitions.
 
@@ -49,7 +49,7 @@ To report an exact score, record each game in order as you update the streamed m
 
 For a result without game scores, choose **W** beside the winner or **DQ** beside the player being disqualified, then report and confirm. DQ awards the win to the opponent. You can switch players or clear your selection before confirming. These options are available in Live Controls and Quick Score Update. Completed matches in the set selector show **W/DQ** or **W/L** beside the players and in the final score.
 
-W and DQ leave your local scores and history intact. They report the outcome without sending game scores or character selections to start.gg. The queue waits for you to confirm or clear the choice, then follows its selected advance mode. These results skip the automatic winner stinger. Use **+** and **−** to record played games and their characters when reporting a normal score.
+W and DQ leave your local scores and history intact. They report the outcome without sending game scores or character selections to start.gg. The queue waits for you to confirm or clear the choice, then follows its selected advance mode. Use **+** and **−** to record played games and their characters when reporting a normal score.
 
 Under **Bracket**, **Refresh set selector** updates the bracket list and reporting status for the matches it loads, including the match on stream. Opening a set's details also refreshes its reporting status. These checks preserve local scores. **Refresh current set** reloads the on-stream set's status and scores from start.gg, replacing local scores after confirmation.
 
@@ -89,11 +89,11 @@ Use **Pause queue** before rearranging Current or earlier matches. While running
 
 Adding or removing upcoming matches leaves the live match intact. Removing **Current** loads **Up next**, preserving whether the queue was running or paused. With no next match, the queue stops and leaves the live match visible.
 
-The queue saves locally. Restarting JABS or losing the connection stops automation. Switching events pauses it too. A finished queue remembers its position so you can add matches and start it again. Automatic advances wait while you edit, save, report a result, or play a stinger. Queue controls do not change OBS scenes or start.gg stream assignments.
+The queue saves locally. Restarting JABS or losing the connection stops automation. Switching events pauses it too. A finished queue remembers its position so you can add matches and start it again. Automatic advances wait while you edit, save, or report a result. Queue controls do not change OBS scenes or start.gg stream assignments.
 
 ### Shortcuts
 
-Enable shortcuts in Settings. Match-changing shortcuts pause while you type. Score changes and queue navigation also wait for pending edits. Queue and selector shortcuts work while typing and inside their own dialogs. `Ctrl+Shift+Q` also opens the queue. `Ctrl+Shift+E` opens Set Selector.
+Enable shortcuts in Settings. You can use F5, F6, and F7 while typing in the workspace. Match-changing shortcuts pause while you type, and score changes and queue navigation also wait for pending edits. `Ctrl+Shift+Q` also opens the queue. `Ctrl+Shift+E` opens Set Selector.
 
 | Shortcut | Action |
 | --- | --- |
@@ -102,11 +102,9 @@ Enable shortcuts in Settings. Match-changing shortcuts pause while you type. Sco
 | `Ctrl+Shift+R` | Reset scores |
 | `Ctrl+Shift+S` | Swap players |
 | `Ctrl+Shift+C` | Swap commentators |
-| `F5` | Open Players |
+| `F5` | Open Player Database |
 | `F6` | Open the match queue |
 | `F7` | Open Set Selector with search focused |
-| `Ctrl+P` | Play the Perfect stinger |
-| `Ctrl+W` | Play the Winner stinger |
 | `Ctrl+Shift+N` | Load the next queued match |
 | `Ctrl+Shift+P` | Load the previous queued match |
 | `Ctrl+Shift+Space` | Pause or resume queue automation |
@@ -125,7 +123,9 @@ The Scoreboard follows the current match. Winner & Champion can preview the play
 
 If start.gg reports a different winner from the final score in JABS, the screen follows the JABS score. Use the warning in **Edit stream state** to choose the start.gg winner if that’s the result you want on stream. If start.gg disqualifies both players, the screen waits for a final score in JABS.
 
-Set up the other sources under **Overlays**. For Bracket View, choose a phase and pool. Its header shows that selection, or **No phase/pool selected**. For Top 8 Matchups, load the opening matchups from your event.
+Set up the other sources under **Overlays**. For Bracket View, choose a phase and pool. Active Top 8 phases refresh every 30 seconds. Other active pools refresh once a minute. Refresh completed pools by hand.
+
+For Top 8 Matchups, load the opening matches from your event. **Align character eyes** uses framing data from imported artwork when available. Use **Portrait zoom** to adjust how close the crop is.
 
 To use your own font, go to **Settings → Add font…** and choose a TTF or OTF file up to 20 MB. Turn on **Include imported fonts in font lists** to see it in the font picker. Expand **Imported fonts** in Settings to remove a font. Scoreboards that used it return to their default font.
 
@@ -133,7 +133,7 @@ Choose **Scoreboard font** under **Edit stream state → Scoreboard appearance**
 
 Use **Settings** for colors, broadcast language, and text size. **Larger** is the default text size. Choose **Smaller** for a more compact layout.
 
-Set **Animation delay (seconds)** in **Settings** to wait before OBS overlay entrances, including built-in and custom scoreboards. The default is `0` for an immediate start. Custom scoreboard frames and text slide up and fade in together. Player photos keep their usual entrance. The delay is saved with appearance presets. Stingers follow their own playback timing.
+Set **Animation delay (seconds)** in **Settings** to wait before OBS overlay entrances, including built-in and custom scoreboards. The default is `0` for an immediate start. Custom scoreboard frames and text slide up and fade in together. Player photos keep their usual entrance. The delay is saved with appearance presets.
 
 In **Settings**, choose a saved appearance preset to apply it. To create one, choose **New preset**, adjust the default settings, enter a name, and choose **Save preset**. This creates a separate preset and keeps your other saved presets.
 
@@ -141,7 +141,7 @@ Settings identifies the active preset and remembers it after restarting. A **mod
 
 To use your own OBS background, enable **Transparent background** for the overlay. In Versus Screen, turn off **Match information backdrop** to remove the center panel's background while keeping the comparison rows visible. Choose up to four comparison rows, including **Main** for the first selected character and **Pronouns** for the player’s pronouns.
 
-For animated overlays that should start fresh when you return to their scene, enable **Shutdown source when not visible** and **Refresh browser when scene becomes active** in OBS's Browser Source properties. These settings unload the hidden page and reload it when activated. Leave them off for sources you want to keep running between scenes, including Stingers.
+For animated overlays that should start fresh when you return to their scene, enable **Shutdown source when not visible** and **Refresh browser when scene becomes active** in OBS's Browser Source properties. These settings unload the hidden page and reload it when activated. Leave them off for sources you want to keep running between scenes.
 
 ### Player Stats
 
@@ -159,19 +159,13 @@ Choose **Highlight** under **Layout** for large player and character artwork gro
 
 Turn off **Keep Winner / Champion title** in any winner layout to hide the title after its entrance animation. Names, logos, and artwork stay in place. In Highlight, **Show player name** controls the name separately. You can also hide photos, character art, or logos. Turn on **Show confetti** for a single burst when the result appears. Enable **Transparent background** to place Highlight over your own scene.
 
-### Stingers
+### Multistream
 
-If a clip is missing, press its shortcut and confirm to open Stingers setup. Add Perfect and Winner videos in WebM format. Winner playback needs a completed set and can start automatically. Use **Winner framing** to check the photo, character, sponsor logo, and name against your video. This preview stays inside JABS.
+Multistream starts **Off**. Choose **2**, **3**, or **4** to show that many matches in OBS. You can switch tabs while the scoreboards are live. JABS fills the slots from the match queue, starting at the top left. Click a match to edit its broadcast names or flags. On a paired phone, tap the station number beside a match to open Quick Report. Confirming a result opens that slot for the next queued match. Choose **Off** to clear the multistream source and hide the station numbers. Open **OBS Setup** for the browser source.
 
-Enable **Limit playback duration** to keep winner details on screen for the selected duration. They slide out during the final two seconds. If the video ends sooner, its last frame stays behind the details until the duration finishes.
+### Team Battle
 
-To try it first, use the [sample Winner stinger](examples/stingers/Winner-Placeholder.webm).
-
-Place the Stingers Browser Source above the graphics it should cover and reuse it across scenes. Enable **Control audio via OBS** to mix its sound in OBS. Hiding the source or leaving its active scene stops playback.
-
-With keyboard shortcuts enabled, **Ctrl+P** plays Perfect and **Ctrl+W** plays Winner. If a clip is missing, JABS offers to open setup. Both actions are also supported by the Stream Deck integration. Use **Stop in OBS** in stinger settings to stop a clip.
-
-If playback loses its connection, check that the source is in the active OBS scene and choose **Reconnect OBS source**. If OBS failed to load the page, first use **Refresh cache of current page** in that Browser Source’s properties.
+For an exhibition or crew battle, enter both team names and starting scores in **Team Battle**. Use **+** and **−** to track points or remaining stocks. JABS saves the scores locally. To show a team logo, put a matching file in `sponsors/`. For example, `Coolteam.png` matches **Cool Team**.
 
 ### Queue ticker
 
@@ -185,7 +179,7 @@ Upcoming matches start after the current queue position. Recent results include 
 
 ## Player Library
 
-Open **Matches → Players**. Use **+** in the Players header to create a local profile, or enter a player ID or profile link under **start.gg profile** and choose the search button. To import an event’s roster, choose **Import event players** beside the event selector. Save their details and character choices for each game. To use those choices in an exhibition or graphic, select the player from the suggestions as you type their name.
+Open **Players → Player Database** to find and edit saved profiles. To add someone, choose **Players → Quick Add Player**. Paste a start.gg profile link or player ID, or use **Local player** to enter a tag by hand. To import an event’s roster, choose **Import event players** beside the event selector. Save their details and character choices for each game. To use those choices in an exhibition or graphic, select the player from the suggestions as you type their name.
 
 The **On stream** buttons open each player's saved profile. If a player is not in the library yet, JABS prepares a new draft from their current details. Use the X in the player header to close the profile. JABS asks before discarding unsaved edits.
 
@@ -230,12 +224,15 @@ Selecting one option turns the other off. After adding logo files, choose **Relo
 
 ## Add artwork and photos
 
+Choose a game, then open **Media → Import Game Assets**. In **Browse artwork**, pick a pack directory to preview its images and read its credits. Choose **Download pack** to add the artwork. If you already have part of the pack, **Download missing images** fills in the rest. JABS keeps existing files and adds different artwork as numbered outfits.
+
+If a pack offers **Import eye positions**, use it to save framing data for the matching artwork in your library. JABS uses it to frame faces in Top 8 Matchups and other small portraits. Add a file to the game’s `portraits/` folder when you want JABS to use your own crop. Use **Import from a folder** if you already downloaded and unzipped the pack.
+
 Open **Media → Open assets folder**, or choose a specific folder from **Media**. Add or edit your files, then return to JABS to pick up the changes. Use **Media → Reload assets** to force a refresh.
 
 | Media | Folder | Filename |
 | --- | --- | --- |
 | Character art | `game-assets/<game>/characters/` | Character name |
-| Square character portrait | `game-assets/<game>/portraits/` | Character name |
 | Player photo | `players/` | Player tag |
 | Player headshot | `player_headshots/` | Player tag |
 | Sponsor logo | `sponsors/` | Team/Sponsor |
@@ -273,7 +270,7 @@ Layout changes save automatically. Move each sponsor logo independently of the p
 
 Team/Sponsor names use the theme’s primary color for Player 1 and secondary color for Player 2. Under **Appearance**, turn off **Use theme colors for Team/Sponsor** to choose one color for both. Saved custom colors stay in use until you enable theme colors.
 
-Select a flag and use **Flag slant** to angle its edges toward the center. Slanted flags use the same proportions as the built-in scoreboards. Set the slant to 0% to use straight edges and set your own width. Turn on **Clip flag to frame** to trim the flag to the visible parts of your PNG.
+Select a flag and adjust **Flag slant** from 0% to 200%. To square off both flags while keeping their saved angles, turn off **Slant flags** under Appearance. Slanted flags use the same proportions as the built-in scoreboards. Set the slant to 0% to use straight edges and set your own width. Turn on **Clip flag to frame** to trim the flag to the visible parts of your PNG.
 
 At the bottom of **Appearance**, use **Broadcast extras** to enter left and right rail text and choose which rails appear. The center rail uses match details.
 
@@ -281,9 +278,13 @@ At the bottom of **Appearance**, use **Broadcast extras** to enter left and righ
 
 Top 8 Generator can import completed event standings or use players you enter yourself. YouTube Thumbnail Generator can use the match on stream or a manually entered matchup. Choose the game, fill in the players, and adjust the appearance and artwork in the preview.
 
-Download the finished PNG from the toolbar. Top 8 graphics export at `1920×1080` and thumbnails at `1280×720`. The Top 8 preview and PNG both show each placement on a square badge over the artwork.
+To put a recurring series URL on the Top 8 graphic, enter it under **Custom start.gg link**. Clear that field to show the imported event link.
 
-You can switch tabs and return to your unfinished graphic. Download it before closing or updating JABS, since generator drafts are not restored after a restart.
+For a custom header background, use a `1920×160` image. Drag character artwork to position it and press `+` or `-` to resize it. The Top 8 Generator remembers framing for the same outfit and layout in future graphics. Use **Reset saved framing** to restore the automatic crop.
+
+Use **Save player defaults** on an entrant to remember their character choices for that game or save a preferred tag, flag, X handle, or photo. Choose a saved player in the tag field first if you want to update their existing profile.
+
+Download the finished PNG from the toolbar. Top 8 graphics export at `1920×1080` and thumbnails at `1280×720`. You can return to an unfinished graphic after switching tabs. Download it before closing or updating JABS, since the complete graphic draft is only kept while JABS is open.
 
 ## Troubleshooting and support
 

@@ -26,6 +26,10 @@ export const QueuedSetsContext = createContext<
   { eventId: string | null; positions: ReadonlyMap<string, number> } | undefined
 >(undefined);
 
+export function queueBelongsToAnotherEvent(queued?: QueueContext, selected?: QueueContext): boolean {
+  return Boolean(queued && queued.eventId !== selected?.eventId);
+}
+
 export function useMatchQueue() {
   const queue = useContext(MatchQueueContext);
   const missing = queue === undefined;

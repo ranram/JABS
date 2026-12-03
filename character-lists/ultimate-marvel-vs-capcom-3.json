@@ -210,6 +210,14 @@
     {
       "name": "Frank West",
       "aliases": []
+    },
+    {
+      "name": "Haggar",
+      "aliases": ["Mike Haggar"]
+    },
+    {
+      "name": "Viewtiful Joe",
+      "aliases": []
     }
   ]
 }

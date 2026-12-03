@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { scoreboardFontSchema } from './fonts';
 
 export const defaultCustomScoreboardFont = 'bebas-neue';
-export const maxCustomScoreboardFlagSlant = 100
+export const maxCustomScoreboardFlagSlant = 200
 export const customScoreboardSlantedFlagRatio = 2.38
 
 export const customScoreboardRegionIds = [
@@ -85,11 +85,13 @@ export const customScoreboardSchema = z.object({
   }),
   visibility: z.object({
     flags: z.boolean(),
+    slantFlags: z.boolean().default(true),
     sponsors: z.boolean(),
     xHandles: z.boolean(),
     characterNames: z.boolean().default(false),
     pronouns: z.boolean(),
     seeds: z.boolean(),
+    scores: z.boolean().default(true),
     round: z.boolean(),
     tournamentLogo: z.boolean(),
     bottomRails: z.boolean(),
@@ -104,6 +106,8 @@ export const customScoreboardSchema = z.object({
       .string()
       .regex(/^#[0-9a-f]{6}$/i)
       .optional(),
+    scoreOneColor: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+    scoreTwoColor: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
     outline: z.enum(['none', 'soft', 'strong']),
     nameSize: z.number().int().min(12).max(96),
     metaSize: z.number().int().min(10).max(64),

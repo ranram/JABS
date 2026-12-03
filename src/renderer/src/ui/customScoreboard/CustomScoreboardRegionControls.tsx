@@ -9,13 +9,14 @@ import {
 import { CustomScoreboardFlagControls } from './CustomScoreboardFlagControls';
 
 type Props = {
+  slantEnabled?: boolean;
   regionId: CustomScoreboardRegionId;
   region: CustomScoreboardRegion;
   onChange(patch: Partial<CustomScoreboardRegion>): void;
   onMirror(): void;
 };
 
-export function CustomScoreboardRegionControls({ regionId, region, onChange, onMirror }: Props) {
+export function CustomScoreboardRegionControls({ regionId, region, slantEnabled = true, onChange, onMirror }: Props) {
   const { t } = useTranslation('operator');
   const mirrorTarget = oppositeCustomScoreboardRegionId(regionId);
   const bounds = customScoreboardRegionBounds(regionId);
@@ -54,7 +55,7 @@ export function CustomScoreboardRegionControls({ regionId, region, onChange, onM
         />
       </SimpleGrid>
       {regionId.endsWith('Flag') && (
-        <CustomScoreboardFlagControls key={regionId} regionId={regionId} region={region} onChange={onChange} />
+        <CustomScoreboardFlagControls slantEnabled={slantEnabled} key={regionId} regionId={regionId} region={region} onChange={onChange} />
       )}
       {mirrorTarget && (
         <Button variant="light" size="xs" onClick={onMirror}>

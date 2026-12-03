@@ -46,11 +46,13 @@ export function createTestCustomScoreboard(overrides: Partial<CustomScoreboard> 
     playerElements: { playerOne: fields(), playerTwo: fields() },
     visibility: {
       flags: true,
+      slantFlags: true,
       sponsors: true,
       xHandles: false,
       characterNames: false,
       pronouns: false,
       seeds: false,
+      scores: true,
       round: true,
       tournamentLogo: false,
       bottomRails: true,

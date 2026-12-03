@@ -21,12 +21,9 @@ export function ShortcutConfirmation({
   onCancel(): void;
 }) {
   const { t } = useTranslation('operator');
-  const configuringStinger = kind === 'stinger-perfect' || kind === 'stinger-winner';
-  const copy = confirmationCopy[kind === 'queue' || kind === 'scores' ? kind : 'players'];
-  const title = configuringStinger ? t('stingers.configure') : t(copy.title);
-  const message = configuringStinger
-    ? t('stingers.configureMissing', { name: t(kind === 'stinger-perfect' ? 'stingers.perfect' : 'stingers.winner') })
-    : t(copy.message);
+  const copy = confirmationCopy[kind ?? 'players'];
+  const title = t(copy.title);
+  const message = t(copy.message);
   useEffect(() => {
     if (!kind) return;
     function handle(event: KeyboardEvent) {
@@ -52,11 +49,7 @@ export function ShortcutConfirmation({
         <Button variant="default" data-autofocus onClick={onCancel}>
           {t('shortcutConfirm.no')}
         </Button>
-        {configuringStinger ? (
-          <Button onClick={onConfirm}>{t('shortcutConfirm.yes')}</Button>
-        ) : (
-          <DestructiveButton onClick={onConfirm}>{t('shortcutConfirm.yes')}</DestructiveButton>
-        )}
+        <DestructiveButton onClick={onConfirm}>{t('shortcutConfirm.yes')}</DestructiveButton>
       </Group>
     </Modal>
   );

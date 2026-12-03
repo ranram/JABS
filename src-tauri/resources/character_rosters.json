@@ -101,6 +101,7 @@
     "Tagah"
   ],
   "marvel-tokon": [
+    "Champion",
     "Storm",
     "Magik",
     "Wolverine",
@@ -472,7 +473,9 @@
     "Nemesis T-Type",
     "Vergil",
     "Phoenix Wright",
-    "Frank West"
+    "Frank West",
+    "Haggar",
+    "Viewtiful Joe"
   ],
   "super-smash-bros-melee": [
     "Mr. Game & Watch",
@@ -637,5 +640,17 @@
     "Galvan",
     "Gouie",
     "Mina"
+  ],
+  "e-s-laf": [
+    "Main",
+    "Sisca",
+    "Qdora",
+    "Akamine",
+    "Tina",
+    "Saving Tina",
+    "Cecil",
+    "Alcott",
+    "Serena",
+    "Yagabi"
   ]
 }

@@ -19,7 +19,6 @@
   --flag-cut: calc(var(--hud-plate-height) * 0.6);
   --flag-width: calc(var(--hud-plate-height) * 2.38);
   --flag-bleed: calc(var(--hud-plate-height) * 0.24);
-  /* Keep the middle 96% of the 4:3 artwork at its original proportions. */
   --flag-edge-width: calc((var(--flag-width) - var(--hud-plate-height) * 1.28) / 2);
   /* The plate clips the outside edge. Clip only the name-facing edge here. */
   --flag-shape: polygon(0 0, calc(100% - var(--flag-cut)) 0, 100% 100%, 0 100%);
@@ -100,13 +99,20 @@
   clip-path: var(--flag-shape);
 }
 
-.overlay-player-flag::before,
-.custom-scoreboard-slanted-flag::before {
-  /* Let the artwork bleed past the window so margins in flag assets stay hidden. */
+.scoreboard-flag-image {
   position: absolute;
   inset: -1px calc(-1 * var(--flag-bleed));
   border-image: var(--scoreboard-flag-image) 0 2% fill / 0 calc(var(--flag-edge-width) + var(--flag-bleed)) stretch;
-  content: '';
+}
+
+.overlay-player-flag .scoreboard-flag-image {
+  inset-block: 0;
+}
+
+.scoreboard-flag-design {
+  position: absolute;
+  inset: 0;
+  display: block;
 }
 
 .overlay-player-copy {
@@ -155,6 +161,14 @@
 
 .overlay-player-prefix {
   color: var(--sponsor-ink, var(--score-accent));
+}
+
+[data-sponsor-theme-colors="off"] .overlay-player-prefix {
+  color: inherit;
+}
+
+.overlay-frame.is-score-hidden .overlay-player {
+  --score-width: 0px;
 }
 
 .overlay-player-score {

@@ -302,6 +302,7 @@ export function CustomScoreboardPanel({
                     <CustomScoreboardRegionControls
                       regionId={regionId}
                       region={selectedRegion}
+                      slantEnabled={draft.visibility.slantFlags}
                       onChange={patchRegion}
                       onMirror={() =>
                         setDraft((current) => (current ? mirrorCustomScoreboardRegion(current, regionId) : current))
@@ -317,7 +318,7 @@ export function CustomScoreboardPanel({
                         <Stack gap="md" pt="md">
                           <SimpleGrid cols={2}>
                             {(
-                              ['flags', 'sponsors', 'xHandles', 'pronouns', 'seeds', 'round', 'tournamentLogo'] as const
+                              ['scores', 'flags', 'sponsors', 'xHandles', 'pronouns', 'seeds', 'round', 'tournamentLogo', 'slantFlags'] as const
                             ).map((field) => (
                               <Switch
                                 key={field}
@@ -414,6 +415,36 @@ export function CustomScoreboardPanel({
                                     });
                                 }}
                               />
+                            ))}
+                          </SimpleGrid>
+                          <SimpleGrid cols={2}>
+                            {(['scoreOneColor', 'scoreTwoColor'] as const).map((field, index) => (
+                              <Stack key={field} gap="xs">
+                                <Switch
+                                  label={t('customScoreboard.overrideScoreColor', { number: index + 1 })}
+                                  checked={draft.typography[field] !== undefined}
+                                  onChange={(event) => {
+                                    const enabled = event.currentTarget.checked;
+                                    setDraft((current) => current && {
+                                      ...current,
+                                      typography: {
+                                        ...current.typography,
+                                        [field]: enabled ? current.typography.textColor : undefined
+                                      }
+                                    });
+                                  }}
+                                />
+                                {draft.typography[field] !== undefined && (
+                                  <ColorInput
+                                    label={t('customScoreboard.scoreColor', { number: index + 1 })}
+                                    value={draft.typography[field]}
+                                    onChange={(color) => setDraft((current) => current && {
+                                      ...current,
+                                      typography: { ...current.typography, [field]: color }
+                                    })}
+                                  />
+                                )}
+                              </Stack>
                             ))}
                           </SimpleGrid>
                           <CustomScoreboardBroadcastExtras

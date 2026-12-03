@@ -24,12 +24,13 @@ describe('game profiles', () => {
       ['Mortal Kombat 1', 'mortal-kombat-1'],
       ['Ultimate Marvel vs. Capcom 3', 'ultimate-marvel-vs-capcom-3'],
       ['Super Smash Bros. Ultimate', 'super-smash-bros-ultimate'],
-      ['UNDER NIGHT IN-BIRTH II Sys:Celes', 'under-night-in-birth-ii-sys-celes']
+      ['UNDER NIGHT IN-BIRTH II Sys:Celes', 'under-night-in-birth-ii-sys-celes'],
+      ["E's Laf++", 'e-s-laf']
     ] as const;
     for (const [name, expected] of recognized) {
       expect(gameIdForStartggVideogame({ id: 'game-id', name }), name).toBe(expected);
     }
-    for (const name of ['Street Fighter 6 Teams', 'Tekken 7', 'Guilty Gear Xrd REV 2']) {
+    for (const name of ['Street Fighter 6 Teams', 'Tekken 7', 'Guilty Gear Xrd REV 2', "E's Laf"]) {
       expect(gameIdForStartggVideogame({ id: 'game-id', name }), name).toBeUndefined();
     }
     const vampireSavior = { id: '582', name: 'Vampire Savior: The Lord of Vampire' };

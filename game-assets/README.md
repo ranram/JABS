@@ -1,22 +1,25 @@
 # Game artwork
 
-Select a game in JABS to create its folders:
+Select a game in JABS to create its artwork folder:
 
 ```text
 game-assets/<game-slug>/
   characters/Ryu.png
-  portraits/Ryu.webp
 ```
 
-Use `characters/` for full artwork and `portraits/` for square face or bust images. Replace generated empty `.png` files with your images; JPEG and WebP with the same character name also work. Empty placeholders are ignored.
+Put character artwork in `characters/`. Replace empty `.png` files with your own images. You can also use JPEG or WebP with the same character name.
 
 ## Filenames
 
-Matching ignores capitalization, spaces, punctuation, and accents: `AKI.png` matches A.K.I. Built-in rosters also recognize game-specific aliases, such as `Dictator.png` for M. Bison in Street Fighter 6. Keep one image per character and outfit in each folder.
+Matching ignores capitalization, spaces, punctuation, and accents: `AKI.png` matches A.K.I. Built-in rosters also recognize game-specific aliases, such as `Dictator.png` for M. Bison in Street Fighter 6. Keep one image per character and outfit in the folder.
 
-Add numbered suffixes for colors or outfits: `Mario-1.png`, `Mario-2.png`. An unnumbered `Mario.png` is the default. Use the same outfit number in `characters/` and `portraits/` when providing both.
+Add numbered suffixes for colors or outfits: `Mario-1.png`, `Mario-2.png`. An unnumbered `Mario.png` is the default.
 
 For games without a built-in roster, JABS can load character names from start.gg or use the names of your image files.
+
+Choose **Media → Import Game Assets** to preview and download StreamHelperAssets packs, including base artwork for games that have it.
+
+For a portrait you’ve framed yourself, open **Media → Character portraits** and put it in the optional `portraits/` folder. Use the same character and outfit names. Top 8 Matchups and small team portraits use these files when available and use `characters/` otherwise.
 
 ## Files and reloads
 

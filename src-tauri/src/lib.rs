@@ -1,4 +1,6 @@
 mod app_updates;
+mod asset_packs;
+mod artwork_eye_positions;
 mod artwork_framing;
 mod character_framing_groups;
 mod appearance_preferences;
@@ -17,6 +19,7 @@ mod local_server;
 mod match_formats;
 mod match_queue;
 mod media_directories;
+mod mobile_link;
 mod moderation;
 mod persisted_state;
 mod player_library;
@@ -25,6 +28,7 @@ mod reporting_routes;
 mod result_screen;
 mod runtime;
 mod queue_ticker;
+mod team_battle;
 mod scoreboard_photos;
 mod secrets;
 mod startgg;
@@ -35,8 +39,8 @@ mod startgg_queries;
 mod startgg_videogames;
 mod state;
 mod stream_deck;
-mod stingers;
 mod top_eight_matchups;
+mod top_eight_character_framing;
 mod versus_history;
 mod versus_screen;
 mod web_assets;
@@ -197,6 +201,7 @@ fn open_in_file_manager(directory: &std::path::Path) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let application = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let app_data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&app_data_dir)?;
@@ -297,6 +302,13 @@ pub fn run() {
             app_updates::get_update_support,
             app_updates::restart_app,
             get_api_port,
+            mobile_link::mobile_link_status,
+            mobile_link::mobile_link_set_bracket,
+            mobile_link::mobile_link_start,
+            mobile_link::mobile_link_new_code,
+            mobile_link::mobile_link_stop,
+            mobile_link::mobile_link_decide,
+            mobile_link::mobile_link_revoke,
             stream_deck::stream_deck_pair,
             stream_deck::stream_deck_unpair,
             stream_deck::stream_deck_ack,
@@ -307,6 +319,13 @@ pub fn run() {
             clear_startgg_token,
             get_media_directories,
             open_media_directory,
+            asset_packs::preview_streamhelper_import,
+            asset_packs::import_streamhelper_artwork,
+            asset_packs::remote::browse_streamhelper_assets,
+            asset_packs::remote::preview_streamhelper_image,
+            asset_packs::remote::download_streamhelper_assets,
+            asset_packs::remote::import_streamhelper_eye_positions,
+            asset_packs::remote::cancel_streamhelper_download,
             external_links::open_external_url,
             get_moderation_allowlist,
             save_moderation_allowlist,

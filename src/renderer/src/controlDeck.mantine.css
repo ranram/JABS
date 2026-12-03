@@ -95,7 +95,7 @@
   outline-offset: -5px;
 }
 
-.operator-workspaces > :is(.mantine-Tabs-panel, .stingers-workspace) {
+.operator-workspaces > .mantine-Tabs-panel {
   padding-inline: 12px;
   padding-bottom: 12px;
 }

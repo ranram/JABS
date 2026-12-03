@@ -200,7 +200,7 @@ impl OverlayStore {
         updated_at: &str,
         use_reported: bool,
     ) -> Result<Value, String> {
-        self.mutate(database, |selected| {
+        self.mutate(database, None, |selected| {
             if selected.updated_at != updated_at || !selected.has_broadcast_winner_conflict() {
                 return Err("The live set changed. Review it and try again.".to_owned());
             }
@@ -275,7 +275,7 @@ mod tests {
         overlay
             .update_selected_set(&database, assets, assets, draft)
             .unwrap();
-        overlay.swap_players(&database).unwrap();
+        overlay.swap_players(&database, None).unwrap();
         let still_wrong = observe(report("20"));
         assert!(still_wrong.use_reported_broadcast_winner);
         assert_eq!(still_wrong.player_two.score, 3);

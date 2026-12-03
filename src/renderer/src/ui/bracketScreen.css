@@ -15,47 +15,16 @@
 .bracket-screen.is-transparent-background {
   background: transparent;
 }
-.bracket-screen > header {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.bracket-screen > header::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -12px;
-  height: 2px;
-  background: var(--bracket-accent);
-  opacity: 0.65;
-}
-.bracket-screen > header > div {
+.bracket-screen-header {
+  --broadcast-header-accent: var(--bracket-accent);
   min-width: 0;
-  display: grid;
-  gap: 4px;
 }
-.bracket-screen > header span {
-  font-size: calc(26px * var(--appearance-text-scale, 1));
-  letter-spacing: 2px;
-  color: var(--bracket-accent);
-}
-.bracket-screen > header strong {
-  font-size: calc(46px * var(--appearance-text-scale, 1));
-  line-height: 1.1;
-}
-.bracket-screen > header small {
-  font-size: calc(24px * var(--appearance-text-scale, 1));
-  color: #d6d7e0;
-}
-.bracket-screen > header img {
-  width: 180px;
-  height: 102px;
+.bracket-screen-logo {
+  display: block;
+  width: auto;
+  max-width: 190px;
+  height: 82px;
   object-fit: contain;
-}
-.bracket-screen.is-transparent-background > header {
-  text-shadow: 0 2px 4px #000;
 }
 .bracket-lanes {
   display: flex;

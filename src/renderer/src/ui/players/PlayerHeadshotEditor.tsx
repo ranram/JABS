@@ -28,7 +28,7 @@ type Props = {
 export function PlayerHeadshotEditor({ player, selectedSet, gameKey, onChange }: Props) {
   const { t } = useTranslation('operator');
   const revision = useCatalogRevision();
-  const framing = useContext(PhotoFramingContext);
+  const preferredFraming = useContext(PhotoFramingContext);
   const [loaded, setLoaded] = useState<{ key: string; image?: LoadedScoreboardPhoto }>();
   const [errorKey, setErrorKey] = useState<string>();
   const key = JSON.stringify({
@@ -75,6 +75,7 @@ export function PlayerHeadshotEditor({ player, selectedSet, gameKey, onChange }:
         ? scoreboardPhotoLayout({ gameId: canonicalGameId(gameKey) ?? 'street-fighter-6', assetCatalogSlug: gameKey })
         : undefined
       : selectedSet && scoreboardPhotoLayout(selectedSet);
+  const framing = layout?.fixedAperture ? 'contained' : preferredFraming;
   const currentImage = sameImage && !stale;
   const crop = currentImage && saved ? saved.crop : defaultHeadshotCrop();
   const photo = image

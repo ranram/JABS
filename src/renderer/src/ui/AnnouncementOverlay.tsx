@@ -354,7 +354,7 @@ function useAnnouncementCharacterMedia(
           },
           assets
         );
-        const hasCatalogMedia = assets.some((asset) => Boolean(asset.assetId || asset.portraitAssetId));
+        const hasCatalogMedia = assets.some((asset) => Boolean(asset.assetId));
         const selectedPortraits = portraitKey ? portraitKey.split('\u0000') : [];
         const [characterUrl, characterPortraits] = await Promise.all([
           selectedAssetId ? api.gameCharacterAssetUrl(gameId, selectedAssetId) : undefined,

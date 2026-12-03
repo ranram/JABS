@@ -68,6 +68,7 @@ vi.mock('../renderer/src/api', async (importOriginal) => {
       prepareGameCharacters: transport.prepare,
       eventStandings: transport.standings,
       eventStandingsBySlug: transport.standingsBySlug,
+      topEightFraming: async () => ({}),
       playerPhotoAssetUrl: async () => `data:image/png;base64,photo${transport.revision}`,
       sponsorLogoAssetUrl: async () => `data:image/png;base64,sponsor${transport.revision}`,
       logoAssetUrl: transport.logo,
@@ -241,6 +242,7 @@ it('imports standings and refreshes generator artwork', async () => {
     for (const selector of ['.top8-canvas', '.thumbnail-canvas']) {
       const panel = view.container.querySelector(selector)!.closest('.generator-preview-panel')!;
       const keys = [...panel.querySelectorAll('kbd.mantine-Kbd-root')].map((key) => key.textContent);
+      expect(keys, selector).toContain('+ / −');
       expect(keys, selector).toEqual(expect.arrayContaining(['Alt', 'Click']));
     }
   }
@@ -252,7 +254,8 @@ it('imports standings and refreshes generator artwork', async () => {
         .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
       await vi.advanceTimersByTimeAsync(100);
     });
-    expect((selector === '.top8-canvas' ? top : thumbnail).mediaPlacements[0].photo.x).toBeCloseTo(0.012);
+    const placements = selector === '.top8-canvas' ? top.placementsWithFraming() : thumbnail.mediaPlacements;
+    expect(placements[0].photo.x).toBeCloseTo(0.012);
   }
   const initialLookups = transport.identity.mock.calls.length;
   await act(async () => {
@@ -304,24 +307,23 @@ it('imports standings and refreshes generator artwork', async () => {
   assertImages(2);
   for (const selector of ['.top8-canvas', '.thumbnail-canvas']) {
     const preview = view.container.querySelector(selector)!;
-    const layers = preview.querySelector('.player-media-layers.has-character')!;
-    expect(layers.classList.contains('is-combined')).toBe(true);
-    expect([...layers.querySelectorAll('img')].map((image) => image.classList.contains('player-media-photo'))).toEqual([
-      false,
-      true
-    ]);
-    expect(preview.querySelector('.player-media-photo.keyboard-adjustable-media')).not.toBeNull();
-    const photo = preview.querySelector<HTMLImageElement>('.player-media-photo')!;
+    const topEight = selector === '.top8-canvas';
+    const layers = preview.querySelector(topEight ? '.top8-primary-art.is-layered' : '.player-media-layers.is-combined')!;
+    const photoSelector = topEight ? '.top8-media-frame.is-photo img' : '.player-media-photo';
+    const characterSelector = topEight ? '.top8-media-frame.is-lead img' : '.player-media-character';
+    const photo = layers.querySelector<HTMLImageElement>(photoSelector)!;
+    expect(photo.classList.contains('keyboard-adjustable-media')).toBe(true);
+    expect(layers.querySelectorAll('img')).toHaveLength(2);
     await act(async () => photo.dispatchEvent(new Event('error')));
     expect(photo.style.display).toBe('none');
-    expect(preview.querySelector('.player-media-character')).not.toBeNull();
+    expect(layers.querySelector(characterSelector)).not.toBeNull();
     await act(async () => photo.dispatchEvent(new Event('load')));
     expect(photo.style.display).toBe('');
-    expect(preview.querySelector<HTMLImageElement>('.player-media-photo')?.style.transform).toBe(
-      'translate3d(25cqw, 28.125cqw, 0) scale(2) scaleX(-1)'
+    expect(photo.style.transform).toBe(
+      topEight ? 'translate(50cqw, 50cqh) scale(2) scaleX(-1)' : 'translate3d(25cqw, 28.125cqw, 0) scale(2) scaleX(-1)'
     );
   }
-  expect(top.mediaPlacements[0].photo.scale).toBe(2);
+  expect(top.placementsWithFraming()[0].photo.scale).toBe(2);
   expect(thumbnail.mediaPlacements[0].photo.scale).toBe(2);
   expect(transport.identity).toHaveBeenCalledTimes(identityReads);
   await act(async () => {
@@ -601,7 +603,7 @@ it('keeps generator drafts tied to the selected game and event', async () => {
   expect(gameInput().readOnly).toBe(false);
   await selectGame('侍魂');
   expect(transport.characters).toHaveBeenCalledWith('startgg-game-987');
-  expect(view.container.querySelector('.top8-canvas .top8-canvas-brand')?.textContent).toBe('侍魂');
+  expect(view.container.querySelector('.top8-canvas')?.getAttribute('aria-label')).toContain('侍魂');
   // A loaded tournament with no events still locks the selector.
   events.mockResolvedValueOnce({ events: [] });
   await act(async () => browser.actions.loadEvents('empty-tournament'));

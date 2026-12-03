@@ -36,6 +36,7 @@ export function ScoreboardPlayerPhotos({
   stylingGameId,
   logoUrl,
   animateEntrance = true,
+  showPhotoMasks = true,
   showCharacterNames,
   onTopInsetChange
 }: {
@@ -43,16 +44,21 @@ export function ScoreboardPlayerPhotos({
   stylingGameId?: GameId;
   logoUrl?: string;
   animateEntrance?: boolean;
+  showPhotoMasks?: boolean;
   showCharacterNames?: boolean;
   onTopInsetChange?(inset: number): void;
 }) {
   const { state } = useScoreboardPhotos();
+  const photosEnabled = showPhotoMasks && state?.enabled;
   const preparedGame =
     selectedSet && (selectedSet.assetCatalogSlug || selectedSet.gameName || selectedSet.setId || selectedSet.eventId);
   const layout = preparedGame && selectedSet ? scoreboardPhotoLayout(selectedSet) : undefined;
   const effectiveStylingGameId = stylingGameId ?? selectedSet?.stylingGameId ?? selectedSet?.gameId;
   const sourceHeadroom = useContext(ScoreboardSourceHeadroomContext);
-  const framing = layout?.gameId === 'street-fighter-6' && sourceHeadroom === 0 ? 'contained' : state?.framing;
+  const framing =
+    layout?.fixedAperture || (layout?.gameId === 'street-fighter-6' && sourceHeadroom === 0)
+      ? 'contained'
+      : state?.framing;
   const players = selectedSet
     ? [selectedSet.playerOne, selectedSet.playerTwo].map(({ localPlayerId, playerId, name, playerPhotoAssetId }) => ({
         localPlayerId,
@@ -61,26 +67,26 @@ export function ScoreboardPlayerPhotos({
         playerPhotoAssetId
       }))
     : [];
-  const photos = useScoreboardPhotoMedia(players, Boolean(state?.enabled && layout));
+  const photos = useScoreboardPhotoMedia(players, Boolean(photosEnabled && layout));
   const sharedSponsors = useContext(ScoreboardSponsorsContext);
   const fallbackSponsorUrls = useScoreboardSponsorLogos(
     selectedSet,
-    Boolean(!sharedSponsors?.available && state?.enabled && state.sponsorBackdrop && layout)
+    Boolean(!sharedSponsors?.available && photosEnabled && state.sponsorBackdrop && layout)
   );
   const sponsorUrls = sharedSponsors?.available ? sharedSponsors.urls : fallbackSponsorUrls;
-  const backdropLogoUrl = state?.enabled && state.logoBackdrop && layout ? logoUrl : undefined;
+  const backdropLogoUrl = photosEnabled && state.logoBackdrop && layout ? logoUrl : undefined;
   const logoUrls = state?.sponsorBackdrop ? sponsorUrls : [backdropLogoUrl, backdropLogoUrl];
   const leftLogoContent = useScoreboardLogoContent(logoUrls[0]);
   const sharedLogo = logoUrls[0] === logoUrls[1];
   const rightLogoContent = useScoreboardLogoContent(sharedLogo ? undefined : logoUrls[1]);
   const entranceRef = useOverlayEntrance<SVGSVGElement>(
     scoreboardPhotoEntrance,
-    Boolean(animateEntrance && state?.enabled && layout),
+    Boolean(animateEntrance && photosEnabled && layout),
     true,
     layout?.gameId
   );
   const topInset =
-    state?.enabled && framing === 'extendAbove' && layout && layout.gameId !== 'street-fighter-6'
+    photosEnabled && framing === 'extendAbove' && layout && layout.gameId !== 'street-fighter-6'
       ? Math.ceil(
           Math.max(
             0,
@@ -103,7 +109,7 @@ export function ScoreboardPlayerPhotos({
             themeClass={resolveGameProfile(effectiveStylingGameId).overlay.themeClass}
           />
         )}
-      {state?.enabled && (
+      {photosEnabled && (
         <svg
           ref={entranceRef}
           className="scoreboard-player-photos"

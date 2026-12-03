@@ -12,6 +12,7 @@ struct Transition {
     entry: Entry,
     updated_at: String,
     automatic: bool,
+    mobile: bool,
     run_after_load: bool,
     remove_current: bool,
 }
@@ -170,6 +171,13 @@ pub(super) fn connected(inner: &Inner) -> bool {
 fn busy(inner: &Inner) -> bool {
     inner.clients.values().any(|c| c.busy && client_active(c))
 }
+pub(super) fn guard_mobile_transition(runtime: &RuntimeState, inner: &Inner) -> Result<(), String> {
+    runtime.mobile_link.require_queue_event(inner.snapshot.context.as_ref())?;
+    if busy(inner) {
+        return Err("Finish the current desktop edit or transition before changing matches.".into());
+    }
+    Ok(())
+}
 fn winner(live: &SelectedSet) -> Option<String> {
     live.winner().map(|side| {
         if side == "one" {
@@ -249,8 +257,30 @@ pub async fn navigate(
     action: &str,
     set_id: Option<&str>,
 ) -> Result<Snapshot, String> {
-    if action == "jump" { return super::selection::send(runtime, revision, set_id).await; }
+    if action == "jump" { return super::selection::send(runtime, revision, set_id, false).await; }
     match prepare_navigation(runtime, revision, action, set_id)? {
+        Some(plan) => apply_transition(runtime, plan).await,
+        None => runtime.match_queue.current(),
+    }
+}
+
+pub(crate) async fn navigate_mobile(
+    runtime: &Arc<RuntimeState>,
+    revision: u64,
+    action: &str,
+    set_id: Option<&str>,
+) -> Result<Snapshot, String> {
+    if action == "jump" {
+        return super::selection::send(runtime, revision, set_id, true).await;
+    }
+    // Starting the match already on stream can finish during preparation.
+    let reporting = runtime.reporting_set_id.lock().await;
+    if reporting.is_some() {
+        return Err("Wait for the current result report before changing matches.".into());
+    }
+    let plan = prepare_navigation_from(runtime, revision, action, set_id, true)?;
+    drop(reporting);
+    match plan {
         Some(plan) => apply_transition(runtime, plan).await,
         None => runtime.match_queue.current(),
     }
@@ -262,6 +292,16 @@ fn prepare_navigation(
     action: &str,
     set_id: Option<&str>,
 ) -> Result<Option<Transition>, String> {
+    prepare_navigation_from(runtime, revision, action, set_id, false)
+}
+
+fn prepare_navigation_from(
+    runtime: &RuntimeState,
+    revision: u64,
+    action: &str,
+    set_id: Option<&str>,
+    mobile: bool,
+) -> Result<Option<Transition>, String> {
     let live = runtime.overlay.selected_set()?;
     let plan = {
         let mut inner = runtime
@@ -271,6 +311,9 @@ fn prepare_navigation(
             .map_err(|_| "The match queue is unavailable.")?;
         if inner.snapshot.revision != revision {
             return Err("The queue changed. Review its current order and try again.".into());
+        }
+        if mobile {
+            guard_mobile_transition(runtime, &inner)?;
         }
         let s = &inner.snapshot;
         let current = s.cursor.or_else(|| {
@@ -364,6 +407,7 @@ fn prepare_navigation(
             entry,
             updated_at: live.updated_at,
             automatic: false,
+            mobile,
             run_after_load,
             remove_current: action == "remove",
         }
@@ -443,11 +487,14 @@ fn commit_transition(
     if inner.snapshot.revision != plan.revision || !inner.loading || !connected(&inner) {
         return Err("The queue changed. Review its current order and try again.".into());
     }
-    if plan.automatic && (busy(&inner) || runtime.stingers.current()?.cue.is_some()) {
+    if plan.automatic && busy(&inner) {
         inner.loading = false;
         inner.snapshot.status = "waiting-edits".into();
         runtime.match_queue.publish(&inner);
         return Ok(inner.snapshot.clone());
+    }
+    if plan.mobile {
+        guard_mobile_transition(runtime, &inner)?;
     }
     let removed = if plan.remove_current {
         Some(inner.snapshot.cursor.or_else(|| inner.snapshot.entries.iter()
@@ -554,8 +601,7 @@ pub(super) async fn tick(runtime: &Arc<RuntimeState>) {
     let Ok(live) = runtime.overlay.selected_set() else {
         return;
     };
-    let blocked = runtime.reporting_set_id.lock().await.is_some()
-        || runtime.stingers.current().is_ok_and(|s| s.cue.is_some());
+    let blocked = runtime.reporting_set_id.lock().await.is_some();
     let plan = {
         let Ok(mut inner) = runtime.match_queue.inner.lock() else {
             return;
@@ -645,6 +691,7 @@ pub(super) async fn tick(runtime: &Arc<RuntimeState>) {
             entry,
             updated_at: live.updated_at,
             automatic: true,
+            mobile: false,
             run_after_load: true,
             remove_current: false,
         }
@@ -953,6 +1000,7 @@ mod transition_tests {
             entry: snapshot.entries[1].clone(),
             updated_at: r.overlay.selected_set().unwrap().updated_at,
             automatic: true,
+            mobile: false,
             run_after_load: true,
             remove_current: false,
         };
@@ -981,6 +1029,25 @@ mod transition_tests {
         assert_eq!(r.match_queue.current().unwrap().cursor, Some(1));
     }
     #[test]
+    fn desktop_event_change_rejects_an_in_flight_mobile_transition() {
+        let r = runtime();
+        let mut fresh = r.overlay.selected_set().unwrap();
+        fresh.set_id = Some("200".into());
+        let queue = r.match_queue.current().unwrap();
+        let mut context = queue.context.unwrap();
+        let queue = r.match_queue.add(&r.database, queue.revision, context.clone(), Entry::from_set(&fresh).unwrap()).unwrap();
+        r.mobile_link.set_bracket(Some(context.clone())).unwrap();
+        let plan = prepare_navigation_from(&r, queue.revision, "next", None, true).unwrap().unwrap();
+
+        context.event_id = "789".into();
+        r.mobile_link.set_bracket(Some(context)).unwrap();
+        let error = commit_transition(&r, &plan, fresh).unwrap_err();
+
+        assert!(error.contains("Select the queued event"));
+        assert_eq!(r.overlay.selected_set().unwrap().set_id.as_deref(), Some("100"));
+    }
+
+    #[test]
     fn manual_queue_edits_or_new_holds_cancel_a_prepared_automatic_transition() {
         for hold in [false, true] {
             let r = runtime();
@@ -1002,6 +1069,7 @@ mod transition_tests {
                 entry: snapshot.entries[1].clone(),
                 updated_at: r.overlay.selected_set().unwrap().updated_at,
                 automatic: true,
+                mobile: false,
                 run_after_load: true,
                 remove_current: false,
             };

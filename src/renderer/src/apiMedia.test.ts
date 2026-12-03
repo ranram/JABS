@@ -22,7 +22,7 @@ it('shares prepared artwork across consumers and prepares replaced assets again 
   vi.stubGlobal('fetch', fetchImage);
   const loaders = [
     () => api.gameCharacterAssetUrl('street-fighter-6', 'Ryu5.png'),
-    () => api.gameCharacterPortraitUrl('street-fighter-6', 'Cammy4.png'),
+    () => api.gameCharacterAssetUrl('street-fighter-6', 'Cammy4.png'),
     () => api.playerPhotoAssetUrl('player.png'),
     () => api.playerHeadshotAssetUrl('headshot.png')
   ];
@@ -55,4 +55,23 @@ it('keeps the original player image separate from its trimmed display copy', asy
   expect(trimmed).toMatch(/#trimmed$/);
   expect(fetchImage).toHaveBeenCalledTimes(2);
   expect(trimTransparentPadding).toHaveBeenCalledTimes(1);
+});
+
+it('keeps original pixels for eye positions and trims again when replacement art has no point', async () => {
+  let eyePosition: string | undefined = '0.75,0.2';
+  vi.stubGlobal('fetch', vi.fn(async () => {
+    const headers = new Headers({ 'content-type': 'image/png' });
+    if (eyePosition) headers.set('x-jabs-eye-position', eyePosition);
+    return { ok: true, headers, blob: async () => new Blob(['artwork'], { type: 'image/png' }) };
+  }));
+
+  const original = await api.gameCharacterEyeArtwork('street-fighter-6', 'Ryu.png');
+  expect(original.eyePosition).toEqual({ x: 0.75, y: 0.2 });
+  expect(original.url).not.toMatch(/#trimmed$/);
+
+  eyePosition = undefined;
+  invalidateCatalogRasterCache({ recheckGameFolders: false });
+  const replacement = await api.gameCharacterEyeArtwork('street-fighter-6', 'Ryu.png');
+  expect(replacement.eyePosition).toBeUndefined();
+  expect(replacement.url).toMatch(/#trimmed$/);
 });

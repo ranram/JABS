@@ -38,6 +38,11 @@ const fields: Array<'name' | 'prefix' | 'xHandle' | 'pronouns' | 'nickname' | 'p
   'name',
   'prefix'
 ];
+const builtInGameOptions = Object.values(gameProfiles).map(({ id, label }): { value: string; label: string } => ({
+  value: id,
+  label
+}));
+
 export function PlayerLibraryEditor({ player, selectedSet, onChange }: Props) {
   const { t, i18n } = useTranslation('operator');
   const notify = useOperatorNotifications();
@@ -45,9 +50,7 @@ export function PlayerLibraryEditor({ player, selectedSet, onChange }: Props) {
   const [gameKey, setGameKey] = useState(
     (selectedSet && scoreboardPhotoLayout(selectedSet)?.gameId) ?? player.games[0]?.gameKey ?? ''
   );
-  const [games, setGames] = useState<Array<{ value: string; label: string }>>(
-    Object.values(gameProfiles).map((game) => ({ value: game.id, label: game.label }))
-  );
+  const [games, setGames] = useState(() => builtInGameOptions);
   const [assets, setAssets] = useState<GameCharacterAsset[]>([]);
   const [countries, setCountries] = useState<CountryOption[]>([]);
   useEffect(() => {
@@ -60,16 +63,13 @@ export function PlayerLibraryEditor({ player, selectedSet, onChange }: Props) {
       .catch(() => {});
     void loadGameCatalog()
       .then(({ games }) => {
-        if (active)
-          setGames([
-            ...new Map(
-              games.map((game) => {
-                const value =
-                  gameIdForStartggVideogame(game) ?? gameAssetCatalogSlug(game) ?? `startgg-game-${game.id}`;
-                return [value, { value, label: game.name }];
-              })
-            ).values()
-          ]);
+        if (!active) return;
+        const gameOptions = new Map(builtInGameOptions.map((option) => [option.value, option]));
+        for (const game of games) {
+          const value = gameIdForStartggVideogame(game) ?? gameAssetCatalogSlug(game) ?? `startgg-game-${game.id}`;
+          gameOptions.set(value, { value, label: game.name });
+        }
+        setGames([...gameOptions.values()]);
       })
       .catch(() => {});
     return () => {
@@ -129,13 +129,6 @@ export function PlayerLibraryEditor({ player, selectedSet, onChange }: Props) {
   const lead = assets.find((asset) => asset.character === game?.characters[0]);
   const artwork = [
     ...new Set([lead?.assetId, ...(lead?.variants.map((v) => v.assetId) ?? [])].filter((s): s is string => Boolean(s)))
-  ];
-  const portraits = [
-    ...new Set(
-      [lead?.portraitAssetId, ...(lead?.variants.map((v) => v.portraitAssetId) ?? [])].filter((s): s is string =>
-        Boolean(s)
-      )
-    )
   ];
   const optionsWithSaved = (values: string[], saved?: string | null) =>
     saved && !values.includes(saved) ? [...values, saved] : values;
@@ -275,14 +268,6 @@ export function PlayerLibraryEditor({ player, selectedSet, onChange }: Props) {
                   data={optionsWithSaved(artwork, game?.characterAssetId)}
                   value={game?.characterAssetId ?? null}
                   onChange={(characterAssetId) => updateGame({ characterAssetId })}
-                />
-                <Select
-                  searchable
-                  clearable
-                  label={t('players.portrait')}
-                  data={optionsWithSaved(portraits, game?.portraitAssetId)}
-                  value={game?.portraitAssetId ?? null}
-                  onChange={(portraitAssetId) => updateGame({ portraitAssetId })}
                 />
               </SimpleGrid>
               <DestructiveButton

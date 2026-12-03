@@ -13,7 +13,12 @@ import { clampMediaTransform, toggleMediaFlip, sameMediaTransform, type MediaTra
 import { mediaCanvasSelector, mediaOffsetHeightRatio, mediaOffsetWidthRatio } from '../mediaTransformCss';
 import { dragGeometry, dragGeometryChanged, useDragInterruption, type DragGeometry } from '../useDragInterruption';
 
-export type MediaImageControls = { flush(): MediaTransform; preview(transform: MediaTransform): void };
+type DragStartEvent = Pick<PointerEvent, 'button' | 'pointerId' | 'clientX' | 'clientY' | 'preventDefault'>;
+export type MediaImageControls = {
+  flush(): MediaTransform;
+  preview(transform: MediaTransform): void;
+  startDrag(event: DragStartEvent): void;
+};
 type MediaElement = HTMLElement | SVGElement;
 type Options<T extends MediaElement> = {
   elementRef: RefObject<T | null>;
@@ -24,8 +29,9 @@ type Options<T extends MediaElement> = {
   onChange(transform: MediaTransform): void;
   preview(transform: MediaTransform): void;
   dragSize?(element: T): { width: number; height: number };
-  interactionKey?: string;
+  interactionKey?: unknown;
   clampTransform?(transform: MediaTransform): MediaTransform;
+  zoomAroundCenter?: boolean;
 };
 
 export function useMediaAdjustment<T extends MediaElement>(options: Options<T>) {
@@ -80,7 +86,7 @@ export function useMediaAdjustment<T extends MediaElement>(options: Options<T>) 
     if (pointer !== undefined && element?.hasPointerCapture(pointer)) element.releasePointerCapture(pointer);
   }
   useDragInterruption(finishDrag);
-  useImperativeHandle(controlsRef, () => ({ flush, preview }), []);
+  useImperativeHandle(controlsRef, () => ({ flush, preview, startDrag }), []);
   useEffect(() => {
     if (selected) elementRef.current?.focus({ preventScroll: true });
   }, [elementRef, selected]);
@@ -120,33 +126,59 @@ export function useMediaAdjustment<T extends MediaElement>(options: Options<T>) 
     if (drag.current?.pointer !== event.pointerId) return;
     finishDrag();
   }
+  function zoomOffsets(element: T, current: MediaTransform, ratio: number) {
+    const frame = element.closest('.top8-media-frame, .top8-primary-art');
+    if (!frame) return { x: current.x, y: current.y };
+    const style = getComputedStyle(element);
+    const bounds = element.getBoundingClientRect();
+    const visible = frame.getBoundingClientRect();
+    if (!style.transform.startsWith('matrix') || !bounds.width || !bounds.height || !visible.width || !visible.height) {
+      return { x: current.x * ratio, y: current.y * ratio };
+    }
+    const matrix = new DOMMatrixReadOnly(style.transform);
+    const [originX, originY] = style.transformOrigin.split(' ').map(Number.parseFloat);
+    // The artwork's transform origin can sit away from the frame center. Account for that gap when scaling.
+    const pivotX = bounds.left + bounds.width / 2 - matrix.a * (bounds.width / (2 * Math.abs(matrix.a)) - originX);
+    const pivotY = bounds.top + bounds.height / 2 - matrix.d * (bounds.height / (2 * Math.abs(matrix.d)) - originY);
+    const stageWidth = element.closest('.top8-canvas')?.getBoundingClientRect().width ?? visible.width;
+    const size = latest.current.dragSize?.(element) ?? {
+      width: stageWidth * mediaOffsetWidthRatio,
+      height: stageWidth * mediaOffsetHeightRatio
+    };
+    return {
+      x: current.x + (ratio - 1) * (pivotX - visible.left - visible.width / 2) / Math.max(1, size.width),
+      y: current.y + (ratio - 1) * (pivotY - visible.top - visible.height / 2) / Math.max(1, size.height)
+    };
+  }
+  function startDrag(event: DragStartEvent) {
+    const element = elementRef.current;
+    if (!element || event.button !== 0 || drag.current || element.closest('fieldset[disabled]')) return;
+    latest.current.onSelect();
+    element.focus({ preventScroll: true });
+    element.setPointerCapture(event.pointerId);
+    const canvas = element.closest(mediaCanvasSelector);
+    const width = Math.max(1, canvas?.getBoundingClientRect().width ?? 1);
+    const size = latest.current.dragSize?.(element) ?? {
+      width: width * mediaOffsetWidthRatio,
+      height: width * mediaOffsetHeightRatio
+    };
+    drag.current = {
+      pointer: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      width: Math.max(1, size.width),
+      height: Math.max(1, size.height),
+      geometry: dragGeometry(element),
+      start: liveTransform.current
+    };
+    setDragging(true);
+    event.preventDefault();
+  }
   return {
     dragging,
     onFocus: options.onSelect,
     onBlur: finishDrag,
-    onPointerDown(event: PointerEvent<T>) {
-      if (event.button !== 0 || drag.current || event.currentTarget.closest('fieldset[disabled]')) return;
-      latest.current.onSelect();
-      event.currentTarget.focus({ preventScroll: true });
-      event.currentTarget.setPointerCapture(event.pointerId);
-      const canvas = event.currentTarget.closest(mediaCanvasSelector);
-      const width = Math.max(1, canvas?.getBoundingClientRect().width ?? 1);
-      const size = latest.current.dragSize?.(event.currentTarget) ?? {
-        width: width * mediaOffsetWidthRatio,
-        height: width * mediaOffsetHeightRatio
-      };
-      drag.current = {
-        pointer: event.pointerId,
-        x: event.clientX,
-        y: event.clientY,
-        width: Math.max(1, size.width),
-        height: Math.max(1, size.height),
-        geometry: dragGeometry(event.currentTarget),
-        start: liveTransform.current
-      };
-      setDragging(true);
-      event.preventDefault();
-    },
+    onPointerDown: startDrag,
     onPointerMove(event: PointerEvent<T>) {
       const current = drag.current;
       if (!current || current.pointer !== event.pointerId) return;
@@ -180,8 +212,13 @@ export function useMediaAdjustment<T extends MediaElement>(options: Options<T>) 
       if (event.key === 'ArrowRight') next = { ...current, x: current.x + movement };
       if (event.key === 'ArrowUp') next = { ...current, y: current.y - movement };
       if (event.key === 'ArrowDown') next = { ...current, y: current.y + movement };
-      if (event.key === '+' || event.key === '=') next = { ...current, scale: current.scale + scale };
-      if (event.key === '-' || event.key === '_') next = { ...current, scale: current.scale - scale };
+      if (event.key === '+' || event.key === '=' || event.key === '-' || event.key === '_') {
+        const increment = event.key === '+' || event.key === '=' ? scale : -scale;
+        const resized = (latest.current.clampTransform ?? clampMediaTransform)({ ...current, scale: current.scale + increment });
+        next = latest.current.zoomAroundCenter
+          ? { ...resized, ...zoomOffsets(event.currentTarget, current, resized.scale / current.scale) }
+          : resized;
+      }
       if (event.key.toLowerCase() === 'f') next = toggleMediaFlip(current);
       if (!next) return;
       event.preventDefault();

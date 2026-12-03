@@ -14,7 +14,8 @@ export const scoreboardDetailLayouts: Record<GameId, DetailLayout> = {
     width: 500,
     belowHudTop: 206
   },
-  '2xko': { top: 150, left: 237, width: 329 },
+  // From the outside edge of the portrait to the space before the Fury bar.
+  '2xko': { top: 150, left: 38, width: 528 },
   'blazblue-centralfiction': { top: 146, left: 260, width: 560 },
   'fatal-fury-city-of-the-wolves': { top: 109, left: 220, width: 420 },
   'granblue-fantasy-versus-rising': { top: 178, left: 224, width: 560 },
@@ -27,7 +28,8 @@ export const scoreboardDetailLayouts: Record<GameId, DetailLayout> = {
     left: gameProfiles['super-smash-bros-ultimate'].overlay.hudSafeZone.sidePadding,
     width: 500
   },
-  'under-night-in-birth-ii-sys-celes': { top: 147, left: 213, width: 450 }
+  'under-night-in-birth-ii-sys-celes': { top: 147, left: 213, width: 450 },
+  'e-s-laf': { top: 166, left: 236, width: 480 }
 };
 
 export function scoreboardDetailsTop(gameId: GameId, topInset: number) {

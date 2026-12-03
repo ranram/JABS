@@ -5,6 +5,7 @@ use std::sync::RwLock;
 use tokio::sync::broadcast;
 
 const SURFACE_ID: &str = "top-eight-matchups";
+const PORTRAIT_ZOOM_RANGE: std::ops::RangeInclusive<u32> = 60..=125;
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -13,8 +14,6 @@ pub struct MatchupPlayer {
     pub player_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub local_player_id: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub portrait_asset_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub entrant_id: Option<String>,
     pub name: String,
@@ -45,6 +44,10 @@ pub struct TopEightMatchupsState {
     pub show_tournament_logo: bool,
     #[serde(default)]
     pub flip_player_two_portraits: bool,
+    #[serde(default = "default_true")]
+    pub align_character_eyes: bool,
+    #[serde(default = "default_portrait_zoom")]
+    pub portrait_zoom: u32,
     pub asset_catalog_slug: String,
     pub tournament_name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -132,6 +135,9 @@ fn validate(state: &TopEightMatchupsState) -> Result<(), String> {
     if !crate::state::is_supported_game_id(&state.styling_game_id) {
         return Err("topEightMatchups.invalidStyling".to_owned());
     }
+    if !PORTRAIT_ZOOM_RANGE.contains(&state.portrait_zoom) {
+        return Err("topEightMatchups.invalidPortraitZoom".to_owned());
+    }
     if !text_length(&state.asset_catalog_slug, 1, 100) {
         return Err("topEightMatchups.invalidCatalog".to_owned());
     }
@@ -188,7 +194,7 @@ fn validate(state: &TopEightMatchupsState) -> Result<(), String> {
 
 fn default_state() -> TopEightMatchupsState {
     let player = |number| MatchupPlayer {
-        player_id: None, local_player_id: None, portrait_asset_id: None,
+        player_id: None, local_player_id: None,
         entrant_id: None,
         name: format!("Player {number}"),
         sponsor: None,
@@ -200,6 +206,8 @@ fn default_state() -> TopEightMatchupsState {
         show_background: true,
         show_tournament_logo: true,
         flip_player_two_portraits: false,
+        align_character_eyes: true,
+        portrait_zoom: default_portrait_zoom(),
         asset_catalog_slug: "street-fighter-6".to_owned(),
         tournament_name: "Tournament Top 8".to_owned(),
         event_name: None,
@@ -215,6 +223,8 @@ fn default_state() -> TopEightMatchupsState {
 }
 
 fn default_true() -> bool { true }
+
+fn default_portrait_zoom() -> u32 { 80 }
 
 #[cfg(test)]
 mod tests {
@@ -239,6 +249,8 @@ mod tests {
             ("asset overflow", false, |state| state.matchups[0].players[0].character_asset_id = Some("a".repeat(256))),
             ("wrong bracket order", false, |state| state.matchups[2].bracket = "winners".to_owned()),
             ("invalid timestamp", false, |state| state.updated_at = "yesterday".to_owned()),
+            ("zoom below range", false, |state| state.portrait_zoom = 59),
+            ("zoom above range", false, |state| state.portrait_zoom = 126),
             ("unknown game", false, |state| state.styling_game_id = "unknown-game".to_owned()),
             ("JavaScript whitespace trimming", true, |state| state.matchups[0].players[0].name = "\u{feff} Player One \u{feff}".to_owned()),
             ("non-trimmed Unicode character", true, |state| state.matchups[0].players[0].name = "\u{0085}Player One\u{0085}".to_owned()),
@@ -276,21 +288,29 @@ mod tests {
     }
 
     #[test]
-    fn legacy_logo_settings_survive_native_saves_and_reload() {
+    fn legacy_matchup_settings_pick_up_defaults_and_preserve_saved_preferences() {
         let database = Database::open(std::path::Path::new(":memory:")).unwrap();
         let mut legacy = serde_json::to_value(default_state()).unwrap();
         legacy.as_object_mut().unwrap().remove("showTournamentLogo");
+        legacy.as_object_mut().unwrap().remove("alignCharacterEyes");
+        legacy.as_object_mut().unwrap().remove("portraitZoom");
         database.save_broadcast_surface(SURFACE_ID, &legacy.to_string(), "2026-09-08T00:00:00Z").unwrap();
         let store = TopEightMatchupsStore::load(&database).unwrap();
         let current = store.current().unwrap();
         assert_eq!(current["showTournamentLogo"], true);
         assert_eq!(current["flipPlayerTwoPortraits"], false);
+        assert_eq!(current["alignCharacterEyes"], true);
+        assert_eq!(current["portraitZoom"], 80);
         let mut submitted: TopEightMatchupsState = serde_json::from_value(current).unwrap();
         submitted.show_tournament_logo = false;
+        submitted.align_character_eyes = false;
+        submitted.portrait_zoom = 65;
         submitted.logo_asset_id = Some("tournament.png".to_owned());
         store.replace(&database, submitted).unwrap();
         let restored = TopEightMatchupsStore::load(&database).unwrap().current().unwrap();
         assert_eq!(restored["showTournamentLogo"], false);
+        assert_eq!(restored["alignCharacterEyes"], false);
+        assert_eq!(restored["portraitZoom"], 65);
         assert_eq!(restored["logoAssetId"], "tournament.png");
     }
 }

@@ -11,12 +11,13 @@ import {
 } from '@shared/customScoreboards';
 
 type Props = {
+  slantEnabled?: boolean;
   regionId: CustomScoreboardRegionId;
   region: CustomScoreboardRegion;
   onChange(patch: Partial<CustomScoreboardRegion>): void;
 };
 
-export function CustomScoreboardFlagControls({ regionId, region, onChange }: Props) {
+export function CustomScoreboardFlagControls({ regionId, region, slantEnabled = true, onChange }: Props) {
   const { t } = useTranslation('operator');
   const sizing = useRef({ ratio: region.width / region.height, width: region.width, height: region.height });
   // Keep the aspect ratio stable through rounded slider updates; manual W/H edits set a new ratio.
@@ -64,6 +65,7 @@ export function CustomScoreboardFlagControls({ regionId, region, onChange }: Pro
       </Group>
       <Slider
         min={0}
+        disabled={!slantEnabled}
         max={maxCustomScoreboardFlagSlant}
         value={region.flagSlant ?? 0}
         thumbLabel={t('customScoreboard.flagSlant')}

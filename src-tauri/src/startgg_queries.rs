@@ -105,6 +105,7 @@ query EventStandingsBySlug($eventSlug: String!) {
 pub const PHASE_GROUPS: &str = r#"
 query PhaseGroupsByPhase($phaseId: ID!, $page: Int!, $perPage: Int!) {
   phase(id: $phaseId) {
+    event { id }
     phaseGroups(query: { page: $page, perPage: $perPage }) {
       pageInfo { total totalPages }
       nodes { id displayIdentifier }
@@ -303,6 +304,7 @@ query EventSets($eventId: ID!, $page: Int!, $perPage: Int!) {{
         "phase" => format!(r#"
 query PhaseSets($phaseId: ID!, $page: Int!, $perPage: Int!) {{
   phase(id: $phaseId) {{
+    event {{ id }}
     sets(page: $page, perPage: $perPage, sortType: STANDARD) {{
       {SET_FIELDS}
     }}
@@ -312,6 +314,7 @@ query PhaseSets($phaseId: ID!, $page: Int!, $perPage: Int!) {{
         "phaseGroup" => format!(r#"
 query PhaseGroupSets($phaseGroupId: ID!, $page: Int!, $perPage: Int!) {{
   phaseGroup(id: $phaseGroupId) {{
+    phase {{ event {{ id }} }}
     sets(page: $page, perPage: $perPage, sortType: STANDARD) {{
       {SET_FIELDS}
     }}

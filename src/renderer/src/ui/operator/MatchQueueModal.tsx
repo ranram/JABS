@@ -29,7 +29,7 @@ import { QueueIconButton } from './QueueIconButton';
 import { currentQueueIndex, nextQueueIndex } from './queuePresentation';
 import type { QueueMode } from '@shared/matchQueue';
 import { MatchCardSummary } from './MatchCardSummary';
-import { useMatchQueue } from './matchQueueContext';
+import { queueBelongsToAnotherEvent, useMatchQueue } from './matchQueueContext';
 import { useTutorialActive } from '../tutorials/tutorialActivity';
 import { QueueNavigation, QueueStartButton, QueuePlaybackButton, useQueueStatus } from './MatchQueueControls';
 import { localizedNativeError } from '../../i18n/nativeErrors';
@@ -78,7 +78,7 @@ function MatchQueueContents() {
   if (!queue) return null;
   const state = queue.state;
   const entries = state?.entries ?? [];
-  const sameEvent = !state?.context || queue.context?.eventId === state.context.eventId;
+  const sameEvent = !queueBelongsToAnotherEvent(state?.context, queue.context);
   const currentIndex = state ? currentQueueIndex(state, queue.liveSetId) : null;
   const liveUnfinished =
     currentIndex !== null && entries[currentIndex]?.setId === queue.liveSetId && !entries[currentIndex]?.resultStatus;

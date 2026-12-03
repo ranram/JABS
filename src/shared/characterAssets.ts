@@ -7,10 +7,7 @@ type CharacterArtworkSubject = {
   character?: string;
   characters?: string[];
   characterAssetId?: string;
-  portraitAssetId?: string;
 };
-
-export type CharacterMediaKind = 'artwork' | 'portrait';
 
 export function leadCharacterAsset(
   subject: CharacterArtworkSubject,
@@ -22,37 +19,54 @@ export function leadCharacterAsset(
 
 export function selectedCharacterAssetId(
   subject: CharacterArtworkSubject,
-  assets: readonly GameCharacterAsset[],
-  mediaKind: CharacterMediaKind = 'artwork'
+  assets: readonly GameCharacterAsset[]
 ): string | undefined {
   const asset = leadCharacterAsset(subject, assets);
-  if (!asset) return undefined;
-  const selected =
-    mediaKind === 'portrait' ? (subject.portraitAssetId ?? subject.characterAssetId) : subject.characterAssetId;
-  const variantId = mediaKind === 'portrait' ? 'portraitAssetId' : 'assetId';
-  if (selected) {
-    const selectedVariant = asset.variants.find(
-      (variant) => variant.assetId === selected || variant.portraitAssetId === selected
-    );
-    const selectedMediaId = selectedVariant?.[variantId];
-    if (selectedMediaId) return selectedMediaId;
-  }
-  return mediaKind === 'portrait' ? asset.portraitAssetId : asset.assetId;
+  return asset?.variants.find(({ assetId }) => assetId === subject.characterAssetId)?.assetId ?? asset?.assetId;
+}
+
+export function selectedCharacterPortraitId(
+  subject: CharacterArtworkSubject,
+  assets: readonly GameCharacterAsset[]
+): string | undefined {
+  const asset = leadCharacterAsset(subject, assets);
+  const variant = selectedVariant(asset, subject.characterAssetId);
+  return variant?.portraitAssetId ?? asset?.portraitAssetId;
 }
 
 export function characterOutfitOptions(
   subject: CharacterArtworkSubject,
   assets: readonly GameCharacterAsset[],
-  mediaKind: CharacterMediaKind = 'artwork'
+  includePortraits = false
 ): Array<{ value: string; label: string }> {
   const asset = leadCharacterAsset(subject, assets);
-  if (!asset) return [];
-  const variantId = mediaKind === 'portrait' ? 'portraitAssetId' : 'assetId';
-  return asset.variants.flatMap((variant) => {
-    const value = variant[variantId];
-    return value ? [{ value, label: variant.label }] : [];
-  });
+  return asset?.variants.flatMap(({ assetId, portraitAssetId, label }) => {
+    const value = assetId ?? (includePortraits ? portraitAssetId : undefined);
+    return value ? [{ value, label }] : [];
+  }) ?? [];
 }
+
+export function selectedCharacterOutfitId(
+  subject: CharacterArtworkSubject,
+  assets: readonly GameCharacterAsset[]
+): string | undefined {
+  const asset = leadCharacterAsset(subject, assets);
+  const variant = selectedVariant(asset, subject.characterAssetId)
+    ?? asset?.variants.find(({ label }) => label === 'Default');
+  return variant?.assetId ?? variant?.portraitAssetId ?? asset?.assetId ?? asset?.portraitAssetId;
+}
+
+function selectedVariant(asset: GameCharacterAsset | undefined, selected?: string) {
+  return selected ? asset?.variants.find(({ assetId, portraitAssetId }) =>
+    assetId === selected || portraitAssetId === selected
+  ) : undefined;
+}
+
+export const characterEyePositionSchema = z.object({
+  x: z.number().min(0).lt(1),
+  y: z.number().min(0).lt(1)
+});
+export type CharacterEyePosition = z.infer<typeof characterEyePositionSchema>;
 
 export const characterFramingGroupMemberLimit = 64;
 const framingAssetId = z.string().min(1).max(255);

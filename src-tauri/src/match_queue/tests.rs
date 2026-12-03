@@ -62,6 +62,26 @@ fn edit(
     )
 }
 #[test]
+fn reporting_advances_only_the_assigned_station_until_multistream_is_turned_off() {
+    let (_, queue, _) = setup();
+    let mut snapshot = queue.current().unwrap();
+    let first = snapshot.entries[0].clone();
+    for index in 1..5 {
+        snapshot.entries.push(Entry { set_id: index.to_string(), ..first.clone() });
+    }
+    assert!(snapshot.station_entries().is_empty());
+    snapshot.multistream_count = 3;
+    assert_eq!(snapshot.station_entries(), [0, 1, 2]);
+    snapshot.entries[1].result_status = Some(ResultStatus::Reported);
+    assert_eq!(snapshot.station_entries(), [0, 3, 2]);
+    snapshot.entries[0].result_status = Some(ResultStatus::Reported);
+    snapshot.entries[0].completed_at = Some("2026-12-02T12:01:00Z".into());
+    assert_eq!(snapshot.station_entries(), [4, 3, 2]);
+    snapshot.multistream_count = 0;
+    assert!(snapshot.station_entries().is_empty());
+}
+
+#[test]
 fn ordering_is_event_bound_unique_and_preserves_the_active_match() {
     let (database, queue, mut live) = setup();
     let mut unresolved = live.clone();
@@ -720,7 +740,7 @@ fn delay_edits_preserve_running_or_paused_state_and_resume_keeps_the_remaining_t
         )
         .unwrap();
     assert_eq!(r.match_queue.current().unwrap().remaining_ms, Some(17_000));
-    r.overlay.reset_scores(&r.database).unwrap();
+    r.overlay.reset_scores(&r.database, None).unwrap();
     run(engine::tick(&r));
     assert_eq!(r.match_queue.current().unwrap().remaining_ms, None);
 }
@@ -1142,4 +1162,58 @@ fn resetting_a_result_discards_the_old_reported_winner_before_a_new_report() {
     queue.observe_result(&database, &live);
     queue.reported(&database, None, "100", true);
     assert!(queue.current().unwrap().entries[0].reported_result.is_none());
+}
+
+#[test]
+fn multistream_refresh_updates_the_set_format_and_keeps_scores_with_their_entrants() {
+    let runtime = runtime();
+    assert_eq!(runtime.match_queue.current().unwrap().entries[0].best_of, Some(3));
+    let summary = serde_json::json!({
+        "id":"100", "state":"2", "startggBestOf":5, "entrantOneScore":1, "entrantTwoScore":0,
+        "entrantOne":{"id":"20"}, "entrantTwo":{"id":"10"}
+    });
+    runtime.match_queue.observe_bracket(&runtime.database, "456", &[summary]).unwrap();
+    let restored = QueueStore::load(&runtime.database).unwrap().current().unwrap();
+    assert_eq!(restored.entries[0].scoreboard_scores, Some([0, 1]));
+    assert_eq!(restored.entries[0].best_of, Some(5));
+    assert_eq!(restored.entries[0].startgg_best_of, Some(5));
+    assert_eq!(runtime.overlay.selected_set().unwrap().player_two.score, 0);
+}
+
+#[test]
+fn multistream_broadcast_names_never_enter_the_saved_queue() {
+    let (database, queue, _) = setup();
+    let revision = queue.current().unwrap().revision;
+    let details = BoardDetails {
+        round: "Quarterfinal".into(),
+        flags: ["JP".into(), String::new()],
+        scores: [Some(1), None],
+    };
+    let updated = queue.update_board(
+        &database, revision, Some("100"), Some(["10".into(), "20".into()]),
+        Some(details), Some(["Broadcast tag".into(), String::new()]),
+    ).unwrap();
+    assert_eq!(updated.entries[0].temporary_names.as_ref().unwrap()[0], "Broadcast tag");
+    let saved = database.load_broadcast_surface(SURFACE).unwrap().unwrap();
+    assert!(!saved.contains("Broadcast tag"));
+    let restored = QueueStore::load(&database).unwrap().current().unwrap();
+    assert!(restored.entries[0].temporary_names.is_none());
+    assert_eq!(restored.entries[0].board_details.as_ref().unwrap().flags[0], "JP");
+}
+
+#[test]
+fn multistream_rejects_a_flag_for_a_placeholder_entrant() {
+    let (database, queue, mut pending) = setup();
+    pending.set_id = Some("200".into());
+    pending.player_two.entrant_id = "set-200-player-2".into();
+    let added = queue.add(
+        &database, queue.current().unwrap().revision, context(), Entry::from_set(&pending).unwrap(),
+    ).unwrap();
+    let result = queue.update_board(
+        &database, added.revision, Some("200"), Some(["10".into(), "set-200-player-2".into()]),
+        Some(BoardDetails { round: String::new(), flags: [String::new(), "JP".into()], scores: [None, None] }),
+        None,
+    );
+    assert!(result.is_err());
+    assert_eq!(queue.current().unwrap().revision, added.revision);
 }

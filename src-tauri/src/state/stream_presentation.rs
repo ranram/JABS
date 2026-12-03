@@ -8,6 +8,7 @@ pub(super) struct StreamPresentation {
     first_to: bool,
     station: Option<Option<String>>,
     broadcast: Option<Option<BroadcastPresentation>>,
+    broadcast_custom_scoreboard_id: Option<String>,
     styles: HashMap<String, ScoreboardStyle>,
 }
 
@@ -38,6 +39,7 @@ impl StreamPresentation {
         }
         if previous.broadcast != next.broadcast {
             self.broadcast = Some(next.broadcast.clone());
+            self.broadcast_custom_scoreboard_id = next.custom_scoreboard_id.clone();
         }
         let style = ScoreboardStyle::from_set(next);
         if style != ScoreboardStyle::from_set(previous) {
@@ -58,9 +60,17 @@ impl StreamPresentation {
 
     pub(super) fn apply_style(&self, set: &mut SelectedSet) {
         let style = self.styles.get(scoreboard_game(set));
+        let custom_id = style.and_then(|style| style.custom_id.as_ref());
+        let broadcast_custom_id = self.broadcast_custom_scoreboard_id.as_ref()
+            .or(set.custom_scoreboard_id.as_ref());
+        if let Some(broadcast) = &mut set.broadcast
+            && custom_id != broadcast_custom_id
+        {
+            broadcast.custom_scores_visible = None;
+        }
         set.styling_game_id = style.and_then(|style| style.game_id.clone())
             .or_else(|| Some(set.game_id.clone()));
-        set.custom_scoreboard_id = style.and_then(|style| style.custom_id.clone());
+        set.custom_scoreboard_id = custom_id.cloned();
         set.custom_scoreboard_revision = style.and_then(|style| style.custom_revision.clone());
     }
 }
@@ -102,6 +112,32 @@ impl OverlayStore {
 mod tests {
     use crate::{database::Database, state::{OverlayStore, report_readiness}};
     use std::path::Path;
+
+    #[test]
+    fn custom_score_visibility_follows_its_layout_across_match_changes() {
+        let initial = super::default_state().selected_set;
+        let mut presentation = super::StreamPresentation::default();
+        let mut first = initial.clone();
+        first.custom_scoreboard_id = Some("first-layout".into());
+        let broadcast = first.broadcast.as_mut().unwrap();
+        broadcast.scores_visible = Some(false);
+        broadcast.custom_scores_visible = Some(true);
+        presentation.record_edit(&initial, &first);
+
+        let mut second = initial.clone();
+        second.game_id = "tekken-8".into();
+        second.custom_scoreboard_id = Some("second-layout".into());
+        presentation.record_edit(&initial, &second);
+        presentation.apply(&mut second);
+        assert_eq!(second.custom_scoreboard_id.as_deref(), Some("second-layout"));
+        assert_eq!(second.broadcast.as_ref().unwrap().custom_scores_visible, None);
+        assert_eq!(second.broadcast.as_ref().unwrap().scores_visible, Some(false));
+
+        let mut next = initial;
+        presentation.apply(&mut next);
+        assert_eq!(next.custom_scoreboard_id.as_deref(), Some("first-layout"));
+        assert_eq!(next.broadcast.as_ref().unwrap().custom_scores_visible, Some(true));
+    }
 
     #[test]
     fn scoreboard_choices_follow_the_game_from_preview_to_set() {
@@ -150,6 +186,8 @@ mod tests {
         edit.styling_game_id = Some("tekken-8".into());
         edit.broadcast.as_mut().unwrap().info_bar_enabled = true;
         edit.broadcast.as_mut().unwrap().info_left = Some("!bracket".into());
+        edit.broadcast.as_mut().unwrap().flags_visible = Some(false);
+        edit.broadcast.as_mut().unwrap().sponsor_theme_colors = Some(false);
         store.update_selected_set(&database, assets, assets, edit).unwrap();
         store.set_score(&database, "one", 9).unwrap();
         assert!(report_readiness(&store.selected_set().unwrap(), None).is_err());
@@ -159,6 +197,7 @@ mod tests {
         assert_eq!(restored.best_of, 19);
         assert_eq!(restored.match_format.as_deref(), Some("best-of"));
         assert_eq!(report_readiness(&restored, None).unwrap().winner_score, 10);
+        assert_eq!(restored.broadcast.as_ref().unwrap().flags_visible, Some(false));
 
         let mut next = super::super::default_state().selected_set;
         next.set_id = Some("200".into());
@@ -176,6 +215,7 @@ mod tests {
         assert_eq!(active.station.as_deref(), Some("Feature station"));
         assert_eq!(active.styling_game_id.as_deref(), Some("tekken-8"));
         assert_eq!(active.broadcast.as_ref().unwrap().info_left.as_deref(), Some("!bracket"));
+        assert_eq!(active.broadcast.as_ref().unwrap().sponsor_theme_colors, Some(false));
         assert_eq!(active.player_one.score, 0);
 
         let restarted = OverlayStore::load(&database).unwrap();

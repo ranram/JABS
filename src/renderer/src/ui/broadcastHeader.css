@@ -1,0 +1,54 @@
+.broadcast-header {
+  display: flex;
+  align-items: center;
+  gap: var(--broadcast-header-gap, 30px);
+  font-family: system-ui, sans-serif;
+  text-shadow: 0 0.1em 0.3em rgb(0 0 0 / 75%);
+}
+
+.broadcast-header-headline,
+.broadcast-header-context > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.broadcast-header-headline {
+  color: var(--broadcast-header-headline-color, white);
+  font-family: 'JABS Anton', Impact, sans-serif;
+  font-size: var(--broadcast-header-headline-size, min(82px, calc(58px * var(--appearance-text-scale, 1))));
+  font-weight: 400;
+  line-height: 1.19;
+}
+
+.broadcast-header-headline:has(+ .broadcast-header-context) {
+  max-width: 56%;
+}
+
+.broadcast-header-context {
+  display: grid;
+  min-width: 0;
+  align-content: center;
+  gap: 0.12em;
+  font-size: var(--broadcast-header-tournament-size, min(44px, calc(33px * var(--appearance-text-scale, 1))));
+  line-height: 1.18;
+}
+
+.broadcast-header-headline + .broadcast-header-context {
+  border-inline-start: 0.16em solid var(--broadcast-header-accent);
+  padding-inline-start: var(--broadcast-header-gap, 30px);
+}
+.broadcast-header-context > strong {
+  font-weight: 750;
+}
+
+.broadcast-header-context > small {
+  color: color-mix(in srgb, var(--broadcast-header-accent) 52%, white);
+  font-size: 0.65em;
+  font-weight: 550;
+}
+
+.broadcast-header-logo {
+  flex: none;
+  margin-inline-start: auto;
+}

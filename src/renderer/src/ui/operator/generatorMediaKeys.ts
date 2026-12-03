@@ -7,6 +7,7 @@ export type GeneratorSubject = {
   character?: string;
   characters?: string[];
   characterAssetId?: string;
+  placement?: number;
 };
 
 export function generatorIdentityKey(
@@ -23,7 +24,8 @@ export function generatorCharacterKey(subjects: readonly GeneratorSubject[]): st
   return JSON.stringify(
     subjects.map((subject) => ({
       characters: playerCharacters(subject),
-      characterAssetId: subject.characterAssetId
+      characterAssetId: subject.characterAssetId,
+      placement: subject.placement
     }))
   );
 }

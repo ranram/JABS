@@ -1,6 +1,7 @@
 import { Button, Group, Text, Menu } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { SettingsButton } from '../appearance/SettingsPanel';
+import { PairDeviceButton } from '../mobile/PairDeviceButton';
 import { AssetsMenu } from './AssetsMenu';
 import type { SelectedSetState, StartggSetScope } from '@shared/models';
 import { ModerationAllowlistControls } from './ModerationAllowlistControls';
@@ -10,11 +11,13 @@ import { HelpMenu } from '../tutorials/HelpMenu';
 import type { TutorialWorkspace } from '../tutorials/tutorials';
 import { OperatorIcon, WrenchIcon, ArrowsClockwiseIcon, TrashSimpleIcon, SignOutIcon } from '../icons';
 import { MatchesMenu } from './MatchesMenu';
+import { PlayersMenu } from '../players/PlayersMenu';
 import './workspaceMaintenance.css';
 
 type WorkspaceMaintenanceBarProps = {
   activeSet?: SelectedSetState;
   assetCatalogSlug?: string;
+  importGame?: { name: string; videogameId?: string };
   keyboardShortcuts: { enabled: boolean; setEnabled(value: boolean): void };
   reloadWarning?: string;
   loading: boolean;
@@ -40,6 +43,7 @@ type WorkspaceMaintenanceBarProps = {
 export function WorkspaceMaintenanceBar({
   activeSet,
   assetCatalogSlug,
+  importGame,
   keyboardShortcuts,
   reloadWarning,
   loading,
@@ -141,14 +145,11 @@ export function WorkspaceMaintenanceBar({
           </Menu>
         </div>
 
-        <MatchesMenu
-          activeSet={activeSet}
-          setSelectorDisabled={setSelectorDisabled}
-          onOpenSetSelector={onOpenSetSelector}
-        />
+        <MatchesMenu setSelectorDisabled={setSelectorDisabled} onOpenSetSelector={onOpenSetSelector} />
+        <PlayersMenu activeSet={activeSet} />
 
         <div className="workspace-maintenance-group workspace-maintenance-media" data-tutorial="assets">
-          <AssetsMenu game={assetCatalogSlug} reloading={reloadingAssets} onReload={onReloadAssets} />
+          <AssetsMenu game={assetCatalogSlug} importGame={importGame} reloading={reloadingAssets} onReload={onReloadAssets} />
         </div>
 
         <div className="workspace-maintenance-group workspace-maintenance-moderation">
@@ -165,6 +166,7 @@ export function WorkspaceMaintenanceBar({
         </div>
 
         <div className="workspace-maintenance-group workspace-maintenance-preferences">
+          <PairDeviceButton />
           <SettingsButton compact keyboardShortcuts={keyboardShortcuts} />
           <HelpMenu navigate={onTutorialWorkspace} />
         </div>

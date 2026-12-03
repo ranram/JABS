@@ -12,7 +12,7 @@ import {
 } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { playerLabel, type LibraryPlayer } from '@shared/playerLibrary';
-import { displayFlagLabel, displayFlagUrl } from '../overlayPlayerPresentation';
+import { useDisplayFlagLabel, displayFlagUrl } from '../overlayPlayerPresentation';
 import { PanelHeader } from '../PanelHeader';
 import { OperatorIcon, UsersIcon, MagnifyingGlassIcon, PlusIcon } from '../icons';
 
@@ -45,6 +45,7 @@ export function PlayerLibraryList({
   onCreate
 }: Props) {
   const { t } = useTranslation('operator');
+  const displayFlagLabel = useDisplayFlagLabel();
   return (
     <aside className="player-library-list operator-inset">
       <Stack gap="xs" p="md">

@@ -194,6 +194,7 @@ fn map_event_standings(data: Value) -> Result<Value, ApiError> {
     Ok(json!({
         "eventName": optional_text(event.get("name")).unwrap_or_else(|| "Tournament Finals".to_owned()),
         "eventGameName": event_game_name,
+        "eventVideogameId": optional_object(event.get("videogame")).and_then(|game| game.get("id")).and_then(normalized_id),
         "eventState": event.get("state").and_then(normalized_id),
         "eventUrl": event_url,
         "numEntrants": num_entrants,
@@ -226,6 +227,12 @@ pub async fn phase_groups(
     page: u32,
     per_page: u32,
 ) -> Result<Value, ApiError> {
+    phase_groups_for_event(runtime, phase_id, page, per_page, None).await
+}
+
+pub(crate) async fn phase_groups_for_event(
+    runtime: &RuntimeState, phase_id: &str, page: u32, per_page: u32, event_id: Option<&str>,
+) -> Result<Value, ApiError> {
     required_text(phase_id, "Select a phase first.")?;
     validate_page(page, per_page)?;
     let data: Value = request(
@@ -233,6 +240,9 @@ pub async fn phase_groups(
         startgg_queries::PHASE_GROUPS,
         json!({ "phaseId": phase_id, "page": page, "perPage": per_page }),
     ).await?;
+    if let Some(event_id) = event_id {
+        require_event_owner(&data["phase"]["event"], event_id)?;
+    }
     let phase = optional_object(data.get("phase"));
     let connection = optional_object(phase.and_then(|value| value.get("phaseGroups")));
     let nodes = node_list(
@@ -268,6 +278,21 @@ pub struct SetsRequest<'a> {
 const SAFE_SET_PAGE_SIZE: u32 = 20;
 
 pub async fn sets(runtime: &RuntimeState, input: SetsRequest<'_>) -> Result<Value, ApiError> {
+    load_sets(runtime, input, false).await
+}
+
+pub(crate) async fn scoped_sets(runtime: &RuntimeState, input: SetsRequest<'_>) -> Result<Value, ApiError> {
+    load_sets(runtime, input, true).await
+}
+
+fn require_event_owner(event: &Value, expected: &str) -> Result<(), ApiError> {
+    if normalized_id(&event["id"]).as_deref() != Some(expected) {
+        return Err(invalid_response("This phase or pool is outside the event selected on JABS Desktop."));
+    }
+    Ok(())
+}
+
+async fn load_sets(runtime: &RuntimeState, input: SetsRequest<'_>, check_owner: bool) -> Result<Value, ApiError> {
     required_text(input.event_id, "Select an event first.")?;
     validate_page(input.page, input.per_page)?;
     let per_page = input.per_page.min(SAFE_SET_PAGE_SIZE);
@@ -298,6 +323,13 @@ pub async fn sets(runtime: &RuntimeState, input: SetsRequest<'_>) -> Result<Valu
         _ => return Err(invalid_response("Choose a recognized set browsing scope.")),
     };
     let data: Value = request(runtime, &query, variables).await?;
+    if check_owner {
+        match root {
+            "phase" => require_event_owner(&data[root]["event"], input.event_id)?,
+            "phaseGroup" => require_event_owner(&data[root]["phase"]["event"], input.event_id)?,
+            _ => {}
+        }
+    }
     let parent = optional_object(data.get(root));
     let connection = optional_object(parent.and_then(|value| value.get("sets")));
     let nodes = node_list(connection.and_then(|value| value.get("nodes")), "set nodes")?;
@@ -377,7 +409,7 @@ pub async fn selected_set(
     input: SelectedSetRequest<'_>,
 ) -> Result<Option<SelectedSet>, ApiError> {
     required_text(input.set_id, "Choose a set first.")?;
-    if !crate::state::is_game_id(input.game_id) {
+    if !crate::state::is_supported_game_id(input.game_id) {
         return Err(invalid_response("Choose a recognized game profile."));
     }
     let data: Value = request(
@@ -460,14 +492,7 @@ pub async fn selected_set(
         best_of,
         startgg_best_of,
         show_first_to: false,
-        broadcast: Some(BroadcastPresentation {
-            seeds_enabled: None,
-            info_bar_enabled: false,
-            info_left: None,
-            info_right: None,
-            logo_enabled: false,
-            logo_asset_id: None,
-        }),
+        broadcast: Some(BroadcastPresentation::default()),
         game_history,
         player_one,
         player_two,
@@ -477,7 +502,7 @@ pub async fn selected_set(
         if let Some(raw) = data.get("set") {
             runtime.top_eight_qualifiers.observe_sets(event, &[raw], false, &Value::Null).await;
         }
-        if let Some(label) = runtime.top_eight_qualifiers.label(runtime, event, set).await {
+        if let Some(label) = runtime.top_eight_qualifiers.cached_label(event, set).await {
             selected_set.round = Some(label.into());
         }
     }
@@ -1060,7 +1085,9 @@ fn entrant_summary(slot: &Value) -> Option<Value> {
     let player_id = entrant.get("participants").and_then(Value::as_array)
         .filter(|participants| participants.len() == 1).and_then(|participants| participants.first())
         .and_then(|participant| participant.pointer("/player/id")).and_then(normalized_id);
-    Some(json!({ "id": id, "playerId": player_id, "name": name, "sponsor": sponsor }))
+    let country = entrant.get("participants").and_then(|p| p.pointer("/0/user/location/country")).and_then(Value::as_str);
+    let (country, _) = crate::catalogs::normalize_imported_location(country, None);
+    Some(json!({ "id": id, "playerId": player_id, "name": name, "sponsor": sponsor, "country": country }))
 }
 
 fn page_info(connection: Option<&Map<String, Value>>, page: u32, per_page: u32) -> Value {
@@ -1151,6 +1178,13 @@ fn upstream(message: &str, code: &'static str) -> ApiError {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn scoped_browsing_requires_a_matching_upstream_event() {
+        let event = serde_json::json!({ "id": 42 });
+        assert!(super::require_event_owner(&event, "42").is_ok());
+        assert!(super::require_event_owner(&event, "43").is_err());
+        assert!(super::require_event_owner(&serde_json::Value::Null, "42").is_err());
+    }
     use super::{
         character_for_entrant_from_games, grand_final_prerequisite, head_to_head_sets,
         is_initial_grand_final, is_winners_final, node_list, player_from_slot, set_summary,

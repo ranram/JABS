@@ -74,8 +74,8 @@ mod tests {
             .unwrap(),
         );
         for path in [
-            "/assets/missing-stinger-script.js",
-            "/assets/missing-stinger-style.css",
+            "/assets/missing-overlay-script.js",
+            "/assets/missing-overlay-style.css",
             "/assets/missing-font.ttf",
             "/assets/missing",
         ] {

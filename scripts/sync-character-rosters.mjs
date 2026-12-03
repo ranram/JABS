@@ -19,7 +19,8 @@ const gameIds = [
   "super-smash-bros-melee",
   "super-smash-bros-ultimate",
   "under-night-in-birth-ii-sys-celes",
-  "rivals-of-aether-ii"
+  "rivals-of-aether-ii",
+  "e-s-laf"
 ];
 const root = process.cwd();
 const rosters = {};

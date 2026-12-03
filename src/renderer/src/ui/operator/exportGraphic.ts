@@ -19,6 +19,7 @@ type ImageLayer = {
   clips: {
     rect: DOMRect;
     style: CSSStyleDeclaration;
+    feather?: 'left' | 'right' | 'both';
   }[];
 };
 
@@ -173,7 +174,8 @@ function captureSource(source: HTMLElement, rect: DOMRect): Promise<Blob | null>
   return toBlob(source, {
     width: rect.width,
     height: rect.height,
-    pixelRatio: 1
+    pixelRatio: 1,
+    filter: (node) => !(node instanceof HTMLElement && node.hasAttribute('data-export-ignore'))
   });
 }
 
@@ -229,7 +231,12 @@ function clippedAncestors(image: HTMLImageElement): ImageLayer['clips'] {
   const clips: ImageLayer['clips'] = [];
   let element = image.closest<HTMLElement>('[data-export-clip]');
   while (element) {
-    clips.push({ rect: element.getBoundingClientRect(), style: getComputedStyle(element) });
+    const feather = element.dataset.exportFeather;
+    clips.push({
+      rect: element.getBoundingClientRect(),
+      style: getComputedStyle(element),
+      feather: feather === 'left' || feather === 'right' || feather === 'both' ? feather : undefined
+    });
     element = element.parentElement?.closest<HTMLElement>('[data-export-clip]') ?? null;
   }
   return clips;
@@ -360,6 +367,52 @@ function drawImageLayer(
   scaleX: number,
   scaleY: number
 ): void {
+  const frame = layer.clips.find(({ feather }) => feather);
+  if (!frame) {
+    paintImageLayer(context, layer, sourceRect, scaleX, scaleY);
+    return;
+  }
+  // Apply the fade in a separate layer so the characters already painted underneath stay visible.
+  const left = (frame.rect.left - sourceRect.left) * scaleX;
+  const top = (frame.rect.top - sourceRect.top) * scaleY;
+  const width = frame.rect.width * scaleX;
+  const height = frame.rect.height * scaleY;
+  if (!width || !height) return;
+  const x = Math.floor(left);
+  const y = Math.floor(top);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.ceil(left + width) - x;
+  canvas.height = Math.ceil(top + height) - y;
+  try {
+    const scratch = canvas.getContext('2d');
+    if (!scratch) {
+      paintImageLayer(context, layer, sourceRect, scaleX, scaleY);
+      return;
+    }
+    scratch.imageSmoothingQuality = 'high';
+    scratch.translate(-x, -y);
+    paintImageLayer(scratch, layer, sourceRect, scaleX, scaleY);
+    scratch.globalCompositeOperation = 'destination-in';
+    const mask = scratch.createLinearGradient(left, 0, left + width, 0);
+    mask.addColorStop(0, frame.feather === 'right' ? '#000' : 'transparent');
+    mask.addColorStop(0.24, '#000');
+    mask.addColorStop(0.76, '#000');
+    mask.addColorStop(1, frame.feather === 'left' ? '#000' : 'transparent');
+    scratch.fillStyle = mask;
+    scratch.fillRect(x, y, canvas.width, canvas.height);
+    context.drawImage(canvas, x, y);
+  } finally {
+    canvas.width = canvas.height = 0;
+  }
+}
+
+function paintImageLayer(
+  context: CanvasRenderingContext2D,
+  layer: ImageLayer,
+  sourceRect: DOMRect,
+  scaleX: number,
+  scaleY: number
+): void {
   const { image, rect, style } = layer;
   const borderLeft = number(style.borderLeftWidth);
   const borderRight = number(style.borderRightWidth);
@@ -395,7 +448,7 @@ function drawImageLayer(
     context.translate(destination.x * 2 + destination.width, 0);
     context.scale(-1, 1);
   }
-  const raster = layer.kind === 'foreground'
+  const raster = layer.kind === 'foreground' || image.closest('.top8-card-art')
     ? downsampleImage(image, destination.width, destination.height)
     : image;
   context.drawImage(raster, destination.x, destination.y, destination.width, destination.height);
@@ -417,7 +470,7 @@ function downsampleImage(
   let raster: HTMLImageElement | HTMLCanvasElement = image;
   let sampleWidth = image.naturalWidth;
   let sampleHeight = image.naturalHeight;
-  // Halving large logos before the final draw preserves fine edges at small output sizes.
+  // Halving large source images before the final draw preserves fine edges at small output sizes.
   while (sampleWidth > width * 2 && sampleHeight > height * 2) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.floor(sampleWidth / 2));

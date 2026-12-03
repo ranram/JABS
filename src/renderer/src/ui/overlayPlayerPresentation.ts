@@ -1,4 +1,6 @@
 import { prideFlagDefinition } from '@shared/prideFlags';
+import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import noFlag from '../assets/Flag_of_None.webp';
 import type { PlayerState } from '@shared/models';
 
@@ -33,14 +35,17 @@ export function displayFlagUrl(
   return countryFlagUrl(countryCode) ?? noFlag;
 }
 
-export function displayFlagLabel(
-  countryCode: string | undefined,
-  displayFlag: string | undefined
-): string | undefined {
-  const definition = prideFlagDefinition(displayFlag);
-  if (definition) return `Pride: ${definition.label}`;
-  const country = countryCode?.trim().toUpperCase();
-  return country && countryFlagUrl(country) ? country : 'No flag selected';
+export function useDisplayFlagLabel() {
+  const { t } = useTranslation('common', { keyPrefix: 'flags' });
+  return useCallback((countryCode: string | undefined, displayFlag: string | undefined): string => {
+    const definition = prideFlagDefinition(displayFlag);
+    if (definition) {
+      const names: Record<string, string> = t('prideNames', { returnObjects: true });
+      return t('pride', { name: names[definition.id.slice('pride:'.length)] ?? definition.label });
+    }
+    const country = countryCode?.trim().toUpperCase();
+    return country && countryFlagUrl(country) ? country : t('none');
+  }, [t]);
 }
 
 export function isPrideDisplayFlag(displayFlag: string | undefined): boolean {

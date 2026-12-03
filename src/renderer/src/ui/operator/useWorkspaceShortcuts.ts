@@ -1,12 +1,11 @@
-import type { StingerKind, StingerPlaybackResult } from '@shared/stingers';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import type { MatchQueue } from '@shared/matchQueue';
 import type { QueueController } from './matchQueueContext';
 import { currentQueueIndex } from './queuePresentation';
 import { hasVisiblePopup, isTypingTarget, shortcutCode } from './useScoreShortcuts';
 import { isTutorialActive } from '../tutorials/tutorialActivity';
 
-export type ShortcutConfirmationKind = 'queue' | 'players' | 'scores' | 'stinger-perfect' | 'stinger-winner';
+export type ShortcutConfirmationKind = 'queue' | 'players' | 'scores';
 
 type Options = {
   enabled: boolean;
@@ -14,8 +13,6 @@ type Options = {
   selectorAvailable: boolean;
   onOpenSelector(): void;
   onOpenPlayers?(): void;
-  onPlayStinger?(kind: StingerKind): Promise<StingerPlaybackResult>;
-  onConfigureStingers?(): void;
   onClearPlayers?(): void | boolean | Promise<void | boolean>;
   onResetScores?(): void | boolean | Promise<void | boolean>;
   queue?: QueueController;
@@ -40,8 +37,6 @@ export function useWorkspaceShortcuts({
   selectorAvailable,
   onOpenSelector,
   onOpenPlayers,
-  onPlayStinger,
-  onConfigureStingers,
   onClearPlayers,
   onResetScores,
   queue
@@ -62,10 +57,6 @@ export function useWorkspaceShortcuts({
   async function confirm(): Promise<boolean> {
     if (!confirmation || navigationBlocked) return false;
     setConfirmation(undefined);
-    if (confirmation.kind === 'stinger-perfect' || confirmation.kind === 'stinger-winner') {
-      onConfigureStingers?.();
-      return Boolean(onConfigureStingers);
-    }
     if (confirmation.kind === 'players') return (await onClearPlayers?.()) !== false;
     if (confirmation.kind === 'scores') return (await onResetScores?.()) !== false;
     if (
@@ -83,111 +74,97 @@ export function useWorkspaceShortcuts({
     if (kind === 'queue' && (!canModifyQueue(queue) || !queue.state.entries.length)) return false;
     if (kind === 'players' && !onClearPlayers) return false;
     if (kind === 'scores' && !onResetScores) return false;
-    if (kind.startsWith('stinger-') && !onConfigureStingers) return false;
     setConfirmation({ kind, revision: queue?.state?.revision, remoteId });
     return true;
   }
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      let code = shortcutCode(event);
-      const launcher = !event.ctrlKey && !event.shiftKey && ['F5', 'F6', 'F7'].includes(code);
-      if (launcher && code === 'F6') code = 'KeyQ';
-      if (launcher && code === 'F7') code = 'KeyE';
-      const alreadyHandled = event.defaultPrevented;
-      const stinger = event.ctrlKey && !event.shiftKey && (code === 'KeyP' || code === 'KeyW');
-      if (enabled && stinger && onPlayStinger && !event.altKey && !event.metaKey) {
-        // Block the browser's print/close action even when playback is temporarily unavailable.
-        event.preventDefault();
-        if (
-          alreadyHandled ||
-          confirming ||
-          event.repeat ||
-          event.isComposing ||
-          navigationBlocked ||
-          isTutorialActive() ||
-          isTypingTarget(event.target) ||
-          hasVisiblePopup('[data-tutorial="queue-panel"], [data-tutorial="set-selector"]')
-        )
-          return;
-        const kind = code === 'KeyP' ? 'perfect' : 'winner';
-        void onPlayStinger(kind).then((result) => {
-          if (result === 'unconfigured')
-            setConfirmation(
-              (current) => current ?? { kind: kind === 'perfect' ? 'stinger-perfect' : 'stinger-winner' }
-            );
-        });
-        return;
-      }
-      if (enabled && launcher && code === 'F5' && !event.altKey && !event.metaKey && onOpenPlayers)
-        event.preventDefault();
+  const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    let code = shortcutCode(event);
+    const launcher = !event.ctrlKey && !event.shiftKey && ['F5', 'F6', 'F7'].includes(code);
+    if (launcher && code === 'F6') code = 'KeyQ';
+    if (launcher && code === 'F7') code = 'KeyE';
+    const alreadyHandled = event.defaultPrevented;
+    if (enabled && launcher && code === 'F5' && !event.altKey && !event.metaKey && onOpenPlayers)
+      event.preventDefault();
+    if (
+      !enabled ||
+      confirming ||
+      alreadyHandled ||
+      event.repeat ||
+      event.isComposing ||
+      (!launcher && (!event.ctrlKey || !event.shiftKey)) ||
+      event.altKey ||
+      event.metaKey ||
+      isTutorialActive()
+    )
+      return;
+    if (!['F5', 'KeyQ', 'KeyE', 'KeyN', 'KeyP', 'Space', 'KeyD', 'KeyX'].includes(code)) return;
+    const opensWorkspace = (launcher && code === 'F5') || code === 'KeyQ' || code === 'KeyE';
+    // Opening a workspace can move focus out of a dropdown. Match-changing shortcuts still wait.
+    if (
+      hasVisiblePopup('[data-tutorial="queue-panel"], [data-tutorial="set-selector"]', {
+        dialogsOnly: opensWorkspace
+      })
+    )
+      return;
+    if (!opensWorkspace && isTypingTarget(event.target)) return;
+    if (opensWorkspace) {
+      let open = onOpenPlayers;
+      if (code === 'KeyQ') open = queue?.open;
+      if (code === 'KeyE') open = selectorAvailable ? onOpenSelector : undefined;
+      if (!open) return;
+      event.preventDefault();
+      // Menus sit above dialogs and keep their own focus trap until dismissed.
+      document.querySelectorAll<HTMLButtonElement>('button[aria-haspopup="menu"][aria-expanded="true"]')
+        .forEach((trigger) => trigger.click());
+      open();
+      return;
+    }
+    if (code === 'KeyD' && !navigationBlocked && canModifyQueue(queue) && queue.state.entries.length) {
+      event.preventDefault();
+      setConfirmation({ kind: 'queue', revision: queue.state.revision });
+    } else if (code === 'KeyX' && onClearPlayers && !navigationBlocked) {
+      event.preventDefault();
+      setConfirmation({ kind: 'players' });
+    } else if (code === 'Space' && queue?.state) {
+      const state = queue.state;
+      if (queue.busy) return;
       if (
-        !enabled ||
-        confirming ||
-        alreadyHandled ||
-        event.repeat ||
-        event.isComposing ||
-        (!launcher && (!event.ctrlKey || !event.shiftKey)) ||
-        event.altKey ||
-        event.metaKey ||
-        isTutorialActive()
+        !state.running &&
+        (navigationBlocked || !canModifyQueue(queue) || state.mode === 'manual' || state.cursor === null)
       )
         return;
-      if (!['F5', 'KeyQ', 'KeyE', 'KeyN', 'KeyP', 'Space', 'KeyD', 'KeyX'].includes(code)) return;
-      if (hasVisiblePopup('[data-tutorial="queue-panel"], [data-tutorial="set-selector"]')) return;
-      if (isTypingTarget(event.target) && code !== 'F5' && code !== 'KeyQ' && code !== 'KeyE') return;
-      if (code === 'F5' && launcher && onOpenPlayers) {
-        event.preventDefault();
-        onOpenPlayers();
-      } else if (code === 'KeyD' && !navigationBlocked && canModifyQueue(queue) && queue.state.entries.length) {
-        event.preventDefault();
-        setConfirmation({ kind: 'queue', revision: queue.state.revision });
-      } else if (code === 'KeyX' && onClearPlayers && !navigationBlocked) {
-        event.preventDefault();
-        setConfirmation({ kind: 'players' });
-      } else if (code === 'KeyQ' && queue) {
-        event.preventDefault();
-        queue.open();
-      } else if (code === 'KeyE' && selectorAvailable) {
-        event.preventDefault();
-        onOpenSelector();
-      } else if (code === 'Space' && queue?.state) {
-        const state = queue.state;
-        if (queue.busy) return;
-        if (
-          !state.running &&
-          (navigationBlocked || !canModifyQueue(queue) || state.mode === 'manual' || state.cursor === null)
-        )
-          return;
-        event.preventDefault();
-        void queue.act({ action: state.running ? 'pause' : 'resume' });
-      } else if ((code === 'KeyN' || code === 'KeyP') && queue?.state) {
-        const state = queue.state;
-        if (navigationBlocked || !canModifyQueue(queue)) return;
-        const index = currentQueueIndex(state, queue.liveSetId);
-        const previous = code === 'KeyP';
-        if (
-          previous
-            ? index === null || index === 0
-            : !state.entries.length || (index !== null && index >= state.entries.length - 1)
-        )
-          return;
-        event.preventDefault();
-        void queue.act({ action: previous ? 'previous' : 'next' });
-      }
+      event.preventDefault();
+      void queue.act({ action: state.running ? 'pause' : 'resume' });
+    } else if ((code === 'KeyN' || code === 'KeyP') && queue?.state) {
+      const state = queue.state;
+      if (navigationBlocked || !canModifyQueue(queue)) return;
+      const index = currentQueueIndex(state, queue.liveSetId);
+      const previous = code === 'KeyP';
+      if (
+        previous
+          ? index === null || index === 0
+          : !state.entries.length || (index !== null && index >= state.entries.length - 1)
+      )
+        return;
+      event.preventDefault();
+      void queue.act({ action: previous ? 'previous' : 'next' });
     }
-    window.addEventListener('keydown', handleKeyDown, true);
-    return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [
-    enabled,
-    navigationBlocked,
-    selectorAvailable,
-    onOpenSelector,
-    onOpenPlayers,
-    onClearPlayers,
-    onPlayStinger,
-    queue,
-    confirming
-  ]);
+  });
+  useEffect(() => {
+    const dispatch = (event: KeyboardEvent) => {
+      if (!isTypingTarget(event.target)) handleKeyDown(event);
+    };
+    const dispatchFromEditor = (event: KeyboardEvent) => {
+      // Inputs and comboboxes can stop bubbling before the window sees the key.
+      if (isTypingTarget(event.target)) handleKeyDown(event);
+    };
+    window.addEventListener('keydown', dispatch);
+    document.addEventListener('keydown', dispatchFromEditor, true);
+    return () => {
+      window.removeEventListener('keydown', dispatch);
+      document.removeEventListener('keydown', dispatchFromEditor, true);
+    };
+  }, []);
   return {
     confirmation: confirmation?.kind,
     confirmationId: confirmation?.remoteId,

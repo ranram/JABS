@@ -162,16 +162,16 @@ export function StreamEditorPanel({
             customFont={customScoreboard?.typography.font}
           />
         </SimpleGrid>
-        <ScoreboardPhotoControls selectedSet={draft} logoSelectId={logoSelectId} isExhibition={isExhibition} />
-
         <StreamBroadcastControls
           logoSelectId={logoSelectId}
           selectedSet={draft}
           broadcast={draft.broadcast}
+          customScoresDefault={customScoreboard?.id === draft.customScoreboardId ? customScoreboard?.visibility.scores : undefined}
           isExhibition={isExhibition}
           logos={logos}
           onChange={onPatchBroadcast}
         />
+        <ScoreboardPhotoControls selectedSet={draft} logoSelectId={logoSelectId} isExhibition={isExhibition} />
       </Stack>
     </details>
   );

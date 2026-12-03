@@ -103,6 +103,7 @@ export const generatedCharacterRosters = {
     "Tagah"
   ],
   "marvel-tokon": [
+    "Champion",
     "Storm",
     "Magik",
     "Wolverine",
@@ -474,7 +475,9 @@ export const generatedCharacterRosters = {
     "Nemesis T-Type",
     "Vergil",
     "Phoenix Wright",
-    "Frank West"
+    "Frank West",
+    "Haggar",
+    "Viewtiful Joe"
   ],
   "super-smash-bros-melee": [
     "Mr. Game & Watch",
@@ -639,5 +642,17 @@ export const generatedCharacterRosters = {
     "Galvan",
     "Gouie",
     "Mina"
+  ],
+  "e-s-laf": [
+    "Main",
+    "Sisca",
+    "Qdora",
+    "Akamine",
+    "Tina",
+    "Saving Tina",
+    "Cecil",
+    "Alcott",
+    "Serena",
+    "Yagabi"
   ]
 } as const;

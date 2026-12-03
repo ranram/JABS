@@ -21,6 +21,14 @@ const logoAssetId = z
 
 export const broadcastPresentationSchema = z.object({
   seedsEnabled: z.boolean().optional(),
+  scoresVisible: z.boolean().optional(),
+  flagsVisible: z.boolean().optional(),
+  sponsorsVisible: z.boolean().optional(),
+  xHandlesVisible: z.boolean().optional(),
+  pronounsVisible: z.boolean().optional(),
+  roundVisible: z.boolean().optional(),
+  sponsorThemeColors: z.boolean().optional(),
+  customScoresVisible: z.boolean().optional(),
   infoBarEnabled: z.boolean().default(false),
   infoLeft: optionalDisplayText,
   infoRight: optionalDisplayText,

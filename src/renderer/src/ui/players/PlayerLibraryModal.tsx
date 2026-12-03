@@ -7,6 +7,7 @@ import { libraryPlayerSchema, playerLabel, type LibraryPlayer } from '@shared/pl
 import type { PlayerState, SelectedSetState } from '@shared/models';
 import { z } from 'zod';
 import { api } from '../../api';
+import { newLibraryPlayer } from './newLibraryPlayer';
 import { PlayerLibraryEditor } from './PlayerLibraryEditor';
 import { PlayerLibraryList } from './PlayerLibraryList';
 import { PlayerProfileLookup } from './PlayerProfileLookup';
@@ -27,18 +28,6 @@ import { PanelHeader } from '../PanelHeader';
 import './playerLibrary.css';
 import { PlayerPhotoFraming, PlayerPhotoFramingControls } from './PlayerPhotoFraming';
 
-function newPlayer(name = ''): LibraryPlayer {
-  return {
-    localId: crypto.randomUUID().replaceAll('-', ''),
-    playerId: null,
-    imported: { name, prefix: null, pronouns: null, xHandle: null, country: null, state: null, profileSlug: null },
-    overrides: {},
-    aliases: [],
-    games: [],
-    updatedAt: '',
-    seenAt: ''
-  };
-}
 const archiveSchema = z
   .object({
     format: z.literal('jabs-players'),
@@ -63,7 +52,7 @@ export function PlayerLibraryDialog({
     <Modal
       opened={opened}
       onClose={() => requestClose.current()}
-      title={t('players.title')}
+      title={t('players.database')}
       size="min(1440px, 96vw)"
       yOffset="3vh"
       xOffset="2vw"
@@ -245,7 +234,7 @@ function PlayerLibraryPanel({
       beginEditing(await api.libraryPlayer(resolved.localPlayerId));
       return;
     }
-    const record = newPlayer(subject.name);
+    const record = newLibraryPlayer(subject.name);
     record.playerId = subject.playerId ?? null;
     const games = record.games.filter((game) => game.gameKey !== gameKey);
     games.push({
@@ -400,7 +389,7 @@ function PlayerLibraryPanel({
       )}
       <div className="player-library-workspace">
         <PlayerLibraryList
-          onCreate={() => changeEditor(() => beginEditing(newPlayer()))}
+          onCreate={() => changeEditor(() => beginEditing(newLibraryPlayer()))}
           query={query}
           page={page}
           total={total}
@@ -522,7 +511,7 @@ function PlayerLibraryPanel({
               leftSection={<OperatorIcon icon={PlusIcon} />}
               variant="light"
               disabled={busy}
-              onClick={() => beginEditing(newPlayer())}
+              onClick={() => beginEditing(newLibraryPlayer())}
             >
               {t('players.add')}
             </Button>

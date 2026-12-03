@@ -8,9 +8,13 @@ import { DestructiveButton } from '../DestructiveButton';
 
 export function GraphicBackgroundControls({
   value,
+  title,
+  hint,
   onChange
 }: {
   value?: GraphicBackground;
+  title?: string;
+  hint?: string;
   onChange(background?: GraphicBackground): void;
 }) {
   const { t } = useTranslation('operator');
@@ -38,10 +42,10 @@ export function GraphicBackgroundControls({
   return (
     <Paper className="operator-inset" p="md" radius="md" withBorder>
       <Text fw={700} size="sm">
-        {t('graphicBackground.title')}
+        {title ?? t('graphicBackground.title')}
       </Text>
       <Text c="dimmed" size="xs" mb="sm">
-        {t('graphicBackground.hint')}
+        {hint ?? t('graphicBackground.hint')}
       </Text>
       <Group gap="xs" align="center">
         <FileButton
