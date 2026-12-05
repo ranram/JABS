@@ -261,6 +261,34 @@ export const en = {
       copied: 'Support email copied.',
       failed: 'JABS could not complete this action. Try again.'
     },
+    backup: {
+      create: 'Create backup',
+      restore: 'Restore backup',
+      createHint: 'Choose what to include. JABS saves it all in one ZIP. Your start.gg token and device pairing stay on this computer.',
+      restoreHint: 'Choose a JABS backup ZIP and review what you want to restore.',
+      choose: 'Choose ZIP',
+      chooseAnother: 'Choose another ZIP',
+      save: 'Save backup',
+      saved: 'Backup saved.',
+      prepare: 'Prepare restore',
+      ready: 'Restart JABS to restore your backup',
+      safetyCopy: 'On restart, JABS saves a safety copy here before it restores your data.',
+      restart: 'Restart and restore',
+      later: 'Restart later',
+      error: 'Backup or restore failed',
+      retry: 'Check the ZIP and destination folder, then try again.',
+      restored: 'Backup restored. Your safety copy is in the backup-recovery folder.',
+      restoreFailed: 'The restore could not finish. Your safety copy is in the backup-recovery folder.',
+      restoreNotStarted: 'JABS could not prepare the restore. Your current data is still in place. Check the ZIP and available disk space before trying again.',
+      editionMismatch: 'This ZIP came from another JABS edition. You can bring over player profiles and assets. Overlay settings and framing need the same edition.',
+      mergeHint: 'JABS adds missing profiles and merges artwork on restart. Files with the same path are replaced. Custom scoreboards stay with their edition.',
+      replaceHint: 'JABS saves a safety copy first. On restart, your selected settings and database data are replaced. Assets are merged, replacing files with the same name.',
+      parts: {
+        settings: { label: 'Settings and overlay layouts', hint: 'Appearance, custom scoreboards and saved overlay framing.' },
+        database: { label: 'SQLite database', hint: 'Players, character defaults, per-player framing and saved match data.', shared: 'Add player profiles and game defaults. Keep existing profiles and edition-specific placements.' },
+        assets: { label: 'Assets', hint: 'Character artwork, portraits, photos, logos, imported fonts and custom scoreboards.' }
+      }
+    },
     help: {
       title: 'Help',
       tutorials: 'Tutorials',
@@ -274,6 +302,10 @@ export const en = {
       failed: 'Could not open this guide. Try again from Help.',
       tokenLink: 'Open start.gg token instructions',
       guides: {
+        artworkImport: 'Download game artwork',
+        multistream: 'Run a multistream',
+        teamBattle: 'Score a team battle',
+        backupRestore: 'Back up and restore JABS',
         quickStart: 'Quick Start',
         tournament: 'Run a tournament',
         matchQueue: 'Use the Match Queue',
@@ -287,6 +319,15 @@ export const en = {
         scoreboard: 'Create a custom scoreboard'
       },
       steps: {
+        artworkChooseGame: { title: 'Choose a game', body: 'Pick the game you want artwork for. **Import Game Assets** becomes available in Media.' },
+        artworkDownload: { title: 'Preview and download a pack', body: 'Open **Media → Import Game Assets**. Choose a pack to preview its artwork and see who made it. Download the pack, fill in missing files, or import eye positions when offered.' },
+        multistreamQueue: { title: 'Assign matches to stations', body: 'Queue matches for the current event. Choose **2**, **3**, or **4** in Multistream. JABS fills the stations in queue order. Choose **Off** when you’re done.' },
+        multistreamReport: { title: 'Score the active matches', body: 'Use the score controls for each station and confirm the result before reporting. As each match finishes, the next match takes its station.' },
+        multistreamObs: { title: 'Add the scoreboards in OBS', body: 'Open **OBS Setup** and copy the Multistream URL. Add it as a 1920 × 1080 Browser Source above the game feeds. Each station sits over a 960 × 540 feed.' },
+        teamBattleSetup: { title: 'Set up your teams', body: 'Enter both team names, choose flags, and set starting points or stocks. A matching filename in the sponsors folder supplies the team logo.' },
+        teamBattleObs: { title: 'Put Team Battle on stream', body: 'Copy the Browser Source URL from **OBS Setup**. Update points or stocks in JABS as the exhibition goes on.' },
+        backupCreate: { title: 'Save a backup ZIP', body: 'Open **Help → Create backup**. Leave all three options checked for a full copy, or choose what you need. Save the ZIP somewhere you can reach from a spare computer.' },
+        backupApply: { title: 'Restore from a backup', body: 'Open **Help → Restore backup**, choose the ZIP, and review its contents. On restart, JABS saves a safety copy of your current data before applying the restore.' },
         queueAdd: {
           title: 'Add upcoming matches',
           body: 'Load a tournament and choose an event. In Set Selector, **Add match to queue** prepares matches without changing the stream. **Send to stream** starts an empty queue with the selected match. Queued **TBD** opponents fill in as the bracket updates.'
@@ -417,7 +458,7 @@ export const en = {
         },
         placements: {
           title: 'Fill in the placements',
-          body: 'Check the **eight players**, sponsors, characters, outfits, and flags. You can pick **saved players** from the name suggestions.'
+          body: 'Check the **players**, sponsors, characters, outfits, and flags. You can pick **saved players** from the name suggestions.'
         },
         topEightExport: {
           title: 'Adjust and export',
@@ -1622,9 +1663,9 @@ export const en = {
       participantCount: 'Number of participants',
       standingsLoaded: 'Loaded the final results for {{event}}. You can still edit each player.',
       standingsNotFinal:
-        'start.gg does not yet report eight finalized standings for this event. The manual Top 8 remains unchanged.',
+        'start.gg hasn’t published the full final standings for this event yet.',
       standingsNotConventional:
-        'This event does not use the conventional 1st, 2nd, 3rd, 4th, tied 5th, tied 7th order. The manual Top 8 remains unchanged.',
+        'These placements don’t fit the Top 8 layout. You can enter the results manually.',
       standingsFailed: 'JABS could not load this event’s finalized standings.',
       downloadPng: 'Download 1920×1080 PNG',
       downloadFailed: 'JABS could not generate the Top 8 PNG.',
@@ -1642,7 +1683,7 @@ export const en = {
       country: 'Country',
       displayFlag: 'Display flag',
       validation: {
-        entrantCount: 'Enter exactly eight players for the Top 8.',
+        entrantCount: 'Enter one to eight players.',
         placements:
           'Placements must use conventional double-elimination order: 1st, 2nd, 3rd, 4th, tied 5th, and tied 7th.',
         playerTag: 'Enter a name for every player.',

@@ -99,7 +99,7 @@ export function MultistreamPanel({
   }
 
   return (
-    <Paper className="panel" p="md" withBorder>
+    <Paper data-tutorial="multistream-panel" className="panel" p="md" withBorder>
       <Stack>
         {otherEvent && (
           <Alert color="yellow" role="status">
@@ -108,7 +108,7 @@ export function MultistreamPanel({
         )}
         <Group justify="space-between">
           <Group>
-            <Text fw={600} id="multistream-count">
+            <Text fw={600} id="multistream-count" data-tutorial="multistream-count">
               {t('multistream.count')}
             </Text>
             <SegmentedControl

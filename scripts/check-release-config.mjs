@@ -26,7 +26,7 @@ if (tag && tag !== `v${packageJson.version}`) {
   throw new Error(`The release tag must be v${packageJson.version}, matching the committed app version.`);
 }
 const prepareUpdater = process.argv.includes('--prepare-updater');
-if (process.argv.includes('--signed') || prepareUpdater) {
+if (process.argv.includes('--check-updater-key') || prepareUpdater) {
   if (!process.env.JABS_UPDATER_PUBLIC_KEY?.trim()) {
     throw new Error('Set the JABS_UPDATER_PUBLIC_KEY repository variable before building an update release.');
   }
@@ -42,10 +42,10 @@ if (process.argv.includes('--signed') || prepareUpdater) {
   ) {
     throw new Error('JABS_UPDATER_PUBLIC_KEY must contain the generated .pub file contents, not a path.');
   }
-  if (!process.env.TAURI_SIGNING_PRIVATE_KEY?.trim()) {
-    throw new Error('Set the TAURI_SIGNING_PRIVATE_KEY Actions secret before building an update release.');
-  }
   if (prepareUpdater) {
+    if (process.env.JABS_RELEASE_SIGNING_KEY_AVAILABLE !== 'true') {
+      throw new Error('Set JABS_RELEASE_SIGNING_KEY in the production-release environment before packaging.');
+    }
     // The bundler reads this config separately from the key embedded by Rust.
     tauri.plugins.updater.pubkey = publicKey;
     await writeFile(new URL('../src-tauri/tauri.conf.json', import.meta.url), `${JSON.stringify(tauri, null, 2)}\n`);

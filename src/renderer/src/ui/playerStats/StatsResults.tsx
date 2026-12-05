@@ -81,27 +81,11 @@ export function StatsResults({ stats, completedSetId, loading, error, linked, to
               </li>
             ))}
           </ol>
-        ) : (
+        ) : loading || (!error && !stats?.placementsError) ? (
           <p className="stats-empty">
-            {loading
-              ? t('stats.loading')
-              : error
-                ? t('stats.unavailable')
-                : !linked
-                  ? t('stats.linkProfile')
-                  : t('versus.noPlacements')}
+            {loading ? t('stats.loading') : !linked ? t('stats.linkProfile') : t('versus.noPlacements')}
           </p>
-        )}
-        {stats?.placementsError && (
-          <p className="stats-notice" role="status">
-            {t('stats.placementsUnavailable')}
-          </p>
-        )}
-        {error && stats && (
-          <p className="stats-notice" role="status">
-            {t('stats.unavailable')}
-          </p>
-        )}
+        ) : null}
       </section>
 
       {tournament && (
@@ -113,7 +97,7 @@ export function StatsResults({ stats, completedSetId, loading, error, linked, to
                 <DisplayText text={stats?.tournamentName ?? ''} />
               </span>
             </div>
-            {run.length > 0 && (
+            {stats?.runComplete && run.length > 0 && (
               <strong className="stats-record">
                 {wins}
                 <small>{t('versus.win')}</small>
@@ -149,17 +133,9 @@ export function StatsResults({ stats, completedSetId, loading, error, linked, to
                 </li>
               ))}
             </ol>
-          ) : (
-            <p className="stats-empty">
-              {loading
-                ? t('stats.loading')
-                : error
-                  ? t('stats.unavailable')
-                  : stats?.runError
-                    ? t('stats.runUnavailable')
-                    : t('stats.noMatches')}
-            </p>
-          )}
+          ) : loading || (!error && stats?.runComplete) ? (
+            <p className="stats-empty">{loading ? t('stats.loading') : t('stats.noMatches')}</p>
+          ) : null}
           {pageCount > 1 && (
             <p className="stats-notice">
               {t('stats.runPage', {
@@ -167,11 +143,6 @@ export function StatsResults({ stats, completedSetId, loading, error, linked, to
                 last: Math.min((page + 1) * runPageSize, run.length),
                 total: run.length
               })}
-            </p>
-          )}
-          {stats && !stats.runComplete && run.length > 0 && (
-            <p className="stats-notice" role="status">
-              {t('stats.incompleteRun')}
             </p>
           )}
         </section>

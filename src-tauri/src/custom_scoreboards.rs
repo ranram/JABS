@@ -73,6 +73,8 @@ pub struct ScoreboardFlagRegion {
     pub flag_slant: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clip_flag_to_frame: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub freeform_flag_size: Option<bool>,
 }
 
 fn default_x_handle() -> ScoreboardRegion {
@@ -475,6 +477,7 @@ fn flag_region(x: u32) -> ScoreboardFlagRegion {
         region: region(x, 28, 68, 46, "center"),
         flag_slant: None,
         clip_flag_to_frame: None,
+        freeform_flag_size: None,
     }
 }
 
@@ -561,6 +564,7 @@ mod tests {
         flag.region.height = 90;
         flag.flag_slant = Some(200);
         flag.clip_flag_to_frame = Some(true);
+        flag.freeform_flag_size = Some(true);
         let root = std::env::temp_dir().join(format!(
             "jabs-custom-colors-{}-{}",
             std::process::id(),

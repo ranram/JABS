@@ -194,6 +194,13 @@ fn read_allowlist_contents(path: &Path) -> Result<String, String> {
         .map_err(|_| "The moderation allowlist must be valid UTF-8 text.".to_owned())
 }
 
+pub(crate) fn validate_backup_allowlist(contents: &str) -> Result<(), String> {
+    if contents.len() as u64 > RUNTIME_ALLOWLIST_MAX_BYTES {
+        return Err("moderation.fileTooLarge".into());
+    }
+    parse_runtime_allowlist(contents).map(|_| ())
+}
+
 fn parse_runtime_allowlist(contents: &str) -> Result<HashSet<String>, String> {
     let mut entries = HashSet::new();
     for (index, line) in contents.lines().enumerate() {

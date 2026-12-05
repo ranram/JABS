@@ -94,6 +94,9 @@ export function TopEightCanvas({
     />
   ));
 
+  const shortField = cards.length < 8;
+  const rowBreak = cards.length <= 4 ? cards.length : 1 + Math.floor((cards.length - 1) / 2);
+
   return (
     <section
       ref={canvasRef}
@@ -135,7 +138,18 @@ export function TopEightCanvas({
           </div>
         )}
       </header>
-      {draft.style === 'mosaic' && (
+      {shortField && (
+        <div className="top8-placement-grid top8-short-grid">
+          {cards[0]}
+          {cards.length > 1 && (
+            <div className="top8-short-finalists">
+              <div>{cards.slice(1, rowBreak)}</div>
+              {rowBreak < cards.length && <div>{cards.slice(rowBreak)}</div>}
+            </div>
+          )}
+        </div>
+      )}
+      {!shortField && draft.style === 'mosaic' && (
         <div className="top8-placement-grid top8-mosaic-grid">
           {cards.map((card, index) => (
             <div key={index} className={`top8-mosaic-position position-${index + 1}`}>
@@ -144,7 +158,7 @@ export function TopEightCanvas({
           ))}
         </div>
       )}
-      {draft.style === 'neon' && (
+      {!shortField && draft.style === 'neon' && (
         <div className="top8-placement-grid top8-neon-grid">
           <div className="top8-neon-feature">{cards[0]}</div>
           <div className="top8-neon-finalists">{cards.slice(1)}</div>

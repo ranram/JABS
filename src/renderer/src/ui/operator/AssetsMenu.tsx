@@ -76,6 +76,7 @@ export function AssetsMenu({
             </Menu.Item>
           )}
           <Menu.Item
+            data-tutorial="import-game-assets"
             disabled={!game || !importGame || !isTauriRuntime()}
             leftSection={<OperatorIcon icon={DownloadSimpleIcon} />}
             onClick={() => setImportOpen(true)}

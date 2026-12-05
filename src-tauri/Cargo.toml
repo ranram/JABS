@@ -1,6 +1,6 @@
 [package]
 name = "jabs"
-version = "1.8.0"
+version = "1.8.1"
 description = "JABS — Just Another Bracketing System, a local-first fighting game bracket and OBS score manager."
 authors = ["JABS contributors"]
 license = "Apache-2.0"
@@ -40,6 +40,7 @@ tokio-rustls = { version = "=0.26.4", default-features = false, features = ["rin
 tower-http = { version = "=0.6.11", default-features = false, features = ["cors"] }
 unicode-normalization = { version = "=0.1.25", default-features = false, features = ["std"] }
 zeroize = "=1.9.0"
+zip = { version = "=9.9.0", default-features = false }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 keyring = { version = "=4.1.6", default-features = false, features = ["v1", "zbus-secret-service-keyring-store"] }

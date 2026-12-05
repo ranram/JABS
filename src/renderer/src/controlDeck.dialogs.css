@@ -92,10 +92,6 @@
   white-space: normal;
 }
 
-.set-action-content.opens-details {
-  grid-template-columns: 24px minmax(0, 1fr) auto;
-}
-
 .set-action-symbol {
   display: grid;
   place-items: center;
@@ -132,11 +128,6 @@
   --set-action-accent: #b2b6c8;
 }
 
-.set-action-arrow {
-  color: var(--set-action-accent);
-  opacity: 0.65;
-}
-
 .set-action-dialog .set-action-choice:hover:not(:disabled):not([data-loading]) {
   border-color: color-mix(in srgb, var(--set-action-accent) 55%, var(--operator-container-border));
   background: #2b2534;
@@ -149,10 +140,6 @@
 
 .set-action-choice:disabled :is(.set-action-title, .set-action-description, .set-action-symbol) {
   color: #a6a0b1;
-}
-
-.set-action-choice:disabled .set-action-arrow {
-  visibility: hidden;
 }
 
 .set-action-note {

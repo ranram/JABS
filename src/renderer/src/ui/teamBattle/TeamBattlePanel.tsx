@@ -58,7 +58,7 @@ export function TeamBattlePanel({
     }
   }
   return (
-    <Stack>
+    <Stack data-tutorial="team-battle-panel">
       {(failure || error) && (
         <Text role="alert" c="red">
           {failure || error}

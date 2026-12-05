@@ -277,6 +277,7 @@ it('keeps Player Stats results tied to the selected player', async () => {
 
   const second = deferred<PlayerStats>();
   transport.stats.mockReturnValue(second.promise);
+  transport.placementLogo.mockClear();
   window.history.replaceState({}, '', '/overlay/active/stats?player=2');
   await view.rerender();
   expect(view.container.querySelector('.victory-name')?.textContent).toBe('DRX KNEE');
@@ -284,6 +285,7 @@ it('keeps Player Stats results tied to the selected player', async () => {
   expect(view.container.querySelector('.stats-player-flag')?.getAttribute('src')).toBe(displayFlagUrl('KR', undefined));
   expect(view.container.querySelectorAll('.stats-placement-list li')).toHaveLength(0);
   expect(view.container.textContent).toContain('Loading tournament results');
+  expect(transport.placementLogo).not.toHaveBeenCalled();
   await act(async () => {
     const nextStats = stats(2);
     nextStats.placements[4].logoAssetId = undefined;
@@ -352,7 +354,7 @@ it('pages through a long run and restarts the page timer when the player changes
   );
   expect(view.container.querySelectorAll('.stats-run-list li')).toHaveLength(16);
   expect(view.container.textContent).toContain('Matches 1–16 of 19');
-  expect(view.container.textContent).toContain('Some matches could not be loaded');
+  expect(view.container.textContent).not.toContain('Some matches could not be loaded');
   await act(async () => {
     await vi.advanceTimersByTimeAsync(12_000);
   });

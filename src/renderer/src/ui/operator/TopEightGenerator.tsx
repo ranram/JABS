@@ -18,7 +18,7 @@ import type { CountryOption, LogoAsset } from '@shared/models';
 import { topEightPortraitLayer, type TopEightMediaLayer } from './topEightMediaPlacement';
 import { normalizeEventSlug } from '@shared/startgg';
 import {
-  hasConventionalTopEightPlacements,
+  hasSupportedTopEightPlacements,
   topEightStyleIds,
   topEightMediaModeIds,
   validateTopEightDraft
@@ -252,11 +252,11 @@ export function TopEightGenerator({
   }
 
   function importFinalStandings(result: Awaited<ReturnType<typeof api.eventStandings>>) {
-    if (!result.finalized || result.standings.length !== 8) {
+    if (!result.finalized) {
       setStandingsNotice({ text: t('operator:topEight.standingsNotFinal') });
       return;
     }
-    if (!hasConventionalTopEightPlacements(result.standings)) {
+    if (!hasSupportedTopEightPlacements(result.standings)) {
       setStandingsNotice({ text: t('operator:topEight.standingsNotConventional') });
       return;
     }

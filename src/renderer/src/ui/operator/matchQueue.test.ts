@@ -148,7 +148,7 @@ it('allows a TBD set to be added from its actions without sending it to stream',
   const actions = document.querySelector('.set-action-choices')!;
   const add = actions.querySelector<HTMLButtonElement>('.queue-choice')!;
   expect(add.querySelector('.set-action-title')?.textContent).toBe(i18n.t('operator:queue.add'));
-  expect(actions.querySelector('.stream-choice .set-action-arrow')).toBeNull();
+  expect(actions.querySelector('.set-action-arrow')).toBeNull();
   expect(add.disabled).toBe(false);
   expect(document.querySelector('[role=dialog]')?.textContent).toContain('TBD');
   await act(async () => add.click());

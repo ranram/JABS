@@ -14,6 +14,7 @@ import './ui/scoreboardThemes/fatalShift.css';
 import './controlDeck.css';
 import { trackObsSourceActivity } from './hooks/obsSourceActivity';
 import { trackRendererErrors } from './diagnostics';
+import { restoreBackupPreferences } from './ui/backup/backupPreferences';
 
 const stopErrorTracking = trackRendererErrors();
 import.meta.hot?.dispose(stopErrorTracking);
@@ -22,7 +23,7 @@ if (window.location.pathname.startsWith('/overlay')) {
   const stopTracking = trackObsSourceActivity();
   import.meta.hot?.dispose(stopTracking);
 }
-void initializeI18n().then(() => {
+void restoreBackupPreferences().then(initializeI18n).then(() => {
   createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       <MantineProvider theme={jabsTheme} defaultColorScheme="dark">

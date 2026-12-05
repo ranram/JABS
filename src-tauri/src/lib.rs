@@ -4,6 +4,7 @@ mod artwork_eye_positions;
 mod artwork_framing;
 mod character_framing_groups;
 mod appearance_preferences;
+mod backup;
 mod bracket_screen;
 mod catalogs;
 mod commentators;
@@ -253,6 +254,13 @@ pub fn run() {
             } else {
                 app_data_dir.join("moderation-allowlist.txt")
             };
+            let restored_preferences = backup::apply_pending(&app_data_dir, &database, &[
+                game_asset_directory.clone(), player_photo_directory.clone(),
+                player_photo_directory.with_file_name("player_headshots"), sponsor_directory.clone(),
+                logo_directory.clone(), custom_scoreboard_directory.clone(),
+                fonts::directory(&custom_scoreboard_directory),
+            ], &moderation_allowlist_path);
+            app.manage(backup::BackupState::new(restored_preferences));
             if let Err(error) =
                 moderation::initialize_runtime_allowlist(moderation_allowlist_path.clone())
             {
@@ -301,6 +309,11 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             app_updates::get_update_support,
             app_updates::restart_app,
+            backup::backup_save,
+            backup::backup_restored_preferences,
+            backup::backup_pick_restore,
+            backup::backup_stage_restore,
+            backup::backup_update_pending_preferences,
             get_api_port,
             mobile_link::mobile_link_status,
             mobile_link::mobile_link_set_bracket,

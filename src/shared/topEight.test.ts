@@ -5,6 +5,9 @@ describe('Top 8 model', () => {
   it('accepts a complete Top 8 and rejects duplicate placements', () => {
     const draft = createTopEightDraft();
     expect(validateTopEightDraft(draft)).toBeUndefined();
+    const six = draft.entrants.slice(0, 6);
+    expect(validateTopEightDraft({ ...draft, entrants: six })).toBeUndefined();
+    expect(validateTopEightDraft({ ...draft, entrants: [] })).toBe('entrantCount');
     draft.entrants[4] = { ...draft.entrants[4], placement: 2 };
     expect(validateTopEightDraft(draft)).toBe('placements');
   });

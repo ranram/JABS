@@ -189,6 +189,10 @@ fn map_event_standings(data: Value) -> Result<Value, ApiError> {
         .filter(|slug| !slug.is_empty())
         .map(|slug| format!("https://start.gg/{slug}"));
     let num_entrants = event.get("numEntrants").and_then(Value::as_u64).filter(|n| *n > 0);
+    // Registration can include people who never played. Count the published placings for a short bracket.
+    let ranked_count = standings_connection.get("pageInfo").and_then(|page| finite_u64(page.get("total")));
+    let expected = ranked_count.unwrap_or(8).min(8);
+    let complete_page = expected > 0 && standings.len() as u64 == expected;
     // Completed events can retain false isFinal flags on individual standings.
     let event_completed = event.get("state").and_then(Value::as_str) == Some("COMPLETED");
     Ok(json!({
@@ -197,11 +201,11 @@ fn map_event_standings(data: Value) -> Result<Value, ApiError> {
         "eventVideogameId": optional_object(event.get("videogame")).and_then(|game| game.get("id")).and_then(normalized_id),
         "eventState": event.get("state").and_then(normalized_id),
         "eventUrl": event_url,
-        "numEntrants": num_entrants,
+        "numEntrants": if event_completed && expected < 8 { ranked_count } else { num_entrants },
         "standings": standings,
-        "finalized": standings.len() == 8 && (event_completed || standings.iter().all(|standing| {
+        "finalized": complete_page && (event_completed || (expected == 8 && standings.iter().all(|standing| {
             standing.get("isFinal").and_then(Value::as_bool) == Some(true)
-        }))
+        })))
     }))
 }
 
@@ -460,6 +464,7 @@ pub async fn selected_set(
     let game_name = optional_object(set.get("event"))
         .and_then(|event| optional_object(event.get("videogame")))
         .and_then(|videogame| optional_text(videogame.get("name")));
+    runtime.player_stats.remember_event(set.get("event"));
     let mut selected_set = SelectedSet {
         report_baseline: None,
         reported_outcome: None,
@@ -1247,6 +1252,20 @@ mod tests {
         assert_eq!(map_event_standings(data.clone()).unwrap()["finalized"], true);
         data["event"]["state"] = json!("COMPLETED");
         data["event"]["standings"]["nodes"].as_array_mut().unwrap().pop();
+        assert_eq!(map_event_standings(data.clone()).unwrap()["finalized"], false);
+
+        // Fight for Glory, Fecha 1: eleven registered, six ranked, including two tied for fifth.
+        data["event"]["standings"]["nodes"].as_array_mut().unwrap().truncate(6);
+        data["event"]["numEntrants"] = json!(11);
+        data["event"]["standings"]["pageInfo"] = json!({ "total": 6 });
+        let short = map_event_standings(data.clone()).unwrap();
+        assert_eq!(short["finalized"], true);
+        assert_eq!(short["numEntrants"], 6);
+        assert_eq!(short["standings"].as_array().unwrap().len(), 6);
+        data["event"]["state"] = json!("ACTIVE");
+        assert_eq!(map_event_standings(data.clone()).unwrap()["finalized"], false);
+        data["event"]["state"] = json!("COMPLETED");
+        data["event"]["standings"]["pageInfo"]["total"] = json!(11);
         assert_eq!(map_event_standings(data).unwrap()["finalized"], false);
     }
 

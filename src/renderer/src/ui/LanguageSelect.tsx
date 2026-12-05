@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { normalizeLocale, setLocale } from '../i18n';
 import { supportedLocales, type SupportedLocale } from '../i18n/resources';
+import { updatePendingBackupPreferences } from './backup/backupPreferences';
 
 type LanguageSelectProps = {
   compact?: boolean;
@@ -16,7 +17,10 @@ export function LanguageSelect({ compact = false }: LanguageSelectProps) {
       <select
         value={value}
         aria-label={t('language')}
-        onChange={(event) => void setLocale(event.target.value as SupportedLocale)}
+        onChange={(event) => {
+          void setLocale(event.target.value as SupportedLocale);
+          updatePendingBackupPreferences();
+        }}
       >
         {supportedLocales.map((locale) => (
           <option key={locale} value={locale}>

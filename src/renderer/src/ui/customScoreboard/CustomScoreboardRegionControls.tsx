@@ -20,6 +20,7 @@ export function CustomScoreboardRegionControls({ regionId, region, slantEnabled 
   const { t } = useTranslation('operator');
   const mirrorTarget = oppositeCustomScoreboardRegionId(regionId);
   const bounds = customScoreboardRegionBounds(regionId);
+  const isFlag = regionId.endsWith('Flag');
   const limits = {
     x: { min: bounds.x, max: bounds.x + bounds.width - region.width },
     y: { min: bounds.y, max: bounds.y + bounds.height - region.height },
@@ -35,9 +36,13 @@ export function CustomScoreboardRegionControls({ regionId, region, slantEnabled 
             label={field.toUpperCase()}
             {...limits[field]}
             value={region[field]}
-            disabled={field === 'width' && Boolean(region.flagSlant)}
             onChange={(value) => {
-              if (typeof value === 'number' && Number.isFinite(value)) onChange({ [field]: Math.round(value) });
+              if (typeof value !== 'number' || !Number.isFinite(value)) return;
+              const dimension = field === 'width' || field === 'height';
+              onChange({
+                [field]: Math.round(value),
+                ...(isFlag && dimension ? { freeformFlagSize: true } : {})
+              });
             }}
           />
         ))}
@@ -54,7 +59,7 @@ export function CustomScoreboardRegionControls({ regionId, region, slantEnabled 
           }}
         />
       </SimpleGrid>
-      {regionId.endsWith('Flag') && (
+      {isFlag && (
         <CustomScoreboardFlagControls slantEnabled={slantEnabled} key={regionId} regionId={regionId} region={region} onChange={onChange} />
       )}
       {mirrorTarget && (

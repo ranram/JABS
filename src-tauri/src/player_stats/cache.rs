@@ -1,6 +1,8 @@
-use super::{PlayerStats, StatsContext};
+use super::{PlayerStats, StatsContext, queries};
 use crate::{
-    local_server::secure_json, runtime::RuntimeState, startgg_placements::RecentPlacement,
+    local_server::secure_json,
+    runtime::RuntimeState,
+    startgg_placements::{TournamentLogo, tournament_image_urls},
 };
 use axum::{
     body::Body,
@@ -13,11 +15,14 @@ use futures_util::{
     future::{BoxFuture, Shared},
 };
 use jabs_startgg_client::{ApiError, api_error};
+use serde_json::{Value, json};
 use std::{
     collections::VecDeque,
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
+
+use tokio::sync::{Mutex as AsyncMutex, Semaphore};
 
 type Pending = Shared<BoxFuture<'static, Result<PlayerStats, ApiError>>>;
 struct Entry {
@@ -27,20 +32,30 @@ struct Entry {
     at: Instant,
 }
 struct Logo {
-    id: String,
-    url: String,
+    source: TournamentLogo,
+    pending: Arc<AsyncMutex<()>>,
     image: Option<(String, Vec<u8>)>,
 }
 #[derive(Default)]
 struct CacheState {
     entries: VecDeque<Entry>,
+    event: Option<(String, Value)>,
     epoch: u64,
 }
-#[derive(Default)]
 pub struct StatsCache {
     state: Mutex<CacheState>,
     logos: Mutex<VecDeque<Logo>>,
-    image_load: tokio::sync::Mutex<()>,
+    image_load: Semaphore,
+}
+
+impl Default for StatsCache {
+    fn default() -> Self {
+        Self {
+            state: Mutex::default(),
+            logos: Mutex::default(),
+            image_load: Semaphore::new(4),
+        }
+    }
 }
 
 impl StatsCache {
@@ -56,6 +71,25 @@ impl StatsCache {
         let mut state = self.state.lock().expect("Stats cache poisoned");
         state.epoch += 1;
         state.entries.clear();
+        state.event = None;
+    }
+
+    // Both OBS sources can use the event that arrived with the selected set.
+    pub fn remember_event(&self, event: Option<&Value>) {
+        let Some(event) = event else { return };
+        let Some(id) = event.get("id").and_then(crate::startgg::normalized_id) else { return };
+        if event.pointer("/videogame/id").and_then(crate::startgg::normalized_id).is_some()
+            && event.pointer("/tournament/id").and_then(crate::startgg::normalized_id).is_some()
+            && event.pointer("/tournament/name").and_then(Value::as_str).is_some()
+        {
+            self.state.lock().expect("Stats cache poisoned").event = Some((id, event.clone()));
+        }
+    }
+
+    pub(super) fn event(&self, id: &str) -> Option<Value> {
+        let state = self.state.lock().expect("Stats cache poisoned");
+        let (saved_id, event) = state.event.as_ref()?;
+        (id == saved_id).then(|| event.clone())
     }
 
     pub async fn load(
@@ -82,8 +116,13 @@ impl StatsCache {
         completed_set: Option<&str>,
         mut fetch: impl FnMut() -> Pending,
     ) -> Result<PlayerStats, ApiError> {
-        match self.load_with(context.clone(), completed_set, &mut fetch).await {
-            Err(error) if error.code == "stats-changed" => self.load_with(context, completed_set, fetch).await,
+        match self
+            .load_with(context.clone(), completed_set, &mut fetch)
+            .await
+        {
+            Err(error) if error.code == "stats-changed" => {
+                self.load_with(context, completed_set, fetch).await
+            }
             result => result,
         }
     }
@@ -99,7 +138,8 @@ impl StatsCache {
             if let Some(index) = state.entries.iter().position(|entry| {
                 entry.context == context
                     && entry.completed_set.as_deref() == completed_set
-                    && (entry.pending.peek().is_none() || entry.at.elapsed() < Duration::from_secs(60))
+                    && (entry.pending.peek().is_none()
+                        || entry.at.elapsed() < Duration::from_secs(60))
             }) {
                 let entry = state.entries.remove(index).unwrap();
                 let pending = entry.pending.clone();
@@ -132,54 +172,76 @@ impl StatsCache {
         result
     }
 
-    pub fn register_logos(&self, placements: &[RecentPlacement]) {
+    pub fn register_logo(&self, source: &TournamentLogo) {
         let mut logos = self.logos.lock().expect("Stats logos poisoned");
-        for placement in placements {
-            if let (Some(id), Some(url)) = (&placement.logo_asset_id, &placement.logo_url) {
-                let image = logos
-                    .iter()
-                    .position(|logo| logo.id == *id)
-                    .and_then(|index| logos.remove(index))
-                    .filter(|logo| logo.url == *url)
-                    .and_then(|logo| logo.image);
-                logos.push_back(Logo {
-                    id: id.clone(),
-                    url: url.clone(),
-                    image,
-                });
-            }
-        }
-        while logos.len() > 64 {
+        let logo = logos
+            .iter()
+            .position(|logo| logo.source.logo_asset_id == source.logo_asset_id)
+            .and_then(|index| logos.remove(index))
+            .unwrap_or_else(|| Logo {
+                source: source.clone(),
+                pending: Arc::default(),
+                image: None,
+            });
+        logos.push_back(logo);
+        if logos.len() > 64 {
             logos.pop_front();
         }
     }
 
     async fn image(&self, runtime: &RuntimeState, id: &str) -> Option<(String, Vec<u8>)> {
-        // Share pending downloads and cache up to 64 image URLs within a 24 MiB limit.
-        let _guard = self.image_load.lock().await;
-        let epoch = self.state.lock().ok()?.epoch;
-        let (url, cached) = self
+        let pending = self
             .logos
             .lock()
             .ok()?
             .iter()
-            .find(|logo| logo.id == id)
-            .map(|logo| (logo.url.clone(), logo.image.clone()))?;
+            .find(|logo| logo.source.logo_asset_id == id)?
+            .pending
+            .clone();
+        let _guard = pending.lock().await;
+        let epoch = self.state.lock().ok()?.epoch;
+        let (source, cached) = self
+            .logos
+            .lock()
+            .ok()?
+            .iter()
+            .find(|logo| logo.source.logo_asset_id == id)
+            .map(|logo| (logo.source.clone(), logo.image.clone()))?;
         if let Some(image) = cached {
             return Some(image);
         }
-        let image = runtime.startgg.tournament_image(&url).await.ok()?;
-        if !crate::catalogs::valid_raster_bytes(&image.1, &image.0) {
-            return None;
-        }
-        if self.state.lock().ok()?.epoch != epoch {
-            return None;
-        }
+
+        let _permit = self.image_load.acquire().await.ok()?;
+        let image = load_tournament_logo(
+            source.urls,
+            || async {
+                let Some(event_id) = source.event_id else {
+                    return vec![];
+                };
+                let response = crate::startgg::request::<Value>(
+                    runtime,
+                    queries::PLACEMENT_LOGO_FALLBACK,
+                    json!({ "eventId": event_id }),
+                )
+                .await;
+                response
+                    .ok()
+                    .and_then(|data| data.pointer("/event/tournament").map(tournament_image_urls))
+                    .unwrap_or_default()
+            },
+            |url| async move { runtime.startgg.tournament_image(&url).await.ok() },
+        )
+        .await?;
         {
+            let state = self.state.lock().ok()?;
+            if state.epoch != epoch {
+                // A refresh can invalidate the cache while the image is in flight.
+                return Some(image);
+            }
             let mut logos = self.logos.lock().ok()?;
             if let Some(logo) = logos
                 .iter_mut()
-                .find(|logo| logo.id == id && logo.url == url)
+                .find(|logo| logo.source.logo_asset_id == id)
             {
                 logo.image = Some(image.clone());
             }
@@ -201,6 +263,39 @@ impl StatsCache {
     }
 }
 
+async fn load_tournament_logo<F, L>(
+    profile_urls: Vec<String>,
+    fallback_urls: impl FnOnce() -> L,
+    mut fetch: impl FnMut(String) -> F,
+) -> Option<(String, Vec<u8>)>
+where
+    F: Future<Output = Option<(String, Vec<u8>)>>,
+    L: Future<Output = Vec<String>>,
+{
+    if let Some(image) = first_usable_logo(profile_urls.iter().cloned(), &mut fetch).await {
+        return Some(image);
+    }
+    let alternatives = fallback_urls()
+        .await
+        .into_iter()
+        .filter(|url| !profile_urls.contains(url));
+    first_usable_logo(alternatives, fetch).await
+}
+
+async fn first_usable_logo<F: Future<Output = Option<(String, Vec<u8>)>>>(
+    urls: impl IntoIterator<Item = String>,
+    mut fetch: impl FnMut(String) -> F,
+) -> Option<(String, Vec<u8>)> {
+    for url in urls {
+        if let Some(image) = fetch(url).await
+            && crate::catalogs::valid_raster_bytes(&image.1, &image.0)
+        {
+            return Some(image);
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -217,6 +312,48 @@ mod tests {
             placements_error: None,
             run_error: None,
         }
+    }
+
+    #[tokio::test]
+    async fn looks_up_alternatives_only_when_the_profile_logo_is_unusable_or_missing() {
+        for (profile, usable, expected) in [
+            (Some("profile"), true, vec!["profile"]),
+            (Some("profile"), false, vec!["profile", "lookup", "banner"]),
+            (None, false, vec!["lookup", "banner"]),
+        ] {
+            let attempted = std::cell::RefCell::new(vec![]);
+            let image = load_tournament_logo(
+                profile.map(str::to_owned).into_iter().collect(),
+                || {
+                    attempted.borrow_mut().push("lookup".into());
+                    std::future::ready(vec!["banner".into()])
+                },
+                |url| {
+                    let bytes = if url == "profile" && !usable {
+                        b"not a PNG".to_vec()
+                    } else {
+                        b"\x89PNG\r\n\x1a\n".to_vec()
+                    };
+                    attempted.borrow_mut().push(url);
+                    std::future::ready(Some(("image/png".into(), bytes)))
+                },
+            )
+            .await;
+            assert_eq!(attempted.into_inner(), expected);
+            assert_eq!(image.unwrap().1, b"\x89PNG\r\n\x1a\n");
+        }
+    }
+
+    #[test]
+    fn only_reuses_complete_metadata_from_the_matching_event() {
+        let cache = StatsCache::default();
+        let event = json!({"id": 12, "videogame": {"id": 34}, "tournament": {"id": 56, "name": "League"}});
+        cache.remember_event(Some(&event));
+        assert_eq!(cache.event("12"), Some(event));
+        cache.remember_event(Some(&json!({"id": 13, "tournament": {"name": "Other"}})));
+        assert!(cache.event("13").is_none());
+        cache.invalidate();
+        assert!(cache.event("12").is_none());
     }
 
     #[tokio::test]

@@ -131,13 +131,14 @@ it('imports standings and refreshes generator artwork', async () => {
   }));
   transport.scoreboards.mockResolvedValue({ scoreboards: [scoreboard] });
   transport.standings.mockResolvedValueOnce({
-    eventName: 'Funda Series',
+    eventName: 'Fecha 1 Online',
+    numEntrants: 6,
     eventState: 'COMPLETED',
     finalized: true,
-    standings: [1, 2, 3, 4, 5, 5, 7, 7].map((placement, index) => ({
+    standings: [1, 2, 3, 4, 5, 5].map((placement, index) => ({
       placement,
       name: `Finalist ${index + 1}`,
-      isFinal: index === 7
+      isFinal: true
     }))
   });
   let top!: ReturnType<typeof useTopEightDraft>;
@@ -184,9 +185,9 @@ it('imports standings and refreshes generator artwork', async () => {
   }
   const view = await mountView(() => h(Workspace));
   expect(transport.standings).toHaveBeenCalledWith('1724571');
-  expect(top.draft.tournamentName).toBe('Funda Series');
+  expect(top.draft.tournamentName).toBe('Fecha 1 Online');
   expect(top.draft.entrants.map(({ name }) => name)).toEqual(
-    Array.from({ length: 8 }, (_, index) => `Finalist ${index + 1}`)
+    Array.from({ length: 6 }, (_, index) => `Finalist ${index + 1}`)
   );
   const importAccordion = [...view.container.querySelectorAll<HTMLButtonElement>('button')].find(
     (button) => button.textContent === i18n.t('operator:topEight.loadFromStartgg')
@@ -221,6 +222,8 @@ it('imports standings and refreshes generator artwork', async () => {
     expect(view.container.querySelectorAll('.thumbnail-identity > .thumbnail-country-flag')).toHaveLength(2);
   }
   assertImages(1);
+  expect(view.container.querySelector('.top8-header-count')?.textContent).toBe('6 participants');
+  expect(view.container.querySelectorAll('.top8-short-grid .top8-card')).toHaveLength(6);
   transport.logo.mockImplementation(async (id: string) =>
     id === 'rails.png' ? 'data:image/png;base64,rails' : `data:image/png;base64,logo${transport.revision}`
   );
@@ -611,8 +614,8 @@ it('keeps generator drafts tied to the selected game and event', async () => {
   await view.unmount();
 }, 60_000);
 
-it.each(['game', 'event'] as const)(
-  'ignores a manual standings import after changing the selected %s',
+it.each(['game', 'event', 'unchanged'] as const)(
+  'loads six final standings by URL only in the original context (%s)',
   async (context) => {
     vi.useFakeTimers();
     await i18n.changeLanguage('en');
@@ -644,7 +647,7 @@ it.each(['game', 'event'] as const)(
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
         input,
-        'https://start.gg/tournament/example/event/singles'
+        'https://www.start.gg/tournament/fight-for-glory-league-guilty-gear-strive/event/guilty-gear-strive-fecha-1-online'
       );
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
@@ -654,22 +657,30 @@ it.each(['game', 'event'] as const)(
     await act(async () => button.click());
     expect(transport.standingsBySlug).toHaveBeenCalledOnce();
     if (context === 'game') await act(async () => controller.setGameContext('tekken-8', 'Tekken 8', 'tekken-8'));
-    else {
+    else if (context === 'event') {
       selectedEventId = 'another-event';
       await view.rerender();
     }
     await act(async () =>
       pending.resolve({
-        eventName: 'Old event',
-        eventGameName: 'Street Fighter 6',
+        eventName: 'Fecha 1 Online',
+        eventGameName: 'Guilty Gear: Strive',
+        numEntrants: 6,
         finalized: true,
-        standings: [1, 2, 3, 4, 5, 5, 7, 7].map((placement, index) => ({
+        standings: [1, 2, 3, 4, 5, 5].map((placement, index) => ({
           placement,
           name: `Finalist ${index + 1}`,
           isFinal: true
         }))
       })
     );
+    if (context === 'unchanged') {
+      expect(controller.draft.entrants).toHaveLength(6);
+      expect(controller.draft.tournamentName).toBe('Fecha 1 Online');
+      expect(controller.draft.participantCount).toBe(6);
+      expect(controller.draft.entrants[5].placement).toBe(5);
+      return;
+    }
     expect(controller.draft.tournamentName).toBe('Working graphic');
     expect(controller.draft.entrants[0].name).toBe('Player 1');
     if (context === 'game') expect(controller.draft.assetCatalogSlug).toBe('tekken-8');

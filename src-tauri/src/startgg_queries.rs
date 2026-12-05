@@ -50,6 +50,7 @@ query EventStandings($eventId: ID!) {
     state
     videogame { id name }
     standings(query: { page: 1, perPage: 8 }) {
+      pageInfo { total }
       nodes {
         placement
         isFinal
@@ -81,6 +82,7 @@ query EventStandingsBySlug($eventSlug: String!) {
     state
     videogame { id name }
     standings(query: { page: 1, perPage: 8 }) {
+      pageInfo { total }
       nodes {
         placement
         isFinal
@@ -123,7 +125,7 @@ query SetById($setId: ID!) {
     setGamesType
     displayScore
     fullRoundText
-    event { id videogame { id name } tournament { name } }
+    event { id videogame { id name } tournament { id name } }
     phaseGroup {
       id
       displayIdentifier

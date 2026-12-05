@@ -286,6 +286,14 @@ Use **Save player defaults** on an entrant to remember their character choices f
 
 Download the finished PNG from the toolbar. Top 8 graphics export at `1920×1080` and thumbnails at `1280×720`. You can return to an unfinished graphic after switching tabs. Download it before closing or updating JABS, since the complete graphic draft is only kept while JABS is open.
 
+## Back up or move a JABS setup
+
+Open **Help → Create backup** and leave all three options checked to save your settings, SQLite data, and assets in one ZIP. Settings include the saved overlay framing. The SQLite option includes players, their defaults, and saved match data. The assets option includes the artwork those placements use and any fonts you imported. Keep a copy of the ZIP somewhere you can reach from another computer.
+
+On the target computer, open **Help → Restore backup**, choose the ZIP, and select what to restore. When you restart, JABS saves a safety copy of your current data before applying the restore. Assets with matching paths are replaced. Other asset files stay in place. Your start.gg token and paired devices stay with their original installation.
+
+Use the same edition to move an entire setup, including FUNDA’s custom overlays. Between editions, JABS can bring over shared player profiles and artwork. Custom scoreboards stay with their edition.
+
 ## Troubleshooting and support
 
 - **Blank overlay:** check the Browser Source URL and active match, then use OBS's **Refresh cache of current page**. Winner & Champion needs a score leader or a confirmed result.

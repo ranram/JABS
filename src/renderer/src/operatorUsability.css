@@ -159,9 +159,9 @@
 }
 .operator-setup-context {
   min-width: 0;
-  color: #a7a1b3;
-  font-size: 12px;
-  font-weight: 400;
+  color: #d4cbdf;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 650;
   overflow-wrap: anywhere;
 }
 .live-controls-panel .quick-score {

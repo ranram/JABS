@@ -109,21 +109,23 @@ export function createTopEightDraft(gameId: GameId = 'street-fighter-6'): TopEig
   };
 }
 
-export function hasConventionalTopEightPlacements(
+export function hasSupportedTopEightPlacements(
   entrants: ReadonlyArray<Pick<TopEightEntrant, 'placement'>>
 ): boolean {
-  return (
-    entrants.length === conventionalTopEightPlacements.length &&
-    entrants.every((entrant, index) => entrant.placement === conventionalTopEightPlacements[index])
-  );
+  if (!entrants.length || entrants.length > 8) return false;
+  if (entrants.length === 8) {
+    return entrants.every((entrant, index) => entrant.placement === conventionalTopEightPlacements[index]);
+  }
+  // Short brackets can have unique or tied places. Preserve the published ranks.
+  return entrants.every(({ placement }, index) => placement === index + 1 || placement === entrants[index - 1]?.placement);
 }
 
 export function validateTopEightDraft(draft: TopEightDraft): TopEightValidationCode | undefined {
   if (draft.customEventUrl?.trim() && !customTopEightEventUrl(draft.customEventUrl)) return 'customEventUrl';
-  if (draft.entrants.length !== 8) {
+  if (!draft.entrants.length || draft.entrants.length > 8) {
     return 'entrantCount';
   }
-  if (!hasConventionalTopEightPlacements(draft.entrants)) {
+  if (!hasSupportedTopEightPlacements(draft.entrants)) {
     return 'placements';
   }
   if (draft.entrants.some((entrant) => !entrant.name.trim())) {

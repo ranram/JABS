@@ -41,6 +41,9 @@ export function localizedNativeError(error: unknown, fallback?: string): string 
   const defaultMessage = fallback ?? i18n.t('errors:nativeFailure');
   if (!message) return defaultMessage;
   const [code, argument] = message.split('|');
+  if (code === 'backup.restored' || code === 'backup.restoreFailed' || code === 'backup.restoreNotStarted') {
+    return i18n.t(`operator:${code}`);
+  }
   if (code === 'moderation.lineTooLong' || code === 'moderation.protectedEntry') {
     return i18n.t(`operator:${code}`, { line: argument });
   }

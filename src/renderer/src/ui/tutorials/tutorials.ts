@@ -1,6 +1,6 @@
 import type { en } from '../../i18n/catalogs/en';
 
-export type TutorialWorkspace = 'bracket' | 'custom-scoreboard' | 'overlays' | 'top-eight' | 'thumbnail';
+export type TutorialWorkspace = 'bracket' | 'custom-scoreboard' | 'overlays' | 'top-eight' | 'thumbnail' | 'multistream' | 'team-battle';
 export type TutorialStep = {
   id: keyof typeof en.operator.help.steps;
   target: string;
@@ -98,6 +98,23 @@ export const tutorials = {
     { id: 'assetLogos', target: target('assets') },
     { id: 'assetReload', target: target('reload-assets'), openMenu: 'assets' }
   ],
+  artworkImport: [
+    { id: 'artworkChooseGame', target: '.editor-panel', workspace: 'bracket' },
+    { id: 'artworkDownload', target: target('import-game-assets'), fallbackTarget: target('assets-menu'), openMenu: 'assets' }
+  ],
+  multistream: [
+    { id: 'multistreamQueue', target: target('multistream-count'), workspace: 'multistream' },
+    { id: 'multistreamReport', target: target('multistream-panel') },
+    { id: 'multistreamObs', target: target('multistream-panel') }
+  ],
+  teamBattle: [
+    { id: 'teamBattleSetup', target: target('team-battle-panel'), workspace: 'team-battle' },
+    { id: 'teamBattleObs', target: target('team-battle-panel') }
+  ],
+  backupRestore: [
+    { id: 'backupCreate', target: target('help') },
+    { id: 'backupApply', target: target('help') }
+  ],
   scoreboard: [
     { id: 'scoreboard', target: '.custom-scoreboard-library-controls', workspace: 'custom-scoreboard' },
     { id: 'scoreboardLayout', target: '.custom-scoreboard-workspace' },
@@ -116,6 +133,10 @@ export const tutorialIds = [
   'exhibition',
   'library',
   'folders',
+  'artworkImport',
+  'multistream',
+  'teamBattle',
+  'backupRestore',
   'media',
   'scoreboard',
   'topEight',

@@ -1,4 +1,5 @@
 use crate::{ApiError, StartggClient, api_error};
+use std::time::Duration;
 
 const MAX_IMAGE_BYTES: usize = 2 * 1024 * 1024;
 
@@ -23,7 +24,13 @@ impl StartggClient {
         }
         // CDN images have their own host and must not consume the GraphQL budget
         // or delay a score report while several placement logos are loading.
-        let mut response = self.client.get(url).send().await.map_err(|_| invalid())?;
+        let mut response = self
+            .client
+            .get(url)
+            .timeout(Duration::from_secs(5))
+            .send()
+            .await
+            .map_err(|_| invalid())?;
         if !response.status().is_success() {
             return Err(invalid());
         }

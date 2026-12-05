@@ -76,7 +76,6 @@ import {
   type ScoreboardPhotoSettings,
   type ScoreboardPhotoIdentity
 } from '@shared/scoreboardPhotos';
-import { localizedNativeError } from './i18n/nativeErrors';
 import {
   clearNativeStartggToken,
   copyOverlayUrl,
@@ -238,10 +237,7 @@ export const api = {
       { method: 'POST', body: JSON.stringify({ eventId, page }) },
       { decoder: playerImportPageSchema }
     ),
-  health: async () => {
-    const health = await request<AppHealth>('/api/health');
-    return { ...health, recoveryNotices: health.recoveryNotices.map((notice) => localizedNativeError(notice)) };
-  },
+  health: () => request<AppHealth>('/api/health'),
   logos: () => request<{ logos: LogoAsset[] }>('/api/assets/logos'),
   topEightFraming: (game: string) =>
     request(`/api/generators/top-eight/framing/${encodeURIComponent(game)}`, undefined, { decoder: topEightFramingSchema }),

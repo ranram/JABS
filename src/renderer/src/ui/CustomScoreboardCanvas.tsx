@@ -307,12 +307,12 @@ function slantedFlagStyle(
   { width, height, flagSlant, clipFlagToFrame, ...position }: CustomScoreboardRegion,
   side: 'one' | 'two'
 ): CSSProperties {
-  const cut = `${(60 * height / width) * (flagSlant ?? 0) / 100}%`;
+  const cut = `${Math.min(95, (60 * height / width) * (flagSlant ?? 0) / 100)}%`;
   return {
     ...(clipFlagToFrame ? frameMaskStyle(frameUrl, { ...position, width, height }) : undefined),
     '--flag-cut': cut,
     '--flag-bleed': `${height * 0.24 / 19.2}cqw`,
-    '--flag-edge-width': `${(width - height * 1.28) / 38.4}cqw`,
+    '--flag-edge-width': `${Math.max(0, width - height * 1.28) / 38.4}cqw`,
     clipPath: side === 'one'
       ? `polygon(0 0, calc(100% - ${cut}) 0, 100% 100%, ${cut} 100%)`
       : `polygon(${cut} 0, 100% 0, calc(100% - ${cut}) 100%, 0 100%)`

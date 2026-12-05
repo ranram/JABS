@@ -6,14 +6,24 @@ import { useTranslation } from 'react-i18next';
 import { tutorialIds, type TutorialId, type TutorialWorkspace } from './tutorials';
 import type { TutorialPopover } from './runTutorial';
 import { ExternalLink } from '../operator/ExternalLink';
+import { BackupDialog } from '../backup/BackupDialog';
+import { isTauriRuntime } from '../../desktopRuntime';
 import { SupportDialog } from '../support/SupportDialog';
-import { OperatorIcon, QuestionIcon, BookOpenIcon, LifebuoyIcon, HeartIcon } from '../icons';
-
-const quickStartDismissalKey = 'jabs.quick-start.dismissed';
+import {
+  ArrowCounterClockwiseIcon,
+  BookOpenIcon,
+  FloppyDiskIcon,
+  HeartIcon,
+  LifebuoyIcon,
+  OperatorIcon,
+  QuestionIcon
+} from '../icons';
+import { quickStartDismissalKey, updatePendingBackupPreferences } from '../backup/backupPreferences';
 
 export function HelpMenu({ navigate }: { navigate(workspace: TutorialWorkspace): void }) {
   const { t, i18n } = useTranslation('operator');
   const [loading, setLoading] = useState(false);
+  const [backupMode, setBackupMode] = useState<'backup' | 'restore'>();
   const [supportOpened, setSupportOpened] = useState(false);
   const [popover, setPopover] = useState<TutorialPopover>();
   const current = useRef({ generation: 0, stop: undefined as (() => void) | undefined });
@@ -87,9 +97,23 @@ export function HelpMenu({ navigate }: { navigate(workspace: TutorialWorkspace):
             {t('help.title')}
           </Button>
         </Menu.Target>
-        <Menu.Dropdown>
+        <Menu.Dropdown mah="calc(100dvh - 40px)" style={{ overflowY: 'auto' }}>
           <Menu.Item onClick={() => setSupportOpened(true)} leftSection={<OperatorIcon icon={LifebuoyIcon} />}>
             {t('support.title')}
+          </Menu.Item>
+          <Menu.Item
+            disabled={!isTauriRuntime()}
+            onClick={() => setBackupMode('backup')}
+            leftSection={<OperatorIcon icon={FloppyDiskIcon} />}
+          >
+            {t('backup.create')}
+          </Menu.Item>
+          <Menu.Item
+            disabled={!isTauriRuntime()}
+            onClick={() => setBackupMode('restore')}
+            leftSection={<OperatorIcon icon={ArrowCounterClockwiseIcon} />}
+          >
+            {t('backup.restore')}
           </Menu.Item>
           <Menu.Divider />
           <Menu.Label>{t('help.tutorials')}</Menu.Label>
@@ -110,6 +134,7 @@ export function HelpMenu({ navigate }: { navigate(workspace: TutorialWorkspace):
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>
+      {backupMode && <BackupDialog mode={backupMode} onClose={() => setBackupMode(undefined)} />}
       <SupportDialog opened={supportOpened} onClose={() => setSupportOpened(false)} />
       {popover &&
         createPortal(
@@ -151,6 +176,7 @@ export function HelpMenu({ navigate }: { navigate(workspace: TutorialWorkspace):
 function rememberQuickStart() {
   try {
     window.localStorage.setItem(quickStartDismissalKey, 'true');
+    updatePendingBackupPreferences();
   } catch {
     // Dismissing the tour must still work if the preference cannot be saved.
   }

@@ -6,8 +6,8 @@ This manual covers development setup and architecture. Broadcast operation and m
 
 Install these tools before running from source:
 
-- Node.js `24.22.1` to match CI. Later 24.x releases and versions `26.12.1` or newer are supported.
-- pnpm `11.18.0` and Rust `1.97.1` or newer.
+- Node.js `24.23.0` to match CI. Later 24.x releases and versions `26.12.1` or newer are supported.
+- pnpm `11.29.0` and Rust `1.97.1` or newer.
 - The [Tauri 2 platform prerequisites](https://v2.tauri.app/start/prerequisites/). Linux also requires WebKitGTK `2.52.3` or newer.
 
 After switching Node versions, check `node --version` and `pnpm --version` in the terminal you use for JABS.

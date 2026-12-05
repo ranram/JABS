@@ -126,25 +126,20 @@ impl StartggClient {
     }
 
     async fn throttle(&self) {
+        // Tokio queues mutex waiters in arrival order. Keep our turn until a token
+        // refills so a later history page cannot repeatedly jump ahead of a live overlay.
+        let mut budget = self.request_budget.lock().await;
         loop {
-            let wait = {
-                let mut budget = self.request_budget.lock().await;
-                let now = Instant::now();
-                let replenished = budget.available
-                    + now.duration_since(budget.last_refill).as_secs_f64() / REFILL_INTERVAL.as_secs_f64();
-                budget.available = replenished.min(BURST_CAPACITY);
-                budget.last_refill = now;
-                if budget.available >= 1.0 {
-                    budget.available -= 1.0;
-                    None
-                } else {
-                    Some(REFILL_INTERVAL.mul_f64(1.0 - budget.available))
-                }
-            };
-            match wait {
-                Some(wait) => tokio::time::sleep(wait).await,
-                None => return,
+            let now = Instant::now();
+            let replenished = budget.available
+                + now.duration_since(budget.last_refill).as_secs_f64() / REFILL_INTERVAL.as_secs_f64();
+            budget.available = replenished.min(BURST_CAPACITY);
+            budget.last_refill = now;
+            if budget.available >= 1.0 {
+                budget.available -= 1.0;
+                return;
             }
+            tokio::time::sleep(REFILL_INTERVAL.mul_f64(1.0 - budget.available)).await;
         }
     }
 }

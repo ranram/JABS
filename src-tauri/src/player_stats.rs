@@ -137,19 +137,20 @@ async fn load(
     };
     let metadata = match &context.event_id {
         Some(event_id) => {
-            crate::startgg::request::<Value>(
-                runtime,
-                queries::CONTEXT,
-                json!({"eventId": event_id}),
-            )
-            .await
+            if let Some(event) = runtime.player_stats.event(event_id) {
+                Ok(event)
+            } else {
+                crate::startgg::request::<Value>(runtime, queries::CONTEXT, json!({ "eventId": event_id }))
+                    .await
+                    .map(|response| response["event"].clone())
+            }
         }
         None => Ok(Value::Null),
     };
     let game_id = metadata
         .as_ref()
         .ok()
-        .and_then(|data| data.pointer("/event/videogame/id"))
+        .and_then(|data| data.pointer("/videogame/id"))
         .and_then(normalized_id)
         .or_else(|| {
             (context.event_id.is_some()
@@ -159,7 +160,7 @@ async fn load(
     let tournament = metadata
         .as_ref()
         .ok()
-        .and_then(|data| data.pointer("/event/tournament"));
+        .and_then(|data| data.get("tournament"));
     let tournament_id = tournament
         .and_then(|value| value.get("id"))
         .and_then(normalized_id);
@@ -188,7 +189,9 @@ async fn load(
             Some(player) => match crate::startgg_placements::recent_placements(player, game_id.as_deref(), placement_limit)
             {
                 Ok(placements) => {
-                    runtime.player_stats.register_logos(&placements);
+                    for logo in placements.iter().filter_map(|placement| placement.logo.as_ref()) {
+                        runtime.player_stats.register_logo(logo);
+                    }
                     stats.placements = placements;
                 }
                 Err(error) => stats.placements_error = Some(stats_error(error)),

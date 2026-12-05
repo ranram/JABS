@@ -53,7 +53,11 @@ pub fn router() -> Router<Arc<RuntimeState>> {
 }
 
 fn root(runtime: &RuntimeState) -> PathBuf {
-    runtime.custom_scoreboard_directory.with_file_name("fonts")
+    directory(&runtime.custom_scoreboard_directory)
+}
+
+pub(crate) fn directory(custom_scoreboard_directory: &Path) -> PathBuf {
+    custom_scoreboard_directory.with_file_name("fonts")
 }
 
 async fn list(State(runtime): State<Arc<RuntimeState>>) -> Response {

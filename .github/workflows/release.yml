@@ -27,23 +27,53 @@ jobs:
       contents: read
 
     steps:
+      - name: Validate release ref
+        env:
+          JABS_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          JABS_RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+        run: |
+          case "$GITHUB_REF" in
+            "refs/heads/$JABS_DEFAULT_BRANCH"|"refs/tags/$JABS_RELEASE_TAG") ;;
+            *) echo "Run this workflow from the default branch or the requested release tag." >&2; exit 1 ;;
+          esac
+
       - name: Check out source
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Verify release commit
+        env:
+          JABS_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          JABS_RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+        run: |
+          git merge-base --is-ancestor HEAD "refs/remotes/origin/$JABS_DEFAULT_BRANCH" || {
+            echo "The release commit must be in the default branch history." >&2
+            exit 1
+          }
+
+          tag_ref="refs/tags/$JABS_RELEASE_TAG"
+          if git show-ref --verify --quiet "$tag_ref" &&
+            [ "$(git rev-parse "$tag_ref^{commit}")" != "$(git rev-parse HEAD)" ]; then
+            echo "The release tag already points to a different commit." >&2
+            exit 1
+          fi
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           run_install: false
 
       - name: Install Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
-          node-version: 24.22.1
+          node-version: 24.23.0
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: 1.97.1
 
@@ -66,12 +96,11 @@ jobs:
       - name: Install dependencies from the lockfile
         run: pnpm install --frozen-lockfile
 
-      - name: Validate release version and updater signing setup
+      - name: Validate release version and updater public key
         env:
           JABS_RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
           JABS_UPDATER_PUBLIC_KEY: ${{ vars.JABS_UPDATER_PUBLIC_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-        run: node scripts/check-release-config.mjs --signed
+        run: node scripts/check-release-config.mjs --check-updater-key
 
       - name: Validate the Rust lockfile before Cargo can execute build scripts
         run: pnpm run rust-lock:check
@@ -91,6 +120,7 @@ jobs:
   release:
     name: Build ${{ matrix.name }}
     needs: [verify, security]
+    environment: production-release
     strategy:
       fail-fast: false
       matrix:
@@ -118,22 +148,24 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           run_install: false
 
       - name: Install Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
-          node-version: 24.22.1
+          node-version: 24.23.0
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: 1.97.1
           targets: ${{ matrix.rust_targets }}
@@ -165,19 +197,20 @@ jobs:
         env:
           JABS_RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
           JABS_UPDATER_PUBLIC_KEY: ${{ vars.JABS_UPDATER_PUBLIC_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          JABS_RELEASE_SIGNING_KEY_AVAILABLE: ${{ secrets.JABS_RELEASE_SIGNING_KEY != '' }}
         run: node scripts/check-release-config.mjs --prepare-updater
 
       - name: Build packages and create a draft release
-        uses: tauri-apps/tauri-action@v1
+        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APPLE_SIGNING_IDENTITY: ${{ startsWith(matrix.platform, 'macos') && '-' || '' }}
           JABS_UPDATER_PUBLIC_KEY: ${{ vars.JABS_UPDATER_PUBLIC_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.JABS_RELEASE_SIGNING_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.JABS_RELEASE_SIGNING_KEY_PASSWORD }}
         with:
           tauriScript: pnpm tauri
+          releaseCommitish: ${{ github.sha }}
           tagName: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
           releaseName: JABS ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
           releaseBody: |

@@ -25,6 +25,7 @@ import type { BracketController } from './operator/bracketController';
 import { useQuickScoreActions } from './operator/useQuickScoreActions';
 import { OperatorTopbar } from './operator/OperatorTopbar';
 import { useOperatorNotifications } from './operator/useOperatorNotifications';
+import { showRecoveryNotices } from './operator/operatorNotice';
 import { errorMessage, localizedReadinessReason } from './operator/operatorUtils';
 import { useStreamDraftAutosave } from './operator/useStreamDraftAutosave';
 import { useAssetCatalogReload } from './operator/useAssetCatalogReload';
@@ -101,7 +102,7 @@ export function OperatorDashboard() {
         setTokenSessionOnly(tokenStatus.sessionOnly);
         setRecentTournaments(recentResponse.tournaments);
         setApiPort(health.port);
-        if (health.recoveryNotices.length) setMessage(health.recoveryNotices.join(' '), 'warning');
+        showRecoveryNotices(health.recoveryNotices, setMessage);
       })
       .catch((error: unknown) => {
         setMessage(error instanceof Error ? error.message : t('errors:localSettings'), 'error');

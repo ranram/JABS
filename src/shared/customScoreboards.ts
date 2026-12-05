@@ -3,8 +3,9 @@ import { z } from 'zod';
 import { scoreboardFontSchema } from './fonts';
 
 export const defaultCustomScoreboardFont = 'bebas-neue';
-export const maxCustomScoreboardFlagSlant = 200
-export const customScoreboardSlantedFlagRatio = 2.38
+export const maxCustomScoreboardFlagSlant = 200;
+export const customScoreboardSlantedFlagRatio = 2.38;
+export const customScoreboardRectangularFlagRatio = 68 / 46;
 
 export const customScoreboardRegionIds = [
   'playerOneFlag',
@@ -49,7 +50,8 @@ const regionSchema = z
 
 const flagRegionSchema = regionSchema.safeExtend({
   flagSlant: z.number().int().min(0).max(maxCustomScoreboardFlagSlant).optional(),
-  clipFlagToFrame: z.boolean().optional()
+  clipFlagToFrame: z.boolean().optional(),
+  freeformFlagSize: z.boolean().optional()
 })
 
 const playerElementRegionsSchema = z.object({
@@ -174,7 +176,7 @@ export function customScoreboardRegion(
   const location = playerRegionLocations[id];
   if (location) {
     const side = scoreboard.playerElements[location.side];
-    if (location.element === 'flag' && side.flag.flagSlant) return clampCustomScoreboardRegion(id, side.flag)
+    if (location.element === 'flag' && side.flag.flagSlant) return clampCustomScoreboardRegion(id, side.flag);
     const region = side[location.element];
     if (!region && location.element === 'sponsorLogo') {
       const name = side.name;
@@ -258,11 +260,12 @@ export function clampCustomScoreboardRegion(
 ): CustomScoreboardRegion {
   const bounds = customScoreboardRegionBounds(id);
   const height = Math.max(20, Math.min(bounds.height, region.height));
-  const requestedWidth = id.endsWith('Flag') && region.flagSlant
+  const lockedSlant = id.endsWith('Flag') && region.flagSlant && !region.freeformFlagSize;
+  const requestedWidth = lockedSlant
     ? Math.round(height * customScoreboardSlantedFlagRatio)
-    : region.width
+    : region.width;
   const width = Math.max(20, Math.min(bounds.width, requestedWidth));
-  const x = id === 'playerTwoFlag' && region.flagSlant ? region.x + region.width - width : region.x
+  const x = id === 'playerTwoFlag' && lockedSlant ? region.x + region.width - width : region.x;
   return {
     ...region,
     width,

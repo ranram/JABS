@@ -15,6 +15,12 @@ query PlayerStatsPlacements($playerId: ID!, $videogameId: ID, $limit: Int!) {
 }
 "#;
 
+pub const PLACEMENT_LOGO_FALLBACK: &str = r#"
+query PlayerStatsPlacementLogo($eventId: ID!) {
+  event(id: $eventId) { tournament { images { type url } } }
+}
+"#;
+
 const SET_FIELDS: &str = r#"
 fragment StatsSet on Set {
   id state completedAt winnerId fullRoundText

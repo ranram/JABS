@@ -267,6 +267,34 @@ export const es419 = {
       copied: 'Correo de soporte copiado.',
       failed: 'JABS no pudo completar esta acción. Inténtalo de nuevo.'
     },
+    backup: {
+      create: 'Crear copia de seguridad',
+      restore: 'Restaurar copia de seguridad',
+      createHint: 'Elige qué guardar. JABS reúne todo en un ZIP. Tu token de start.gg y los dispositivos vinculados quedan en esta computadora.',
+      restoreHint: 'Elige un ZIP de JABS y revisa qué quieres restaurar.',
+      choose: 'Elegir ZIP',
+      chooseAnother: 'Elegir otro ZIP',
+      save: 'Guardar copia',
+      saved: 'Se guardó la copia de seguridad.',
+      prepare: 'Preparar restauración',
+      ready: 'Reinicia JABS para restaurar la copia',
+      safetyCopy: 'Al reiniciar, JABS guarda aquí una copia de tus datos antes de restaurarlos.',
+      restart: 'Reiniciar y restaurar',
+      later: 'Reiniciar después',
+      error: 'Falló la copia o la restauración',
+      retry: 'Revisa el ZIP y la carpeta de destino e inténtalo de nuevo.',
+      restored: 'Se restauró la copia. Encontrarás tus datos anteriores en la carpeta backup-recovery.',
+      restoreFailed: 'No se pudo completar la restauración. Encontrarás tu copia de seguridad en la carpeta backup-recovery.',
+      restoreNotStarted: 'JABS no pudo preparar la restauración. Tus datos actuales siguen intactos. Revisa el ZIP y el espacio disponible antes de volver a intentarlo.',
+      editionMismatch: 'Este ZIP viene de otra edición de JABS. Puedes importar perfiles y recursos. Los ajustes y encuadres de las superposiciones requieren la misma edición.',
+      mergeHint: 'JABS agrega los perfiles que faltan y combina las imágenes al reiniciar. Los archivos con la misma ruta se reemplazan. Los marcadores personalizados quedan en su edición.',
+      replaceHint: 'JABS guarda una copia de tus datos primero. Al reiniciar, se reemplazan los ajustes y datos seleccionados. Los recursos se combinan y se reemplazan los archivos con el mismo nombre.',
+      parts: {
+        settings: { label: 'Ajustes y diseños de superposiciones', hint: 'Apariencia, marcadores personalizados y encuadres guardados.' },
+        database: { label: 'Base de datos SQLite', hint: 'Jugadores, personajes predeterminados, encuadres por jugador y partidas guardadas.', shared: 'Agrega perfiles y preferencias de juego. Conserva los perfiles y encuadres de esta edición.' },
+        assets: { label: 'Recursos', hint: 'Imágenes de personajes, retratos, fotos, logos, fuentes importadas y marcadores personalizados.' }
+      }
+    },
     help: {
       title: 'Ayuda',
       tutorials: 'Tutoriales',
@@ -280,6 +308,10 @@ export const es419 = {
       failed: 'No se pudo abrir esta guía. Inténtalo de nuevo desde Ayuda.',
       tokenLink: 'Abrir las instrucciones de tokens de start.gg',
       guides: {
+        artworkImport: 'Descargar imágenes de un juego',
+        multistream: 'Usar Multistream',
+        teamBattle: 'Llevar el marcador de Team Battle',
+        backupRestore: 'Crear y restaurar copias de JABS',
         quickStart: 'Primeros pasos',
         tournament: 'Organizar un torneo',
         matchQueue: 'Usar la cola de partidas',
@@ -293,6 +325,15 @@ export const es419 = {
         scoreboard: 'Crear un marcador personalizado'
       },
       steps: {
+        artworkChooseGame: { title: 'Elige un juego', body: 'Selecciona el juego para el que quieres imágenes. Así se habilita **Importar recursos del juego** en Recursos.' },
+        artworkDownload: { title: 'Revisa y descarga un paquete', body: 'Abre **Recursos → Importar recursos del juego**. Elige un paquete para ver las imágenes y los créditos. Descarga el paquete, completa los archivos que faltan o importa las posiciones de los ojos si están disponibles.' },
+        multistreamQueue: { title: 'Asigna partidas a las estaciones', body: 'Agrega partidas del evento actual a la cola. Elige **2**, **3** o **4** en Multistream. JABS llena las estaciones en el orden de la cola. Elige **Desactivado** al terminar.' },
+        multistreamReport: { title: 'Lleva el marcador de cada partida', body: 'Usa los controles de cada estación y confirma el resultado antes de reportarlo. Cuando termina una partida, la siguiente ocupa su estación.' },
+        multistreamObs: { title: 'Agrega los marcadores en OBS', body: 'Abre **Configuración de OBS** y copia el enlace de Multistream. Agrégalo como fuente de navegador de 1920 × 1080 encima de las capturas de juego. Cada estación corresponde a una captura de 960 × 540.' },
+        teamBattleSetup: { title: 'Configura los equipos', body: 'Escribe los nombres, elige las banderas y fija los puntos o vidas iniciales. JABS busca el logo del equipo por nombre de archivo en la carpeta sponsors.' },
+        teamBattleObs: { title: 'Muestra Team Battle en la transmisión', body: 'Copia el enlace de la fuente de navegador desde **Configuración de OBS**. Actualiza los puntos o vidas en JABS durante la exhibición.' },
+        backupCreate: { title: 'Guarda una copia en ZIP', body: 'Abre **Ayuda → Crear copia de seguridad**. Deja marcadas las tres opciones para guardar todo, o elige lo que necesites. Guarda el ZIP en un lugar al que puedas acceder desde otra computadora.' },
+        backupApply: { title: 'Restaura una copia', body: 'Abre **Ayuda → Restaurar copia de seguridad**, elige el ZIP y revisa su contenido. Al reiniciar, JABS guarda una copia de tus datos actuales antes de aplicar la restauración.' },
         queueAdd: {
           title: 'Agrega las próximas partidas',
           body: 'Carga un torneo y elige un evento. En el selector, **Agregar partida a la cola** prepara partidas sin cambiar la transmisión. **Enviar a transmisión** inicia una cola vacía con esa partida. Los rivales **por definir** se completan cuando se actualiza el bracket.'
@@ -423,7 +464,7 @@ export const es419 = {
         },
         placements: {
           title: 'Completa los puestos',
-          body: 'Revisa los **ocho jugadores**, patrocinadores, personajes, atuendos y banderas. Puedes elegir **jugadores guardados** entre las sugerencias de nombres.'
+          body: 'Revisa los **jugadores**, patrocinadores, personajes, atuendos y banderas. Puedes elegir **jugadores guardados** entre las sugerencias de nombres.'
         },
         topEightExport: {
           title: 'Ajusta y exporta',
@@ -1656,9 +1697,9 @@ export const es419 = {
       framingSaveFailed: 'No se pudo guardar el encuadre de este personaje para futuros gráficos.',
       participantCount: 'Número de participantes',
       standingsLoaded: 'Se cargaron los resultados finales de {{event}}. Puedes editar los datos de cada jugador.',
-      standingsNotFinal: 'start.gg todavía no reporta top 8 finalizado para este evento. El Top 8 manual no cambió.',
+      standingsNotFinal: 'start.gg todavía no ha publicado todos los resultados finales de este evento.',
       standingsNotConventional:
-        'Este evento no usa el orden convencional de 1.º, 2.º, 3.º, 4.º, dos 5.º y dos 7.º. El Top 8 manual no cambió.',
+        'Estas posiciones no encajan en el formato del Top 8. Puedes ingresar los resultados a mano.',
       standingsFailed: 'JABS no pudo cargar las posiciones finalizadas de este evento.',
       downloadPng: 'Descargar PNG 1920×1080',
       downloadFailed: 'JABS no pudo generar el PNG del Top 8.',
@@ -1676,7 +1717,7 @@ export const es419 = {
       country: 'País',
       displayFlag: 'Bandera mostrada',
       validation: {
-        entrantCount: 'Ingresa exactamente ocho jugadores para el Top 8.',
+        entrantCount: 'Ingresa de uno a ocho jugadores.',
         placements:
           'Las posiciones deben usar el orden convencional de doble eliminación: 1.º, 2.º, 3.º, 4.º, dos 5.º y dos 7.º.',
         playerTag: 'Ingresa un nombre para cada jugador.',

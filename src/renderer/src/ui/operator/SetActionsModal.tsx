@@ -14,7 +14,6 @@ import { DestructiveButton } from '../DestructiveButton';
 import { phaseContext, setPhaseContext, localizedReadinessReason } from './operatorUtils';
 import {
   ArrowCounterClockwiseIcon,
-  ArrowRightIcon,
   CheckCircleIcon,
   CheckIcon,
   ListNumbersIcon,
@@ -162,7 +161,6 @@ export function SetActionsModal({
                 icon={ListNumbersIcon}
                 title={t(quickScoreLoading ? 'operator:setActions.loading' : 'operator:setActions.quick')}
                 description={t('operator:setActions.quickHelp')}
-                opensDetails
               />
             </Button>
             {queueAction && (
@@ -345,19 +343,9 @@ export function SetActionsModal({
   );
 }
 
-function SetActionLabel({
-  icon,
-  title,
-  description,
-  opensDetails = false
-}: {
-  icon: Icon;
-  title: string;
-  description: string;
-  opensDetails?: boolean;
-}) {
+function SetActionLabel({ icon, title, description }: { icon: Icon; title: string; description: string }) {
   return (
-    <span className={`set-action-content${opensDetails ? ' opens-details' : ''}`}>
+    <span className="set-action-content">
       <span className="set-action-symbol">
         <OperatorIcon icon={icon} size={20} />
       </span>
@@ -365,11 +353,6 @@ function SetActionLabel({
         <span className="set-action-title">{title}</span>
         <span className="set-action-description">{description}</span>
       </span>
-      {opensDetails && (
-        <span className="set-action-arrow">
-          <OperatorIcon icon={ArrowRightIcon} size={15} />
-        </span>
-      )}
     </span>
   );
 }

@@ -104,7 +104,9 @@ it('advances Help guides with a real Next click without touching token fields', 
   navigate.mockClear();
   await act(async () => button('Help', view.container).click());
   const guides = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].map((item) => item.textContent);
-  expect(guides.slice(1, 7)).toEqual([
+  expect(guides.slice(1, 9)).toEqual([
+    'Create backup',
+    'Restore backup',
     'Quick Start',
     'Connect a start.gg token',
     'Run a tournament',
@@ -112,6 +114,9 @@ it('advances Help guides with a real Next click without touching token fields', 
     'Run an exhibition',
     'Use the Player Library'
   ]);
+  expect(guides).toEqual(expect.arrayContaining([
+    'Download game artwork', 'Run a multistream', 'Score a team battle', 'Back up and restore JABS'
+  ]));
   await act(async () => {
     [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
       .find((item) => item.textContent === 'Connect a start.gg token')!

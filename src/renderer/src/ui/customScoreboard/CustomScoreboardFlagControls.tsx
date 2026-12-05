@@ -1,9 +1,9 @@
 import { Checkbox, Group, Slider, Stack, Text } from '@mantine/core';
-import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   customScoreboardRegionBounds,
   clampCustomScoreboardRegion,
+  customScoreboardRectangularFlagRatio,
   customScoreboardSlantedFlagRatio,
   maxCustomScoreboardFlagSlant,
   type CustomScoreboardRegion,
@@ -19,12 +19,7 @@ type Props = {
 
 export function CustomScoreboardFlagControls({ regionId, region, slantEnabled = true, onChange }: Props) {
   const { t } = useTranslation('operator');
-  const sizing = useRef({ ratio: region.width / region.height, width: region.width, height: region.height });
-  // Keep the aspect ratio stable through rounded slider updates; manual W/H edits set a new ratio.
-  if (region.width !== sizing.current.width || region.height !== sizing.current.height) {
-    sizing.current = { ratio: region.width / region.height, width: region.width, height: region.height };
-  }
-  const ratio = region.flagSlant ? customScoreboardSlantedFlagRatio : sizing.current.ratio
+  const ratio = region.flagSlant ? customScoreboardSlantedFlagRatio : customScoreboardRectangularFlagRatio;
   const bounds = customScoreboardRegionBounds(regionId);
   const minimum = Math.max(20, Math.ceil(20 / ratio));
   const maximum = Math.min(bounds.height, Math.floor(bounds.width / ratio));
@@ -45,14 +40,13 @@ export function CustomScoreboardFlagControls({ regionId, region, slantEnabled = 
         thumbLabel={t('customScoreboard.flagSize')}
         label={(height) => `${Math.round(height * ratio)} × ${height} px`}
         onChange={(height) => {
-          const width = Math.max(20, Math.min(bounds.width, Math.round(height * ratio)));
-          sizing.current.width = width;
-          sizing.current.height = height;
+          const width = Math.round(height * ratio);
           onChange(
             clampCustomScoreboardRegion(regionId, {
               ...region,
               width,
               height,
+              freeformFlagSize: undefined,
               x: Math.round(region.x + (region.width - width) / 2),
               y: Math.round(region.y + (region.height - height) / 2)
             })
