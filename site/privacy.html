@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy Policy | JABS Quick Score</title>
+    <link rel="icon" href="favicon.ico" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <a href="index.html"><img class="logo" src="assets/logo.svg" alt="JABS home" /></a>
+    </header>
+    <main>
+      <section class="privacy-policy" aria-labelledby="privacy-title">
+        <h1 id="privacy-title">Privacy Policy</h1>
+        <p>This policy covers JABS Quick Score for Android and iPhone.</p>
+        <p>Quick Score communicates directly with start.gg or with the JABS Desktop computer you pair it with.</p>
+
+        <h2>Using start.gg</h2>
+        <p>
+          Quick Score uses the start.gg API token you provide to look up tournaments, events, player tags, and matches,
+          and to send the results you confirm. Requests sent to start.gg can include your token, tournament and match
+          identifiers, scores, and outcomes such as disqualifications. See
+          <a href="https://www.start.gg/about/privacy">the start.gg privacy policy</a> for how start.gg handles this
+          information. Contact start.gg or the tournament organizer about results already submitted.
+        </p>
+
+        <h2>Pairing with JABS Desktop</h2>
+        <p>
+          If you pair your phone with JABS Desktop, Quick Score asks for camera access to scan the pairing QR code. It
+          reads the code on your device. The paired apps exchange device credentials, tournament and match details,
+          player tags, queue information, and score updates over an encrypted connection on your local network. When you
+          use the paired device to look up sets or report results, JABS Desktop makes the start.gg requests. You can
+          revoke camera or local network permissions where available in your device settings.
+        </p>
+
+        <h2>Local storage and deletion</h2>
+        <p>
+          A saved start.gg token stays on your phone until you remove or replace it in Quick Score. Android protects the
+          saved token with Android Keystore-backed storage. On iPhone it is stored in the local Keychain with cloud sync
+          disabled. A session-only token is held in memory until you close the app or remove the token. Use Disconnect
+          in Quick Score or revoke the pairing in JABS Desktop to end access from a paired phone.
+        </p>
+        <p>
+          Quick Score stores a match ID and a review flag on your device while a report is pending. It clears the flag
+          when the report succeeds or when you review the set again after an interrupted submission. You can remove
+          remaining flags by clearing the app’s data on Android or deleting the app on iPhone.
+        </p>
+
+        <h2>Privacy questions and support</h2>
+        <p>
+          Email <a href="mailto:akatsatech@gmail.com">akatsatech@gmail.com</a> with privacy questions or to request
+          deletion of information you sent to support. If you email us, we use your email address, message, and any
+          attachments you choose to send to respond and follow up. Please leave API tokens out of support messages.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

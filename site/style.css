@@ -553,3 +553,31 @@ h3,
 .download-platform[hidden] {
   display: none;
 }
+
+.privacy-policy {
+  max-width: 70rem;
+  margin-inline: auto;
+}
+
+.privacy-policy h1,
+.privacy-policy h2 {
+  font-family: inherit;
+  line-height: 1.15;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.privacy-policy h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  margin: 0 0 1rem;
+}
+
+.privacy-policy h2 {
+  font-size: 1.375rem;
+  margin: 2rem 0 0.5rem;
+}
+
+.privacy-policy a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

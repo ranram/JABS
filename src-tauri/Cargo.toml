@@ -27,7 +27,7 @@ ring = "=0.17.14"
 rusqlite = { version = "=0.41.0", default-features = false, features = ["bundled"] }
 rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std"] }
 serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.151"
+serde_json = "=1.0.157"
 sha1 = "=0.10.7"
 sha2 = "=0.10.9"
 tauri = { version = "=2.11.6", features = [] }
