@@ -1,5 +1,7 @@
 import { useAppearanceStyle } from '../appearance/AppearanceProvider';
 import { ThumbnailName } from './ThumbnailName';
+import { VersusMark } from '../VersusMark';
+import crack from '../../assets/thumbnail-crack.svg';
 import { type CSSProperties, type Ref } from 'react';
 import type { GameProfile } from '@shared/gameProfiles';
 import type { ThumbnailDraft } from '@shared/thumbnail';
@@ -23,7 +25,6 @@ export function thumbnailTrustedText(draft: ThumbnailDraft): string[] {
     draft.headline,
     draft.players[0].sponsor ?? '',
     draft.players[0].name,
-    'VS',
     draft.players[1].sponsor ?? '',
     draft.players[1].name,
     'JABS broadcast graphic',
@@ -45,6 +46,7 @@ type ThumbnailCanvasProps = {
 };
 
 type ThumbnailStyle = CSSProperties & {
+  '--appearance-secondary'?: string;
   '--thumbnail-accent': string;
   '--thumbnail-background': string;
   '--thumbnail-headline-color': string;
@@ -74,7 +76,7 @@ export function ThumbnailCanvas({
   return (
     <section
       ref={canvasRef}
-      className={`thumbnail-canvas thumbnail-style-${draft.style}${draft.background ? ' has-custom-background' : ''}`}
+      className={`thumbnail-canvas ${stylingProfile.overlay.themeClass} thumbnail-style-${draft.style}${draft.background ? ' has-custom-background' : ''}`}
       style={style}
     >
       {draft.background && (
@@ -103,9 +105,18 @@ export function ThumbnailCanvas({
           onSelectLayer={onSelectLayer}
           onPlacementChange={onPlacementChange}
         />
-        <div className="thumbnail-versus" data-export-text>
-          VS
-        </div>
+        {draft.showVersusMark && (
+          <>
+            <LoadedImage src={crack} className="thumbnail-crack" layer="foreground" />
+            <VersusMark
+              className="thumbnail-versus"
+              primary={style['--thumbnail-accent']}
+              accentOverride={style['--appearance-secondary']}
+              theme={stylingProfile.overlay.themeClass}
+              exportLayer
+            />
+          </>
+        )}
         <ThumbnailPlayer
           key={mediaInteractionKey(draft.players[1], [1, draft.assetCatalogSlug, draft.sourceSetId])}
           editable={editable}

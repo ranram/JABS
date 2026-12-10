@@ -2,6 +2,7 @@
   --versus-panel-width: 816px;
   --versus-rail-width: 24px;
   --versus-backdrop: #09090b;
+  --entrance-silhouette-lift: 0.36;
   --versus-info-font: Arial, 'Helvetica Neue', sans-serif;
   --versus-left: var(--appearance-primary, var(--game-accent, #ffd238));
   --versus-right: var(--appearance-secondary, var(--broadcast-right, #ff554d));
@@ -11,6 +12,25 @@
   font-family: 'JABS Bebas Neue', Impact, sans-serif;
   overflow: hidden;
   isolation: isolate;
+}
+
+.versus-stage {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+
+.versus-impact {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse at 50% 55%,
+    color-mix(in srgb, color-mix(in srgb, var(--versus-left), var(--versus-right)) 20%, white),
+    transparent 100%
+  );
 }
 
 .versus-atmosphere {
@@ -107,6 +127,7 @@
 }
 
 .versus-overlay.is-transparent-background {
+  --entrance-silhouette-lift: 0;
   background: transparent;
 }
 .versus-overlay.is-transparent-background .versus-atmosphere {
@@ -277,20 +298,24 @@
   text-overflow: ellipsis;
 }
 .versus-names {
+  --versus-name-gap: 48px;
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: stretch;
-  gap: 48px;
+  gap: var(--versus-name-gap);
   margin: 18px 0 8px;
   padding-bottom: 5px;
+}
+.versus-names.has-versus-mark {
+  --versus-name-gap: 80px;
 }
 /* Equal slots keep independently fitted names centered and both rules aligned. */
 .versus-names::before,
 .versus-names::after {
   position: absolute;
   bottom: 0;
-  width: calc(50% - 24px);
+  width: calc((100% - var(--versus-name-gap)) / 2);
   height: 5px;
   background: var(--versus-left);
   content: '';
@@ -301,6 +326,15 @@
 .versus-names::after {
   right: 0;
   background: var(--versus-right);
+}
+.versus-name-mark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--versus-name-gap) - 4px);
+  height: auto;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 .versus-identity {
   position: relative;

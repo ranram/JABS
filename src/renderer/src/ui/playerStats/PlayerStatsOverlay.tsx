@@ -7,9 +7,10 @@ import { resolveGameProfile } from '@shared/gameProfiles';
 import { useOverlayState } from '../../hooks/useOverlayState';
 import { useLogoAsset } from '../../hooks/useLogoAssetUrl';
 import { usePlayerStatsSettings } from '../../hooks/usePlayerStatsSettings';
-import { matchPlayerName, phaseAndRound } from '@shared/matchContext';
+import { isGrandFinalsLosersSide, phaseAndRound } from '@shared/matchContext';
 import { CatalogImage } from '../CatalogImage';
 import { DisplayText } from '../DisplayText';
+import { GrandFinalsPlayerTag } from '../GrandFinalsPlayerTag';
 import { useDisplayFlagLabel, displayFlagUrl } from '../overlayPlayerPresentation';
 import { ResultArtwork } from '../resultScreen/ResultArtwork';
 import { useVictoryTextFit } from '../resultScreen/useVictoryTextFit';
@@ -57,11 +58,12 @@ function PlayerStatsScreen({ slot }: { slot: StatsPlayer }) {
     ? (artwork.photoUrl ?? (ready ? playerPlaceholder : undefined))
     : undefined;
   const stats = usePlayerStats(selected, slot, reportRevision);
-  const name = player ? matchPlayerName(player, selected) : '';
+  const name = player?.name ?? '';
+  const fromLosers = Boolean(player && isGrandFinalsLosersSide(player, selected));
   const sponsor = player?.prefix?.trim() || player?.sponsor?.trim();
   const flagUrl = displayFlagUrl(player?.country, player?.displayFlag);
   const hasArtwork = Boolean(characterUrl || photoUrl);
-  const nameRef = useVictoryTextFit(settings ? JSON.stringify([sponsor, name, Boolean(flagUrl)]) : '', hasArtwork);
+  const nameRef = useVictoryTextFit(settings ? JSON.stringify([sponsor, name, fromLosers, Boolean(flagUrl)]) : '', hasArtwork);
   // Scores and network refreshes update the content without replaying the entrance.
   const key = JSON.stringify([slot, selected?.eventId, player?.entrantId, player?.playerId, player?.name]);
   const entrance = useOverlayEntrance(statsEntrance, Boolean(player && settings), ready && logo.ready, key);
@@ -115,7 +117,9 @@ function PlayerStatsScreen({ slot }: { slot: StatsPlayer }) {
                   </span>{' '}
                 </>
               )}
-              <DisplayText text={name} />
+              <GrandFinalsPlayerTag fromLosers={fromLosers} side={slot === 1 ? 'left' : 'right'}>
+                <DisplayText text={name} />
+              </GrandFinalsPlayerTag>
             </strong>
             <div className="stats-player-context">
               {settings.showSponsorLogo && artwork.sponsorUrl && (

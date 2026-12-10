@@ -13,6 +13,7 @@ export function ResultArtwork({
   photoFallbackUrl = playerPlaceholder,
   portraits = [],
   shadow = false,
+  fullCanvas = false,
   placement,
   editing
 }: {
@@ -21,6 +22,7 @@ export function ResultArtwork({
   photoFallbackUrl?: string;
   portraits?: CharacterPortrait[];
   shadow?: boolean;
+  fullCanvas?: boolean;
   placement?: PlayerMediaPlacement;
   editing?: {
     selected?: MediaLayerKind;
@@ -29,7 +31,7 @@ export function ResultArtwork({
     onChange(layer: MediaLayerKind, transform: MediaTransform): void;
   };
 }) {
-  return (
+  const hero = (
     <div
       className={`victory-hero${characterUrl && photoUrl ? ' has-both' : ''}${placement ? ' has-framing' : ''}`}
       aria-hidden={editing ? undefined : true}
@@ -75,6 +77,7 @@ export function ResultArtwork({
       )}
     </div>
   );
+  return fullCanvas ? <div className="victory-artwork-stage">{hero}</div> : hero;
 }
 
 function SubjectArtwork({

@@ -180,7 +180,7 @@ it('keeps Player Stats results tied to the selected player', async () => {
   state.selectedSet.round = 'Grand Final';
   state.selectedSet.winnersSideEntrantId = state.selectedSet.playerTwo.entrantId;
   await view.rerender();
-  expect(view.container.querySelector('.victory-name')?.textContent).toBe('WBG MENARD [L]');
+  expect(view.container.querySelector('.victory-name .grand-finals-losers-badge')?.textContent).toBe('L');
   state.selectedSet.round = 'Grand Final Reset';
   await view.rerender();
   expect(view.container.querySelector('.victory-name')?.textContent).toBe('WBG MENARD');
@@ -299,7 +299,7 @@ it('keeps Player Stats results tied to the selected player', async () => {
   state.selectedSet.round = 'Grand Finals';
   state.selectedSet.winnersSideEntrantId = state.selectedSet.playerOne.entrantId;
   await view.rerender();
-  expect(view.container.querySelector('.victory-name')?.textContent).toBe('DRX [L] KNEE');
+  expect(view.container.querySelector('.victory-name .grand-finals-losers-badge')?.textContent).toBe('L');
   state.selectedSet.round = 'Grand Finals Reset';
   await view.rerender();
   expect(view.container.querySelector('.victory-name')?.textContent).toBe('DRX KNEE');

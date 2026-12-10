@@ -148,19 +148,48 @@ main.top8-matchups-overlay .top8-matchups-column > h2 {
   background: color-mix(in srgb, var(--matchups-background) 88%, #05070d);
 }
 .top8-matchup-artwork {
+  container-type: size;
   position: absolute;
   inset: 0;
   overflow: hidden;
 }
-.top8-matchup-portrait img {
+.top8-matchup-character {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center top;
 }
-.top8-matchup-portrait img.is-flipped {
-  transform: scaleX(-1);
+.top8-matchup-character.is-framed {
+  position: absolute;
+  object-fit: fill;
+}
+
+.top8-matchup-photo-window {
+  position: absolute;
+  inset: 40% 0 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.top8-matchup-photo {
+  display: block;
+  width: 100%;
+  height: calc(100% / 0.6);
+  object-fit: contain;
+  object-position: left top;
+  transform: scale(1.12);
+  transform-origin: left top;
+}
+
+.top8-matchup-photo-window[data-position='center'] .top8-matchup-photo {
+  object-position: center top;
+  transform-origin: center top;
+}
+
+.top8-matchup-photo-window[data-position='right'] .top8-matchup-photo {
+  object-position: right top;
+  transform-origin: right top;
 }
 .top8-matchup-character-fallback {
   display: grid;

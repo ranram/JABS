@@ -86,46 +86,50 @@ function VersusPresentationContent({
   if (mode === 'waiting') return <main className={className} />;
   return (
     <main className={className} ref={entranceRef} style={appearanceStyle}>
-      <div className="versus-atmosphere" />
-      <VersusFrame tickers={tickers} preview={controls.preview} showRails={settings.showScrollingRails} />
-      <VersusPlayer
-        key={mediaInteractionKey(selectedSet.playerOne, [
-          0,
-          selectedSet.setId,
-          selectedSet.eventId,
-          selectedSet.assetCatalogSlug ?? selectedSet.gameId,
-          selectedSet.videogameId
-        ])}
-        index={0}
-        player={selectedSet.playerOne}
-        media={media[0]}
-        mediaReady={mediaReady}
-        settings={settings}
-        {...controls}
-      />
-      <VersusPlayer
-        key={mediaInteractionKey(selectedSet.playerTwo, [
-          1,
-          selectedSet.setId,
-          selectedSet.eventId,
-          selectedSet.assetCatalogSlug ?? selectedSet.gameId,
-          selectedSet.videogameId
-        ])}
-        index={1}
-        player={selectedSet.playerTwo}
-        media={media[1]}
-        mediaReady={mediaReady}
-        settings={settings}
-        {...controls}
-      />
-      <VersusMatchCard
-        set={selectedSet}
-        settings={settings}
-        history={history}
-        media={media}
-        rows={rows}
-        logoUrl={logoUrl}
-      />
+      <div className="versus-stage" data-entrance="versus-stage">
+        <div className="versus-atmosphere" />
+        <VersusFrame tickers={tickers} preview={controls.preview} showRails={settings.showScrollingRails} />
+        <VersusPlayer
+          key={mediaInteractionKey(selectedSet.playerOne, [
+            0,
+            selectedSet.setId,
+            selectedSet.eventId,
+            selectedSet.assetCatalogSlug ?? selectedSet.gameId,
+            selectedSet.videogameId
+          ])}
+          index={0}
+          player={selectedSet.playerOne}
+          media={media[0]}
+          mediaReady={mediaReady}
+          settings={settings}
+          {...controls}
+        />
+        <VersusPlayer
+          key={mediaInteractionKey(selectedSet.playerTwo, [
+            1,
+            selectedSet.setId,
+            selectedSet.eventId,
+            selectedSet.assetCatalogSlug ?? selectedSet.gameId,
+            selectedSet.videogameId
+          ])}
+          index={1}
+          player={selectedSet.playerTwo}
+          media={media[1]}
+          mediaReady={mediaReady}
+          settings={settings}
+          {...controls}
+        />
+        <VersusMatchCard
+          set={selectedSet}
+          settings={settings}
+          stylingProfile={profile}
+          history={history}
+          media={media}
+          rows={rows}
+          logoUrl={logoUrl}
+        />
+        <div className="versus-impact" data-entrance="versus-impact" aria-hidden="true" />
+      </div>
       {connectionError && <div className="overlay-connection-status">{t('status.reconnecting')}</div>}
     </main>
   );

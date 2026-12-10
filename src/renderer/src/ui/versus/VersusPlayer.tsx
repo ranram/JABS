@@ -45,7 +45,7 @@ export function VersusPlayer({
             placement={settings.mediaPlacements[index]}
             coordinateSpace={preview ? 'preview' : 'overlay'}
             characterEntrance={`image-${side}`}
-            photoEntrance={settings.mediaMode === 'combined' ? `photo-${side}` : `image-${side}`}
+            photoEntrance={settings.mediaMode === 'combined' ? `photo-${side}` : `solo-photo-${side}`}
             selectedLayer={selectedLayer?.player === index ? selectedLayer.layer : undefined}
             onSelect={preview && onSelectLayer ? (layer) => onSelectLayer(index, layer) : undefined}
             onChange={preview && onPlacementChange ? (layer, next) => onPlacementChange(index, layer, next) : undefined}

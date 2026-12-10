@@ -259,6 +259,7 @@ fn history_and_settings_writes_preserve_each_other_and_reject_stale_revisions() 
     let mut submitted: VersusScreenState = serde_json::from_value(stale.clone()).unwrap();
     submitted.show_background = false;
     submitted.show_match_backdrop = false;
+    submitted.show_versus_mark = false;
     submitted.logo_asset_id = Some("local.png".to_owned());
     submitted.stat_rows = vec!["seed".into(), "age".into()];
     submitted.show_head_to_head = false;
@@ -318,6 +319,7 @@ fn history_and_settings_writes_preserve_each_other_and_reject_stale_revisions() 
     assert!(restored.get("history").is_none());
     assert_eq!(restored["logoAssetId"], "local.png");
     assert_eq!(restored["showMatchBackdrop"], false);
+    assert_eq!(restored["showVersusMark"], false);
     assert_eq!(restored["statRows"], serde_json::json!(["seed", "age"]));
     assert_eq!(restored["showHeadToHead"], false);
     assert_eq!(restored["mediaMode"], "combined");

@@ -8,6 +8,7 @@ import { createTestOverlayState, createTestCustomScoreboard } from '@shared/test
 import { trackObsSourceActivity } from '../hooks/obsSourceActivity';
 import { useOverlayEntrance } from './useOverlayEntrance';
 import { scoreboardEntrance } from './scoreboardEntrance';
+import { versusEntrance } from './versusEntrance';
 import { highlightEntrance } from './resultScreen/highlightEntrance';
 import { CustomScoreboardCanvas } from './CustomScoreboardCanvas';
 import * as appearanceSettings from './appearance/AppearanceProvider';
@@ -91,6 +92,43 @@ it('delays entrances, cancels hidden sources and keeps playing after delay edits
   expect(animate).toHaveBeenCalledOnce();
   expect(running.revert).not.toHaveBeenCalled();
   await view.unmount();
+});
+
+it('reveals Versus character silhouettes and plays the landing impact only for photos', async () => {
+  const effects: Keyframe[][] = [];
+  vi.spyOn(Element.prototype, 'animate').mockImplementation((frames) => {
+    effects.push(frames as Keyframe[]);
+    return { cancel: vi.fn(), finished: new Promise(() => {}) } as unknown as Animation;
+  });
+  await mountHook(
+    () => useOverlayEntrance(versusEntrance, true),
+    false,
+    (ref) =>
+      h(
+        'main',
+        { ref },
+        ...['image-left', 'image-right', 'photo-left', 'versus-stage', 'versus-impact'].map((target) =>
+          h('div', { key: target, 'data-entrance': target })
+        )
+      )
+  );
+  expect(animate).toHaveBeenNthCalledWith(1, expect.any(HTMLElement), expect.objectContaining({
+    duration: 1700,
+    transform: expect.objectContaining({ duration: 950 }),
+    filter: expect.objectContaining({
+      from: expect.stringContaining('brightness(0) invert(var(--entrance-silhouette-lift, 0))'),
+      delay: 1800,
+      duration: 750
+    })
+  }));
+  expect(animate).toHaveBeenNthCalledWith(3, expect.any(HTMLElement), expect.objectContaining({ duration: 1550 }));
+  expect((animate.mock.calls[2] as unknown as [HTMLElement, { filter?: unknown }])[1].filter).toBeUndefined();
+  const [shake, flash] = effects;
+  expect(shake.map(({ offset }) => offset)).toEqual(
+    shake.map(({ offset }) => offset).sort((a, b) => Number(a) - Number(b))
+  );
+  expect(shake.at(-1)?.transform).toBe(shake[0].transform);
+  expect(flash.map(({ opacity }) => opacity).filter(Boolean)).toEqual([0.5]);
 });
 
 it('keeps Highlight entrances smooth and adds brief landing impacts with cleanup', async () => {

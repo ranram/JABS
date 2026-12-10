@@ -1,14 +1,17 @@
 import { DisplayText } from './DisplayText';
+import { GrandFinalsPlayerTag } from './GrandFinalsPlayerTag';
 
 export function ScoreboardPlayerName({
   name,
   sponsor,
+  fromLosers = false,
   side,
   prefixClassName,
   nameClassName
 }: {
   name: string;
   sponsor?: string;
+  fromLosers?: boolean;
   side: 'left' | 'right';
   prefixClassName?: string;
   nameClassName?: string;
@@ -21,9 +24,11 @@ export function ScoreboardPlayerName({
           <span className="scoreboard-name-separator"> | </span>
         </span>
       )}
-      <span className={nameClassName}>
-        <DisplayText text={name} />
-      </span>
+      <GrandFinalsPlayerTag fromLosers={fromLosers} side={side}>
+        <span className={nameClassName}>
+          <DisplayText text={name} />
+        </span>
+      </GrandFinalsPlayerTag>
       {sponsor && side === 'right' && (
         <span className={prefixClassName}>
           <span className="scoreboard-name-separator"> | </span>

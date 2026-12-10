@@ -1,5 +1,5 @@
 import type { EntranceCue } from '../overlayEntrance';
-import { highlightImpactCues } from './highlightImpacts';
+import { overlayImpactCues } from '../overlayImpacts';
 
 export const highlightConfettiAt = 2800;
 
@@ -26,4 +26,12 @@ const entrances: readonly EntranceCue[] = [
   { target: 'highlight-logo', from: { y: -80 }, delay: 150, duration: 350, fade: true }
 ];
 
-export const highlightEntrance: readonly EntranceCue[] = [...entrances, ...highlightImpactCues(entrances)];
+export const highlightEntrance: readonly EntranceCue[] = [
+  ...entrances,
+  ...overlayImpactCues(entrances, 'highlight-stage', 'highlight-impact', [
+    { targets: ['victory-character'], strength: 5, flash: 0.42 },
+    { targets: ['victory-photo'], strength: 6, flash: 0.5 },
+    { targets: ['highlight-name'], strength: 2, flash: 0 },
+    { targets: ['highlight-title'], strength: 8, flash: 0.6 }
+  ])
+];

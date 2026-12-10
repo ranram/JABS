@@ -129,13 +129,6 @@
   );
 }
 
-.thumbnail-player-one {
-  border-right: 0.12cqw solid rgba(255, 255, 255, 0.25);
-}
-.thumbnail-player-two {
-  border-left: 0.12cqw solid rgba(0, 0, 0, 0.38);
-}
-
 .thumbnail-subject {
   --duo-character-left: -10%;
   --duo-character-width: 110%;
@@ -367,27 +360,26 @@
   display: block;
 }
 
+.thumbnail-crack {
+  position: absolute;
+  z-index: 8;
+  top: 0;
+  left: 50%;
+  width: 19cqw;
+  height: 100%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
 .thumbnail-versus {
   position: absolute;
   z-index: 9;
   top: 50%;
   left: 50%;
-  margin-top: -4cqw;
-  margin-left: -7cqw;
-  display: grid;
-  width: 14cqw;
-  height: 8cqw;
-  place-items: center;
-  text-align: center;
-  color: white;
-  font-family: 'JABS Bungee Shade', 'JABS Anton', Impact, sans-serif;
-  font-size: calc(6.2cqw * var(--appearance-text-scale, 1));
-  font-style: normal;
-  line-height: 1;
-  text-shadow:
-    0.16cqw 0.16cqw 0 var(--thumbnail-background),
-    0 0 0.7cqw color-mix(in srgb, var(--thumbnail-accent) 86%, white),
-    0 0 1.4cqw var(--thumbnail-accent);
+  width: 19.5cqw;
+  height: auto;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 .thumbnail-canvas footer {

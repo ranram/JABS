@@ -1,4 +1,4 @@
-import { Paper, Select, Stack, Text } from '@mantine/core';
+import { Button, Paper, Select, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import type { GameCharacterAsset } from '@shared/models';
 import type { TopEightMatchupsState } from '@shared/topEightMatchups';
@@ -15,6 +15,8 @@ export function TopEightMatchupPlayerEditor({
   playerNumber,
   characters,
   assets,
+  hasCharacterPlacement,
+  onResetCharacterPlacement,
   onChange
 }: {
   player: Player;
@@ -23,6 +25,8 @@ export function TopEightMatchupPlayerEditor({
   playerNumber: number;
   characters: string[];
   assets: GameCharacterAsset[];
+  hasCharacterPlacement: boolean;
+  onResetCharacterPlacement(): void;
   onChange(patch: Partial<Player>): void;
 }) {
   const { t } = useTranslation('operator');
@@ -48,7 +52,7 @@ export function TopEightMatchupPlayerEditor({
           label={t('topEight.character')}
           value={player.character ?? null}
           data={characters}
-          onChange={(character) => onChange({ character: character || undefined, characterAssetId: undefined })}
+          onChange={(character) => onChange({ character: character || undefined, characterAssetId: undefined, characterPlacement: undefined })}
         />
         <CharacterOutfitSelect
           subject={player}
@@ -56,6 +60,11 @@ export function TopEightMatchupPlayerEditor({
           includePortraits
           onChange={(characterAssetId) => onChange({ characterAssetId })}
         />
+        {hasCharacterPlacement && (
+          <Button variant="default" onClick={onResetCharacterPlacement}>
+            {t('topEight.resetPlacement')}
+          </Button>
+        )}
       </Stack>
     </Paper>
   );

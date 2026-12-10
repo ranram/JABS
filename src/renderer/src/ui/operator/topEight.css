@@ -30,9 +30,10 @@
   --top8-accent: #f7b733;
   --top8-background: #19110c;
   --top8-headline-color: #fff;
+  --top8-border-width: 0px;
   position: relative;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   container-type: inline-size;
   width: 100%;
   aspect-ratio: 16 / 9;
@@ -40,6 +41,10 @@
   background: var(--top8-background);
   color: white;
   isolation: isolate;
+}
+
+.top8-canvas[data-top-eight-borders] {
+  --top8-border-width: 3px;
 }
 
 @media (min-width: 1600px) {
@@ -63,15 +68,17 @@
 }
 
 .top8-placement-grid {
-  --top8-seam: color-mix(in srgb, var(--top8-accent) 20%, var(--top8-background));
   position: relative;
   z-index: 1;
   grid-row: 2;
   display: grid;
   min-height: 0;
-  gap: 1px;
-  border-block-start: 1px solid var(--top8-seam);
-  background: var(--top8-seam);
+  gap: var(--top8-border-width);
+  border: var(--top8-border-width) solid var(--top8-accent);
+}
+
+.top8-canvas[data-top-eight-borders] .top8-placement-grid {
+  background: var(--top8-accent);
 }
 
 .top8-canvas-header {
@@ -79,6 +86,8 @@
   z-index: 5;
   grid-row: 1;
   min-width: 0;
+  border-block-start: var(--top8-border-width) solid var(--top8-accent);
+  border-inline: var(--top8-border-width) solid var(--top8-accent);
 }
 
 .top8-banner {
@@ -87,7 +96,7 @@
   display: grid;
   block-size: calc(100cqw / 12);
   box-sizing: border-box;
-  grid-template-columns: minmax(0, 17%) minmax(0, 1fr) minmax(0, 17%);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.8cqw;
   overflow: hidden;
@@ -115,15 +124,11 @@
   pointer-events: none;
 }
 
-.top8-banner-headline,
-.top8-banner-title {
+.top8-banner-headline {
   grid-row: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.top8-banner-headline {
   grid-column: 1;
   color: var(--top8-headline-color);
   font-family: 'JABS Bebas Neue', Impact, sans-serif;
@@ -133,23 +138,13 @@
   line-height: 1.1;
 }
 
-.top8-banner-title {
-  grid-column: 2;
-  font-family: 'JABS Bebas Neue', Impact, sans-serif;
-  font-size: calc(3.25cqw * var(--appearance-text-scale, 1));
-  font-weight: 400;
-  letter-spacing: 0.035em;
-  line-height: 1.16;
-  text-align: center;
-}
-
 .top8-event-logo {
   display: none;
   width: auto;
-  max-width: min(100%, 11cqw);
+  max-width: 11cqw;
   height: 7.15cqw;
   grid-row: 1;
-  grid-column: 3;
+  grid-column: 2;
   justify-self: end;
   object-fit: contain;
   object-position: right center;
@@ -159,15 +154,18 @@
   display: block;
 }
 
-.top8-header-details {
+.top8-canvas-footer {
+  grid-row: 3;
   display: flex;
   min-width: 0;
   align-items: baseline;
   justify-content: center;
   gap: 0.75em;
   padding: 0.3cqw 1.6cqw;
-  background-color: color-mix(in srgb, #e8edf6 86%, var(--top8-accent));
-  color: #181d29;
+  border-block-end: var(--top8-border-width) solid var(--top8-accent);
+  border-inline: var(--top8-border-width) solid var(--top8-accent);
+  background: var(--appearance-secondary, var(--top8-background));
+  color: var(--appearance-on-secondary, var(--top8-on-background, white));
   font-family: 'JABS Archivo Black', system-ui, sans-serif;
   font-size: calc(1.05cqw * var(--appearance-text-scale, 1));
   font-weight: 400;
@@ -176,22 +174,23 @@
   white-space: nowrap;
 }
 
-.top8-header-url {
+.top8-footer-url {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.top8-header-count {
+.top8-footer-count {
   flex: none;
   font-variant-numeric: tabular-nums;
 }
 
-.top8-header-separator {
+.top8-footer-separator {
   flex: 0 0 1px;
   align-self: center;
   height: 0.8em;
-  background: rgb(24 29 41 / 38%);
+  background: currentColor;
+  opacity: 0.38;
 }
 
 .top8-card {
@@ -418,12 +417,12 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   min-width: 0;
-  min-height: calc(4cqw * var(--appearance-text-scale, 1));
+  height: calc(5.65cqw * var(--appearance-text-scale, 1));
   background: var(--top8-background);
 }
 
 .top8-card.placement-1 .top8-card-copy {
-  min-height: calc(6.05cqw * var(--appearance-text-scale, 1));
+  height: calc(6.7cqw * var(--appearance-text-scale, 1));
 }
 
 .top8-card-player {
@@ -482,10 +481,9 @@
   font-size: calc(2.3cqw * var(--appearance-text-scale, 1));
   letter-spacing: -0.025em;
   line-height: 1;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
+  text-wrap: nowrap;
   text-transform: uppercase;
-  white-space: normal;
+  white-space: nowrap;
 }
 
 .top8-card-player.has-flag .top8-name-row,
@@ -582,11 +580,6 @@
   display: block;
 }
 
-/* Natural wrapping leaves more room for names that mix wider scripts with Latin. */
-.top8-mosaic .top8-name-row > strong:has(.display-text) {
-  text-wrap: wrap;
-}
-
 /* Mosaic: conventional ranking in an asymmetric but immediately scannable grid. */
 .top8-mosaic {
   background: linear-gradient(
@@ -609,7 +602,7 @@
   display: grid;
   min-width: 0;
   min-height: 0;
-  gap: 1px;
+  gap: var(--top8-border-width);
 }
 .top8-short-finalists {
   grid-auto-rows: minmax(0, 1fr);
@@ -691,7 +684,6 @@
 }
 
 .top8-neon-grid {
-  --top8-seam: color-mix(in srgb, var(--neon-cyan) 24%, var(--top8-background));
   grid-template-columns: minmax(0, 33fr) minmax(0, 67fr);
   grid-template-rows: minmax(0, 1fr);
 }
@@ -705,7 +697,7 @@
   min-width: 0;
   grid-template-columns: repeat(22, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 1px;
+  gap: var(--top8-border-width);
 }
 
 .top8-neon-finalists > .top8-card:nth-child(1) {

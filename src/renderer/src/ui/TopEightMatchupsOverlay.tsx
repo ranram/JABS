@@ -4,9 +4,9 @@ import { useLogoAssetUrl } from '../hooks/useLogoAssetUrl';
 import { useCatalogRevision } from '../hooks/useCatalogRevision';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TopEightMatchupsState } from '@shared/topEightMatchups';
+import { matchupCharacterFraming, matchupCharacterKey, type TopEightMatchupsState } from '@shared/topEightMatchups';
 import { selectedCharacterAssetId, selectedCharacterPortraitId } from '@shared/characterAssets';
-import { loadMatchupPortrait, positionPortrait, type MatchupPortrait } from '../characterPortraits';
+import { loadMatchupPortrait, type MatchupPortrait } from '../characterPortraits';
 import { resolveGameProfile } from '@shared/gameProfiles';
 import { api } from '../api';
 import { useTopEightMatchupsState } from '../hooks/useTopEightMatchupsState';
@@ -14,8 +14,11 @@ import { useBroadcastLogo } from '../hooks/useBroadcastLogo';
 import './operator/generatorFonts.css';
 import './topEightMatchupsOverlay.css';
 import { useOverlayEntrance } from './useOverlayEntrance';
-import { topEightMatchupsEntrance } from './topEightMatchupsEntrance';
+import { topEightMatchupsEntrance, topEightMatchupsPhotoEntrances } from './topEightMatchupsEntrance';
 import { BroadcastHeader } from './BroadcastHeader';
+import type { MediaTransform } from '@shared/mediaPlacement';
+import { TopEightMatchupArtwork } from './TopEightMatchupArtwork';
+import { useTopEightMatchupPhotos } from './useTopEightMatchupPhotos';
 
 export function TopEightMatchupsOverlay() {
   const { t } = useTranslation(['overlay', 'common']);
@@ -32,18 +35,27 @@ export function TopEightMatchupsOverlay() {
 function TopEightMatchupsPresentationContent({
   state,
   connectionError = false,
-  preview = false
+  preview = false,
+  onCharacterPlacementChange
 }: {
   state: TopEightMatchupsState;
   connectionError?: boolean;
   preview?: boolean;
+  onCharacterPlacementChange?(index: number, placement: MediaTransform): void;
 }) {
   const { t } = useTranslation(['overlay', 'common']);
   const appearanceStyle = useAppearanceStyle();
   const winnersLabel = useBracketLabel('winners');
   const losersLabel = useBracketLabel('losers');
   const { portraits, ready } = useTopEightMatchupPortraits(state);
-  const entranceRef = useOverlayEntrance(topEightMatchupsEntrance, !preview && state.matchups.length > 0, ready);
+  const { photos, photosReady } = useTopEightMatchupPhotos(state);
+  const [selectedArtwork, setSelectedArtwork] = useState<number>();
+  const framing = matchupCharacterFraming(state);
+  const placements = state.matchups.flatMap(({ players }) =>
+    players.map((player) => framing[matchupCharacterKey(state.assetCatalogSlug, player) ?? ''])
+  );
+  const entrances = state.showPlayerPhotos ? topEightMatchupsPhotoEntrances[state.photoPosition] : topEightMatchupsEntrance;
+  const entranceRef = useOverlayEntrance(entrances, !preview && state.matchups.length > 0, ready && photosReady);
   const logoAssetId = useBroadcastLogo(state.logoAssetId, state.showTournamentLogo);
   const logoUrl = useLogoAssetUrl(logoAssetId);
   const profile = resolveGameProfile(state.stylingGameId);
@@ -71,6 +83,12 @@ function TopEightMatchupsPresentationContent({
         offset={0}
         portraits={portraits}
         portraitsReady={ready}
+        photos={photos}
+        placements={placements}
+        photoPosition={state.photoPosition}
+        selectedArtwork={selectedArtwork}
+        onArtworkSelect={setSelectedArtwork}
+        onCharacterPlacementChange={preview ? onCharacterPlacementChange : undefined}
         side="winners"
         flipPlayerTwo={state.flipPlayerTwoPortraits}
         portraitZoom={state.portraitZoom}
@@ -81,6 +99,12 @@ function TopEightMatchupsPresentationContent({
         offset={4}
         portraits={portraits}
         portraitsReady={ready}
+        photos={photos}
+        placements={placements}
+        photoPosition={state.photoPosition}
+        selectedArtwork={selectedArtwork}
+        onArtworkSelect={setSelectedArtwork}
+        onCharacterPlacementChange={preview ? onCharacterPlacementChange : undefined}
         side="losers"
         flipPlayerTwo={state.flipPlayerTwoPortraits}
         portraitZoom={state.portraitZoom}
@@ -95,6 +119,12 @@ function MatchupColumn({
   matchups,
   portraits,
   portraitsReady,
+  placements,
+  photos,
+  photoPosition,
+  selectedArtwork,
+  onArtworkSelect,
+  onCharacterPlacementChange,
   offset,
   side,
   flipPlayerTwo,
@@ -104,6 +134,12 @@ function MatchupColumn({
   matchups: TopEightMatchupsState['matchups'];
   portraits: Record<string, MatchupPortrait>;
   portraitsReady: boolean;
+  placements: Array<MediaTransform | undefined>;
+  photos: Array<string | undefined>;
+  photoPosition: TopEightMatchupsState['photoPosition'];
+  selectedArtwork?: number;
+  onArtworkSelect(index: number): void;
+  onCharacterPlacementChange?(index: number, placement: MediaTransform): void;
   offset: number;
   side: 'winners' | 'losers';
   flipPlayerTwo: boolean;
@@ -115,24 +151,41 @@ function MatchupColumn({
       {matchups.map((matchup, matchupIndex) => (
         <article className="top8-matchup" key={matchup.setId ?? `${side}-${matchupIndex}`}>
           {matchup.players.map((player, playerIndex) => {
-            const portrait = portraits[String(offset + matchupIndex * 2 + playerIndex)];
+            const index = offset + matchupIndex * 2 + playerIndex;
+            const portrait = portraits[String(index)];
+            const photo = photos[index];
             const sponsor = player.sponsor?.trim();
             const flipped = flipPlayerTwo && playerIndex === 1;
             return (
               <div className="top8-matchup-player" key={player.entrantId ?? `${player.name}-${playerIndex}`}>
                 <div className="top8-matchup-portrait">
                   {portrait ? (
-                    <div className="top8-matchup-artwork" data-entrance={`portrait-${offset + matchupIndex * 2 + playerIndex}`}>
-                      <img
-                        className={flipped ? 'is-flipped' : undefined}
-                        style={portraitPlacement(portrait, portraitZoom, flipped)}
-                        src={portrait.url}
-                        alt=""
-                      />
-                    </div>
+                    <TopEightMatchupArtwork
+                      portrait={portrait}
+                      zoom={portraitZoom}
+                      flip={flipped}
+                      index={index}
+                      playerName={player.name}
+                      placement={placements[index]}
+                      selected={selectedArtwork === index}
+                      onSelect={() => onArtworkSelect(index)}
+                      onChange={onCharacterPlacementChange
+                        ? (placement) => onCharacterPlacementChange(index, placement)
+                        : undefined}
+                    />
                   ) : portraitsReady && player.character ? (
                     <span className="top8-matchup-character-fallback"><DisplayText text={player.character} /></span>
                   ) : null}
+                  {photo && (
+                    <div className="top8-matchup-photo-window" data-position={photoPosition}>
+                      <img
+                        className="top8-matchup-photo"
+                        data-entrance={`matchup-photo-${index}`}
+                        src={photo}
+                        alt=""
+                      />
+                    </div>
+                  )}
                 </div>
                 <div className={`top8-matchup-identity${sponsor ? ' has-sponsor' : ''}`}>
                   {sponsor && <small><DisplayText text={sponsor} /></small>}
@@ -146,20 +199,6 @@ function MatchupColumn({
       ))}
     </section>
   );
-}
-
-function portraitPlacement(portrait: MatchupPortrait, zoom: number, flipped: boolean): CSSProperties | undefined {
-  const { framing } = portrait;
-  if (!framing) return undefined;
-  const { width, height, left, top } = positionPortrait(framing, zoom / 100, flipped);
-  return {
-    position: 'absolute',
-    objectFit: 'fill',
-    width: `${width * 100}%`,
-    height: `${height * 100}%`,
-    left: `${left * 100}%`,
-    top: `${top * 100}%`
-  };
 }
 
 function useTopEightMatchupPortraits(state: TopEightMatchupsState) {

@@ -222,7 +222,7 @@ it('imports standings and refreshes generator artwork', async () => {
     expect(view.container.querySelectorAll('.thumbnail-identity > .thumbnail-country-flag')).toHaveLength(2);
   }
   assertImages(1);
-  expect(view.container.querySelector('.top8-header-count')?.textContent).toBe('6 participants');
+  expect(view.container.querySelector('.top8-canvas-footer .top8-footer-count')?.textContent).toBe('6 participants');
   expect(view.container.querySelectorAll('.top8-short-grid .top8-card')).toHaveLength(6);
   transport.logo.mockImplementation(async (id: string) =>
     id === 'rails.png' ? 'data:image/png;base64,rails' : `data:image/png;base64,logo${transport.revision}`

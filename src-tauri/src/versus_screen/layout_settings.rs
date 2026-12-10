@@ -11,6 +11,8 @@ pub(super) struct LayoutSettings {
     logo_asset_id: Option<String>,
     show_background: bool,
     show_match_backdrop: bool,
+    #[serde(default = "super::default_true")]
+    show_versus_mark: bool,
     show_tournament_logo: bool,
     show_sponsor_logos: bool,
     show_head_to_head: bool,
@@ -31,6 +33,7 @@ impl LayoutSettings {
             logo_asset_id: state.logo_asset_id.clone(),
             show_background: state.show_background,
             show_match_backdrop: state.show_match_backdrop,
+            show_versus_mark: state.show_versus_mark,
             show_tournament_logo: state.show_tournament_logo,
             show_sponsor_logos: state.show_sponsor_logos,
             show_head_to_head: state.show_head_to_head,
@@ -79,6 +82,7 @@ impl LayoutSettings {
         state.logo_asset_id = self.logo_asset_id.clone();
         state.show_background = self.show_background;
         state.show_match_backdrop = self.show_match_backdrop;
+        state.show_versus_mark = self.show_versus_mark;
         state.show_tournament_logo = self.show_tournament_logo;
         state.show_sponsor_logos = self.show_sponsor_logos;
         state.show_head_to_head = self.show_head_to_head;

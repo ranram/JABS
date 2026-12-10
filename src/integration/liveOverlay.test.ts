@@ -468,9 +468,12 @@ it('loads only the current winner media and keeps it through composition and cha
   overlay.selectedSet.playerTwo.score = 1;
   transport.result!.stylingGameId = savedStyle;
   transport.result!.showWinnerTitle = false;
+  transport.result!.showArtworkOutline = false;
+  transport.result!.identityPosition = { x: -80, y: 250 };
   await view.rerender();
+  expect(highlight.querySelector('.highlight-composition')?.getAttribute('data-artwork-outline')).toBe('off');
+  expect(highlight.querySelector<HTMLElement>('.highlight-name')?.style).toMatchObject({ left: '220px', top: '290px' });
   expect(getComputedStyle(highlight.querySelector('.highlight-title')!).opacity).toBe('0');
-  expect(highlight.querySelector('.highlight-name')?.textContent).toContain(overlay.selectedSet.playerOne.name);
   transport.result!.showConfetti = true;
   transport.result!.showIdentity = false;
   transport.result!.showPlayerPhoto = false;
@@ -541,22 +544,20 @@ it('renders bundled flags and falls back safely for invalid country selections',
       ['Grand Final', undefined, -1],
       ['Grand Final', 'unknown-entrant', -1]
     ] as const) {
-      overlay.selectedSet.round = round;
-      overlay.selectedSet.winnersSideEntrantId = winnersSide;
+      Object.assign(overlay.selectedSet, { round, winnersSideEntrantId: winnersSide });
       await view.rerender();
-      expect(names()).toEqual([
-        `${originalPlayers[0].name}${loser === 0 ? ' [L]' : ''}`,
-        `${loser === 1 ? '[L] ' : ''}${originalPlayers[1].name}`
-      ]);
+      expect(names()).toEqual(originalPlayers.map(({ name }) => name));
+      const badge = view.container.querySelector('.grand-finals-losers-badge');
+      expect(badge?.closest('.overlay-player')).toBe(view.container.querySelectorAll('.overlay-player')[loser]);
     }
   }
   overlay.selectedSet.round = 'Grand Final';
   overlay.selectedSet.winnersSideEntrantId = originalPlayers[0].entrantId;
   [overlay.selectedSet.playerOne, overlay.selectedSet.playerTwo] = [originalPlayers[1], originalPlayers[0]];
   await view.rerender();
-  expect(names()).toEqual([`${originalPlayers[1].name} [L]`, originalPlayers[0].name]);
+  expect(names()).toEqual([originalPlayers[1].name, originalPlayers[0].name]);
+  expect(view.container.querySelector('.overlay-player-left .grand-finals-losers-badge')).not.toBeNull();
   expect(view.container.querySelectorAll('.overlay-player-right .overlay-player-flag use')).toHaveLength(50);
-  expect(originalPlayers.map((player) => player.name)).toEqual(['Player 1', 'Player 2']);
   [overlay.selectedSet.playerOne, overlay.selectedSet.playerTwo] = originalPlayers;
   overlay.selectedSet.round = originalRound;
   overlay.selectedSet.stylingGameId = originalStyling;

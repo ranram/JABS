@@ -210,7 +210,10 @@ it('edits artwork on both sides and limits result framing to the winner', async 
     const character = view.container.querySelector<HTMLImageElement>(
       layout === 'classic' ? '.announcement-character-art' : '.victory-character-art'
     )!;
-    await clickImage(true, character, 450, 40);
+    const fullCanvas = layout !== 'classic';
+    expect(Boolean(character.closest('.victory-artwork-stage'))).toBe(fullCanvas);
+    await clickImage(true, character, 450, fullCanvas ? 1150 : 40);
+    await view.rerender();
     await act(async () => {
       for (const key of ['ArrowRight', '+', 'f']) {
         character.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
@@ -218,7 +221,7 @@ it('edits artwork on both sides and limits result framing to the winner', async 
       character.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     });
     const fixedKeys = artworkFramingKeys(selected, selected.playerTwo, layout, media[1], 1);
-    expect(framing[fixedKeys.character].x).toBeGreaterThan(0);
+    expect(framing[fixedKeys.character].x).toBeGreaterThan(fullCanvas ? 1 : 0);
     expect(framing[fixedKeys.character].scale).toBeCloseTo(1.04);
     expect(framing[fixedKeys.character].flipped).toBe(true);
     expect(framing[fixedKeys.mirroredCharacter]).toMatchObject({
@@ -230,14 +233,16 @@ it('edits artwork on both sides and limits result framing to the winner', async 
     const photo = view.container.querySelector<HTMLImageElement>(
       layout === 'classic' ? '.announcement-player-photo' : '.victory-player-photo'
     )!;
-    await clickImage(false, photo, 450, -25);
+    await clickImage(false, photo, 450, fullCanvas ? 1150 : -25);
+    await view.rerender();
     await act(async () => {
       for (const key of ['ArrowLeft', '+', 'f']) {
         photo.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
       }
       photo.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     });
-    expect(framing[fixedKeys.photo].x).toBeLessThan(0);
+    if (fullCanvas) expect(framing[fixedKeys.photo].x).toBeGreaterThan(1);
+    else expect(framing[fixedKeys.photo].x).toBeLessThan(0);
     expect(framing[fixedKeys.photo]).toMatchObject({ scale: 1.04, flipped: true });
     await view.rerender();
     const reset = [...view.container.querySelectorAll<HTMLButtonElement>('button')].find(

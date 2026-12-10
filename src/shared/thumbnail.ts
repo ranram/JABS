@@ -36,6 +36,7 @@ export type ThumbnailDraft = {
   background?: GraphicBackground;
   mediaMode: ThumbnailMediaMode;
   showTournamentLogo: boolean;
+  showVersusMark: boolean;
   showSponsorLogo: boolean;
   players: [ThumbnailPlayer, ThumbnailPlayer];
 };
@@ -52,6 +53,7 @@ export function createThumbnailDraft(gameId: GameId = 'street-fighter-6'): Thumb
     headlineColor: '#ffffff',
     mediaMode: 'character',
     showTournamentLogo: true,
+    showVersusMark: true,
     showSponsorLogo: true,
     players: [{ name: 'Player 1' }, { name: 'Player 2' }]
   };

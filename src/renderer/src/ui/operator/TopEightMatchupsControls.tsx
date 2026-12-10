@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Group, Select, SimpleGrid, Slider, Stack, Switch, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useTranslation } from 'react-i18next';
+import type { MediaTransform } from '@shared/mediaPlacement';
 import type { GameProfile } from '@shared/gameProfiles';
 import type { GameCharacterAsset, LogoAsset, SetSummary, StartggPhase, StartggSetScope } from '@shared/models';
 import { charactersForAssetCatalog } from '@shared/characterRosters';
@@ -9,6 +10,10 @@ import {
   detectExplicitTopEightOpeningSets,
   detectTopEightOpeningSets,
   isTopEightPhaseName,
+  matchupPhotoPositions,
+  matchupCharacterFraming,
+  matchupCharacterKey,
+  updateMatchupCharacterFraming,
   topEightPortraitZoom,
   type TopEightMatchupsState
 } from '@shared/topEightMatchups';
@@ -193,6 +198,12 @@ export function TopEightMatchupsControls({
         )}
       </Stack>
     );
+  const characterFraming = matchupCharacterFraming(state);
+  function changeCharacterPlacement(index: number, placement?: MediaTransform) {
+    const player = state?.matchups[Math.floor(index / 2)]?.players[index % 2];
+    const key = state && player && matchupCharacterKey(state.assetCatalogSlug, player);
+    if (key) void update((current) => updateMatchupCharacterFraming(current, key, placement));
+  }
   return (
     <Stack gap="md">
       <SimpleGrid type="container" cols={{ base: 1, '36rem': 2 }}>
@@ -238,6 +249,11 @@ export function TopEightMatchupsControls({
           onChange={(event) => void update({ showTournamentLogo: event.currentTarget.checked })}
         />
         <Switch
+          label={t('operator:topEightMatchups.showPlayerPhotos')}
+          checked={state.showPlayerPhotos}
+          onChange={(event) => void update({ showPlayerPhotos: event.currentTarget.checked })}
+        />
+        <Switch
           label={t('operator:topEightMatchups.alignCharacterEyes')}
           checked={state.alignCharacterEyes}
           onChange={(event) => void update({ alignCharacterEyes: event.currentTarget.checked })}
@@ -256,28 +272,51 @@ export function TopEightMatchupsControls({
           {progress}
         </Text>
       )}
-      <Stack gap={4} maw={360}>
-        <Group justify="space-between">
-          <Text size="sm" fw={500}>{t('operator:topEightMatchups.portraitZoom')}</Text>
-          <Text size="sm" c="dimmed">{state.portraitZoom}%</Text>
-        </Group>
-        <Slider
-          thumbLabel={t('operator:topEightMatchups.portraitZoom')}
-          min={topEightPortraitZoom.min}
-          max={topEightPortraitZoom.max}
-          step={topEightPortraitZoom.step}
-          value={state.portraitZoom}
-          label={null}
-          onChange={(portraitZoom) => void update({ portraitZoom }, 200)}
-        />
-      </Stack>
-      <TopEightMatchupsPreview state={state} />
+      <SimpleGrid cols={state.showPlayerPhotos ? 2 : 1} maw={state.showPlayerPhotos ? 720 : 360} style={{ alignItems: 'end' }}>
+        <Stack gap={4}>
+          <Group justify="space-between">
+            <Text size="sm" fw={500}>{t('operator:topEightMatchups.portraitZoom')}</Text>
+            <Text size="sm" c="dimmed">{state.portraitZoom}%</Text>
+          </Group>
+          <Slider
+            thumbLabel={t('operator:topEightMatchups.portraitZoom')}
+            min={topEightPortraitZoom.min}
+            max={topEightPortraitZoom.max}
+            step={topEightPortraitZoom.step}
+            value={state.portraitZoom}
+            label={null}
+            onChange={(portraitZoom) => void update({ portraitZoom }, 200)}
+          />
+        </Stack>
+        {state.showPlayerPhotos && (
+          <Select
+            label={t('operator:topEightMatchups.photoPosition')}
+            value={state.photoPosition}
+            allowDeselect={false}
+            data={matchupPhotoPositions.map((position) => ({
+              value: position,
+              label: t(`operator:topEightMatchups.photoPositions.${position}`)
+            }))}
+            onChange={(value) => {
+              const photoPosition = matchupPhotoPositions.find((position) => position === value);
+              if (photoPosition) void update({ photoPosition });
+            }}
+          />
+        )}
+      </SimpleGrid>
+      <Text size="sm" c="dimmed">{t('operator:topEightMatchups.dragCharacterArt')}</Text>
+      <TopEightMatchupsPreview
+        state={state}
+        onCharacterPlacementChange={changeCharacterPlacement}
+      />
       <SimpleGrid type="container" cols={{ base: 1, '40rem': 2, '72rem': 4 }}>
         {state.matchups.flatMap((matchup, matchupIndex) =>
           matchup.players.map((player, playerIndex) => (
             <TopEightMatchupPlayerEditor
               key={matchupIndex * 2 + playerIndex}
               player={player}
+              hasCharacterPlacement={Boolean(characterFraming[matchupCharacterKey(state.assetCatalogSlug, player) ?? ''])}
+              onResetCharacterPlacement={() => changeCharacterPlacement(matchupIndex * 2 + playerIndex)}
               bracket={matchup.bracket}
               matchNumber={(matchupIndex % 2) + 1}
               playerNumber={playerIndex + 1}

@@ -36,7 +36,7 @@ const MAX_CONNECTIONS: usize = 8;
 const ADMISSION_TIMEOUT: Duration = Duration::from_secs(3);
 const MAX_PAIRED_DEVICES: usize = 4;
 const MAX_ADDRESSES: usize = 8;
-const MOBILE_PAIRING_AVAILABLE: bool = false;
+const MOBILE_PAIRING_AVAILABLE: bool = true;
 const MAX_REQUEST: u32 = 64 * 1024;
 const MAX_RESPONSE: usize = 512 * 1024;
 

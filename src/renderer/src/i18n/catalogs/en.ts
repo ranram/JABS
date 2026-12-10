@@ -103,6 +103,7 @@ export const en = {
     },
     versus: {
       upcomingMatch: 'Upcoming match',
+      fromLosers: 'From the losers bracket',
       location: 'Location {{country}}',
       locationUnknown: 'Location unknown',
       representing: 'Representing {{sponsor}}',
@@ -1068,6 +1069,9 @@ export const en = {
         victory: 'Victory',
         spotlight: 'Spotlight',
         highlight: 'Highlight',
+        showArtworkOutline: 'Show artwork outline',
+        moveIdentity: 'Drag the names in the preview, or focus them and use the arrow keys.',
+        resetIdentityPosition: 'Reset name position',
         showIdentity: 'Show player name',
         showWinnerTitle: 'Keep Winner / Champion title',
         showConfetti: 'Show confetti',
@@ -1533,6 +1537,10 @@ export const en = {
 
     // Top 8 Matchups
     topEightMatchups: {
+      showPlayerPhotos: 'Show player photos',
+      dragCharacterArt: 'Drag character art to position it within each frame.',
+      photoPosition: 'Photo position',
+      photoPositions: { left: 'Bottom left', center: 'Bottom center', right: 'Bottom right' },
       title: 'Top 8 Matchups',
       description:
         'Present the two opening Winners matches and two opening Losers matches with one character portrait per player.',
@@ -1648,6 +1656,7 @@ export const en = {
       tournament: 'Tournament name (optional)',
       headline: 'Headline (optional)',
       headlineColor: 'Headline color',
+      showBorders: 'Show borders',
       bannerBackground: 'Header background',
       bannerBackgroundHint: 'For a full-width banner, use a 1920 × 160 px image.',
       tournamentLogo: 'Tournament logo',
@@ -1661,6 +1670,8 @@ export const en = {
       framingLoadFailed: 'Saved character framing could not be loaded.',
       framingSaveFailed: 'This character’s framing could not be saved for future graphics.',
       participantCount: 'Number of participants',
+      participants_one: '{{count}} participant',
+      participants_other: '{{count}} participants',
       standingsLoaded: 'Loaded the final results for {{event}}. You can still edit each player.',
       standingsNotFinal:
         'start.gg hasn’t published the full final standings for this event yet.',
@@ -1718,6 +1729,7 @@ export const en = {
       mediaScale: 'Media size',
       resetPlacement: 'Reset position',
       showTournamentLogo: 'Show tournament logo',
+      showVersusMark: 'Show VS graphic',
       showSponsorLogo: 'Show sponsor logo'
     },
 

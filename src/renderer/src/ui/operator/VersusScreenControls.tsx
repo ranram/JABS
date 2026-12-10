@@ -250,6 +250,12 @@ export function VersusScreenControls({
           onChange={(event) => void update({ showMatchBackdrop: event.currentTarget.checked })}
         />
         <Switch
+          label={t('thumbnail.showVersusMark')}
+          checked={state.showVersusMark}
+          disabled={saving || refreshing}
+          onChange={(event) => void update({ showVersusMark: event.currentTarget.checked })}
+        />
+        <Switch
           label={t('thumbnail.showSponsorLogo')}
           description={t('broadcast.sponsorLogoHelp')}
           checked={state.showSponsorLogos}

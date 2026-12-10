@@ -3,10 +3,15 @@ import { readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { mountView } from '../../hooks/hookTestHarness';
+import { initializeI18n } from '../../i18n';
 import { DisplayText } from '../DisplayText';
 import { exportGraphicAsPng } from './exportGraphic';
 import { TopEightCanvas, topEightTrustedText } from './TopEightCanvas';
+import { ThumbnailCanvas, thumbnailTrustedText } from './ThumbnailCanvas';
 import { createTopEightDraft } from '@shared/topEight';
+import { createThumbnailDraft } from '@shared/thumbnail';
+import { defaultPlayerMediaPlacement } from '@shared/mediaPlacement';
+import * as appearance from '../appearance/AppearanceProvider';
 import { gameProfiles } from '@shared/gameProfiles';
 
 vi.mock('html-to-image', () => ({ toBlob: vi.fn(async () => new Blob(['background'], { type: 'image/png' })) }));
@@ -102,6 +107,46 @@ it('rejects preview text that differs from the approved export text', async () =
   );
 });
 
+it('exports the themed thumbnail VS artwork as a foreground image', async () => {
+  await initializeI18n();
+  vi.spyOn(appearance, 'useAppearanceStyle').mockReturnValue({
+    '--thumbnail-accent': '#345678',
+    '--appearance-secondary': '#fedcba'
+  } as ReturnType<typeof appearance.useAppearanceStyle>);
+  vi.spyOn(HTMLImageElement.prototype, 'decode').mockResolvedValue();
+  vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
+  vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(100);
+  vi.spyOn(HTMLImageElement.prototype, 'naturalHeight', 'get').mockReturnValue(45);
+  vi.spyOn(Range.prototype, 'getClientRects').mockReturnValue(clientRects(new DOMRect(110, 360, 10, 20)));
+  vi.spyOn(Range.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 10, 20));
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    return this.classList.contains('thumbnail-versus') ? new DOMRect(380, 225, 200, 90) : new DOMRect(0, 0, 960, 540);
+  });
+  const { context } = mockRasterExport();
+  const draft = createThumbnailDraft();
+  const view = await mountView(() =>
+    h(ThumbnailCanvas, {
+      draft,
+      stylingProfile: gameProfiles['street-fighter-6'],
+      media: [{}, {}],
+      placements: [defaultPlayerMediaPlacement(), defaultPlayerMediaPlacement()],
+      onSelectLayer() {},
+      onPlacementChange() {}
+    })
+  );
+  const source = view.container.querySelector<HTMLElement>('.thumbnail-canvas')!;
+  const mark = source.querySelector<HTMLImageElement>('.thumbnail-versus')!;
+  expect(source.querySelector('.thumbnail-crack')?.getAttribute('data-export-image-layer')).toBe('foreground');
+  expect(decodeURIComponent(mark.src)).toContain('fill="#345678"');
+  expect(decodeURIComponent(mark.src)).toContain('fill="#fedcba"');
+  expect(mark.dataset.exportImageLayer).toBe('foreground');
+  await exportGraphicAsPng(source, { ...pngOptions, trustedText: thumbnailTrustedText(draft) });
+  expect(context.drawImage.mock.calls.some(([image]) => image === mark)).toBe(true);
+  draft.showVersusMark = false;
+  await view.rerender();
+  expect(source.querySelector('.thumbnail-versus, .thumbnail-crack')).toBeNull();
+});
+
 it('clips enlarged Top 8 artwork above the name panel and inside the borders', async () => {
   vi.spyOn(HTMLImageElement.prototype, 'decode').mockResolvedValue();
   vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
@@ -116,11 +161,16 @@ it('clips enlarged Top 8 artwork above the name panel and inside the borders', a
     return new DOMRect(0, 0, 600, 600);
   });
   const { context } = mockRasterExport();
-  const draft = createTopEightDraft();
+  const draft = {
+    ...createTopEightDraft(),
+    eventUrl: 'https://start.gg/tournament/finals/event/singles',
+    participantCount: 32
+  };
   const view = await mountView(() =>
     h(TopEightCanvas, {
       editable: false,
       draft,
+      participants: '32 participantes',
       stylingProfile: gameProfiles['street-fighter-6'],
       media: draft.entrants.map(() => ({ characterUrl: 'data:image/png;base64,artwork' })),
       placements: [],
@@ -132,7 +182,7 @@ it('clips enlarged Top 8 artwork above the name panel and inside the borders', a
   source.querySelectorAll<HTMLElement>('.top8-card').forEach((card) => {
     card.style.borderRadius = '4px';
   });
-  await exportGraphicAsPng(source, { ...pngOptions, trustedText: topEightTrustedText(draft) });
+  await exportGraphicAsPng(source, { ...pngOptions, trustedText: topEightTrustedText(draft, '32 participantes') });
   expect(context.moveTo).toHaveBeenCalledWith(200, 200);
   expect(context.moveTo).toHaveBeenCalledWith(198, 190);
   expect(context.lineTo).toHaveBeenCalledWith(600, 700);
@@ -159,7 +209,9 @@ async function mountWrappedPreview() {
                 fontStyle: 'normal',
                 color: 'white',
                 letterSpacing: '-0.675px',
-                textTransform: 'uppercase'
+                textTransform: 'uppercase',
+                textWrap: 'wrap',
+                whiteSpace: 'normal'
               }
             },
             h(DisplayText, { text: name })

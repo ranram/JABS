@@ -2,12 +2,12 @@ import { useVersusMedia } from '../useVersusMedia';
 import { useSettingsDraft } from '../../hooks/useSettingsDraft';
 import { ArtworkFramingControls } from './ArtworkFramingControls';
 import { useMemo } from 'react';
-import { Badge, Group, Select, SimpleGrid, Stack, Switch, Text } from '@mantine/core';
+import { Badge, Button, Group, Select, SimpleGrid, Stack, Switch, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useTranslation } from 'react-i18next';
 import { sortByLabel } from './operatorUtils';
 import { OverlayLogoSelect } from './OverlayLogoSelect';
-import type { ResultScreenState } from '@shared/resultScreen';
+import { defaultResultIdentityPosition, type ResultScreenState } from '@shared/resultScreen';
 import type { LogoAsset, SelectedSetState } from '@shared/models';
 import type { GameId, GameProfile } from '@shared/gameProfiles';
 import { api } from '../../api';
@@ -142,6 +142,12 @@ export function ResultScreenControls({ activeSet, logos, profiles }: ResultScree
               onChange={(event) => void update('showIdentity', event.currentTarget.checked)}
             />
             <Switch
+              checked={state.showArtworkOutline}
+              disabled={saving}
+              label={t('workspaces.resultScreen.showArtworkOutline')}
+              onChange={(event) => void update('showArtworkOutline', event.currentTarget.checked)}
+            />
+            <Switch
               checked={state.showConfetti}
               disabled={saving}
               label={t('workspaces.resultScreen.showConfetti')}
@@ -150,6 +156,19 @@ export function ResultScreenControls({ activeSet, logos, profiles }: ResultScree
           </>
         )}
       </SimpleGrid>
+      {state.composition === 'highlight' && state.showIdentity && winner && (
+        <Group justify="space-between">
+          <Text size="sm" c="dimmed">{t('workspaces.resultScreen.moveIdentity')}</Text>
+          <Button
+            variant="default"
+            size="xs"
+            disabled={saving || (state.identityPosition.x === 0 && state.identityPosition.y === 0)}
+            onClick={() => void update('identityPosition', defaultResultIdentityPosition)}
+          >
+            {t('workspaces.resultScreen.resetIdentityPosition')}
+          </Button>
+        </Group>
+      )}
       {activeSet && (
         <ArtworkFramingControls
           activeSet={activeSet}
@@ -157,6 +176,7 @@ export function ResultScreenControls({ activeSet, logos, profiles }: ResultScree
           stylingGameId={state.stylingGameId}
           layout={state.composition}
           highlightSettings={state}
+          onIdentityPositionChange={(position) => void update('identityPosition', position)}
           winnerSide={winner ? (winner === activeSet.playerOne ? 0 : 1) : undefined}
           showCharacter={state.showCharacter}
           showPhoto={state.showPlayerPhoto}

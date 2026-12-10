@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="1080" viewBox="0 0 360 1080">
+  <defs>
+    <path id="split" d="M198-50 180 0 126 150 210 253 137 360 213 450 180 540 147 630 223 720 150 827 234 930 180 1080 162 1130"/>
+    <linearGradient id="metal" gradientUnits="userSpaceOnUse" x1="90" y1="490" x2="270" y2="555">
+      <stop stop-color="#44495b"/>
+      <stop offset=".46" stop-color="#858d9d"/>
+      <stop offset="1" stop-color="#d0d5df"/>
+    </linearGradient>
+  </defs>
+  <use href="#split" fill="none" stroke="#070910" stroke-width="65" stroke-linejoin="bevel"/>
+  <use href="#split" fill="none" stroke="url(#metal)" stroke-width="42" stroke-linejoin="bevel"/>
+</svg>

@@ -99,7 +99,7 @@ export function useThumbnailDraft(activeSet?: SelectedSetState, eventContext?: G
     setBackground: (background: ThumbnailDraft['background']) => setDraft((current) => ({ ...current, background })),
     setText: (patch: Pick<Partial<ThumbnailDraft>, 'tournamentName' | 'headline' | 'headlineColor' | 'logoAssetId'>) =>
       setDraft((current) => ({ ...current, ...patch })),
-    setVisibility: (key: 'showTournamentLogo' | 'showSponsorLogo', value: boolean) =>
+    setVisibility: (key: 'showTournamentLogo' | 'showSponsorLogo' | 'showVersusMark', value: boolean) =>
       setDraft((current) => ({ ...current, [key]: value })),
     setPlayer(index: 0 | 1, patch: Partial<ThumbnailPlayer>) {
       setDraft((current) => ({

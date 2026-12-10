@@ -68,6 +68,11 @@
   object-fit: contain;
   object-position: center top;
   transform-origin: center 35%;
+  filter: none;
+}
+
+.victory.highlight[data-player] .highlight-composition:not([data-artwork-outline='off'])
+  .highlight-subjects .victory-hero :is(.victory-character-art, .victory-player-photo) {
   filter: drop-shadow(0 0 5px var(--highlight-accent))
     drop-shadow(0 0 16px color-mix(in srgb, var(--highlight-accent) 60%, transparent)) drop-shadow(0 12px 18px #0009);
 }
@@ -120,8 +125,6 @@
 
 .highlight-name {
   position: absolute;
-  top: 40px;
-  left: 300px;
   width: 1320px;
   height: 150px;
   display: grid;

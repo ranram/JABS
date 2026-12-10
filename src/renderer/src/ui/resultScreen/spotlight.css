@@ -41,8 +41,13 @@
   margin-top: 0;
 }
 
-.spotlight .victory-hero {
+.spotlight .victory-hero,
+.spotlight .victory-artwork-stage {
   mask-image: linear-gradient(to bottom, #000 0% 84%, transparent 100%);
+}
+
+.spotlight .victory-artwork-stage .victory-hero {
+  mask-image: none;
 }
 
 .spotlight .victory-character-art,

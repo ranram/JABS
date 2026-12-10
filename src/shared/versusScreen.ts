@@ -62,6 +62,7 @@ export const versusScreenStateSchema = z.object({
   informationLayout: z.enum(['standard', 'compact']).default('standard'),
   showBackground: z.boolean().default(true),
   showMatchBackdrop: z.boolean().default(true),
+  showVersusMark: z.boolean().default(true),
   mirrorCharacterPlacement: z.boolean().default(true),
   showTournamentLogo: z.boolean(),
   showSponsorLogos: z.boolean(),

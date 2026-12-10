@@ -61,6 +61,15 @@ it('keeps a series link on import and recalls framing for the same artwork in la
       })
     );
   });
+  const borderSwitch = view.container.querySelector<HTMLInputElement>('input[role="switch"]')!;
+  const canvas = view.container.querySelector('.top8-canvas')!;
+  expect(borderSwitch.checked).toBe(false);
+  expect(canvas.hasAttribute('data-top-eight-borders')).toBe(false);
+  await act(async () => borderSwitch.click());
+  expect(canvas.hasAttribute('data-top-eight-borders')).toBe(true);
+  await act(async () => borderSwitch.click());
+  expect(canvas.hasAttribute('data-top-eight-borders')).toBe(false);
+
   const importEvent = async (eventName: string) => {
     await act(async () =>
       controller.useFinalStandings({
@@ -76,9 +85,9 @@ it('keeps a series link on import and recalls framing for the same artwork in la
       })
     );
     await act(async () => vi.advanceTimersByTimeAsync(300));
-    expect(view.container.querySelector('.top8-banner-title')?.textContent).toBe(eventName);
+    expect(controller.draft.tournamentName).toBe(eventName);
   };
-  const headerLink = () => view.container.querySelector('.top8-header-url')?.textContent;
+  const footerLink = () => view.container.querySelector('.top8-canvas-footer .top8-footer-url')?.textContent;
   const loadLink = view.container.querySelector<HTMLInputElement>('input[placeholder="https://start.gg/your-series"]')!;
   async function setCustomLink(value: string) {
     await act(async () => {
@@ -88,7 +97,7 @@ it('keeps a series link on import and recalls framing for the same artwork in la
   }
   await setCustomLink('start.gg/MySeries');
   await importEvent('first');
-  expect(headerLink()).toBe('https://start.gg/MySeries');
+  expect(footerLink()).toBe('https://start.gg/MySeries');
   expect(controller.draft.eventUrl).toBe('https://start.gg/tournament/first/event/singles');
 
   const featured = () => view.container.querySelector<HTMLImageElement>('.top8-neon-feature .top8-character-art')!;
@@ -102,9 +111,9 @@ it('keeps a series link on import and recalls framing for the same artwork in la
   );
   await importEvent('second');
   expect(featured().style.transform).toBe(adjusted);
-  expect(headerLink()).toBe('https://start.gg/MySeries');
+  expect(footerLink()).toBe('https://start.gg/MySeries');
   await setCustomLink('');
-  expect(headerLink()).toBe('https://start.gg/tournament/second/event/singles');
+  expect(footerLink()).toBe('https://start.gg/tournament/second/event/singles');
 
   await act(async () => controller.setEntrant(0, { characterAssetId: 'Ryu2.png' }));
   expect(featured().style.transform).toContain('scale(1)');

@@ -1,20 +1,24 @@
 import { useTranslation } from 'react-i18next';
 import type { PlayerState, SelectedSetState } from '@shared/models';
-import { resolveGameProfile } from '@shared/gameProfiles';
-import { matchPlayerName, phaseAndRound } from '@shared/matchContext';
+import { resolveGameProfile, type GameProfile } from '@shared/gameProfiles';
+import { isGrandFinalsLosersSide, phaseAndRound } from '@shared/matchContext';
 import { versusHistoryMatch, type VersusHistory, type VersusScreenState } from '@shared/versusScreen';
 import { CatalogImage } from '../CatalogImage';
 import { DisplayText } from '../DisplayText';
+import { GrandFinalsPlayerTag } from '../GrandFinalsPlayerTag';
 import { useMatchFormatLabel } from '../useMatchFormatLabel';
 import { useDisplayFlagLabel, displayFlagUrl, isPrideDisplayFlag } from '../overlayPlayerPresentation';
 import { useIdentityTextFit } from '../useIdentityTextFit';
 import type { SubjectMedia } from '../useVersusMedia';
 import type { VersusDetail } from './useVersusDetails';
 import { useVersusCardFit } from './useVersusCardFit';
+import { VersusMark } from '../VersusMark';
+import { useAppearance } from '../appearance/AppearanceProvider';
 
 export function VersusMatchCard({
   set,
   settings,
+  stylingProfile,
   history,
   media,
   rows,
@@ -22,12 +26,14 @@ export function VersusMatchCard({
 }: {
   set: SelectedSetState;
   settings: VersusScreenState;
+  stylingProfile: GameProfile;
   history?: VersusHistory;
   media: [SubjectMedia, SubjectMedia];
   rows: VersusDetail[];
   logoUrl?: string;
 }) {
   const { t } = useTranslation('overlay');
+  const { appearance } = useAppearance();
   const format = useMatchFormatLabel(set);
   const game = set.gameName?.trim() || resolveGameProfile(set.gameId).label;
   const cardRef = useVersusCardFit();
@@ -51,10 +57,18 @@ export function VersusMatchCard({
             <DisplayText text={phaseAndRound(set)} />
           </div>
         </header>
-        <div className="versus-names">
+        <div className={`versus-names${settings.showVersusMark ? ' has-versus-mark' : ''}`}>
           {players.map((player, index) => (
-            <PlayerName key={index} player={player} name={matchPlayerName(player, set)} index={index} />
+            <PlayerName key={index} player={player} index={index} fromLosers={isGrandFinalsLosersSide(player, set)} />
           ))}
+          {settings.showVersusMark && (
+            <VersusMark
+              className="versus-name-mark"
+              primary={appearance.colorOverride ? appearance.primaryColor : stylingProfile.overlay.accent}
+              accentOverride={appearance.colorOverride ? appearance.secondaryColor : undefined}
+              theme={stylingProfile.overlay.themeClass}
+            />
+          )}
         </div>
         <div className="versus-stat-list" data-entrance="stats">
           {rows.map((row) => (
@@ -96,9 +110,10 @@ export function VersusMatchCard({
   );
 }
 
-function PlayerName({ player, name, index }: { player: PlayerState; name: string; index: number }) {
+function PlayerName({ player, index, fromLosers }: { player: PlayerState; index: number; fromLosers: boolean }) {
+  const name = player.name;
   const displayFlagLabel = useDisplayFlagLabel();
-  const ref = useIdentityTextFit(name, '.versus-name-text');
+  const ref = useIdentityTextFit(fromLosers ? `${name} L` : name, '.versus-name-text');
   const flagUrl = displayFlagUrl(player.country, player.displayFlag);
   return (
     <div
@@ -116,9 +131,11 @@ function PlayerName({ player, name, index }: { player: PlayerState; name: string
       </div>
       <strong ref={ref} className="versus-name-row">
         <span className="versus-name-text">
-          <span className="versus-player-tag">
-            <DisplayText text={name} />
-          </span>
+          <GrandFinalsPlayerTag fromLosers={fromLosers} side={index === 0 ? 'left' : 'right'}>
+            <span className="versus-player-tag">
+              <DisplayText text={name} />
+            </span>
+          </GrandFinalsPlayerTag>
         </span>
       </strong>
     </div>

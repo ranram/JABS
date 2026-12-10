@@ -10,7 +10,7 @@ import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { resolveGameProfile, type GameProfile } from '@shared/gameProfiles';
 import type { PlayerState, SelectedSetState } from '@shared/models';
-import { matchPlayerName } from '@shared/matchContext';
+import { isGrandFinalsLosersSide } from '@shared/matchContext';
 import { useOverlayState } from '../hooks/useOverlayState';
 import { useCommentatorState } from '../hooks/useCommentatorState';
 import {
@@ -284,13 +284,14 @@ type PlayerPlateProps = {
 function PlayerPlate({ player, selectedSet, side, profile, showScores }: PlayerPlateProps) {
   const displayFlagLabel = useDisplayFlagLabel();
   const { t } = useTranslation(['overlay', 'common']);
-  const name = matchPlayerName(player, selectedSet);
+  const fromLosers = isGrandFinalsLosersSide(player, selectedSet);
   const sponsor = selectedSet.broadcast?.sponsorsVisible === false ? '' : sponsorLine(player);
   const flagUrl = selectedSet.broadcast?.flagsVisible === false ? undefined : displayFlagUrl(player.country, player.displayFlag);
   const flagLabel = displayFlagLabel(player.country, player.displayFlag);
   const copyRef = useScoreboardTextFit({
-    name,
+    name: player.name,
     sponsor,
+    fromLosers,
     themeId: profile.id
   });
 
@@ -313,7 +314,8 @@ function PlayerPlate({ player, selectedSet, side, profile, showScores }: PlayerP
         <span className="overlay-player-identity" data-scoreboard-swap-text={side}>
           <strong className="overlay-player-name">
             <ScoreboardPlayerName
-              name={name}
+              name={player.name}
+              fromLosers={fromLosers}
               sponsor={sponsor}
               side={side}
               prefixClassName="overlay-player-prefix"

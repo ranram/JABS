@@ -101,6 +101,7 @@ export const es419 = {
     },
     versus: {
       upcomingMatch: 'Próximo enfrentamiento',
+      fromLosers: 'Viene del bracket de perdedores',
       location: 'Ubicación {{country}}',
       locationUnknown: 'Ubicación desconocida',
       representing: 'Representando a {{sponsor}}',
@@ -129,7 +130,7 @@ export const es419 = {
       reject: 'Rechazar',
       approve: 'Aprobar dispositivo',
       device: 'Dispositivo {{id}}',
-      readOnly: 'Ver el cuadro',
+      readOnly: 'Ver el bracket',
       revoke: 'Revocar',
       title: 'Vincular dispositivo',
       comingSoon: '¡Próximamente!',
@@ -1052,6 +1053,9 @@ export const es419 = {
         victory: 'Victoria',
         spotlight: 'Protagonista',
         highlight: 'Highlight',
+        showArtworkOutline: 'Mostrar contorno de las imágenes',
+        moveIdentity: 'Arrastra los nombres en la vista previa o selecciónalos con Tab y usa las flechas.',
+        resetIdentityPosition: 'Restablecer posición del nombre',
         showIdentity: 'Mostrar nombre del jugador',
         showWinnerTitle: 'Conservar título de ganador o campeón',
         showConfetti: 'Mostrar confeti',
@@ -1562,6 +1566,10 @@ export const es419 = {
 
     // Top 8 Matchups
     topEightMatchups: {
+      showPlayerPhotos: 'Mostrar fotos de jugadores',
+      dragCharacterArt: 'Arrastra el arte del personaje para acomodarlo dentro de su recuadro.',
+      photoPosition: 'Posición de la foto',
+      photoPositions: { left: 'Abajo a la izquierda', center: 'Abajo al centro', right: 'Abajo a la derecha' },
       title: 'Enfrentamientos del Top 8',
       description:
         'Presenta los dos enfrentamientos iniciales de ganadores y los dos de perdedores con un retrato por jugador.',
@@ -1683,6 +1691,7 @@ export const es419 = {
       tournament: 'Nombre del torneo (opcional)',
       headline: 'Titular (opcional)',
       headlineColor: 'Color del titular',
+      showBorders: 'Mostrar bordes',
       bannerBackground: 'Fondo del encabezado',
       bannerBackgroundHint: 'Para un banner de ancho completo, usa una imagen de 1920 × 160 px.',
       tournamentLogo: 'Logo del torneo',
@@ -1696,6 +1705,8 @@ export const es419 = {
       framingLoadFailed: 'No se pudo cargar el encuadre guardado de los personajes.',
       framingSaveFailed: 'No se pudo guardar el encuadre de este personaje para futuros gráficos.',
       participantCount: 'Número de participantes',
+      participants_one: '{{count}} participante',
+      participants_other: '{{count}} participantes',
       standingsLoaded: 'Se cargaron los resultados finales de {{event}}. Puedes editar los datos de cada jugador.',
       standingsNotFinal: 'start.gg todavía no ha publicado todos los resultados finales de este evento.',
       standingsNotConventional:
@@ -1759,6 +1770,7 @@ export const es419 = {
       mediaScale: 'Tamaño del recurso',
       resetPlacement: 'Restablecer posición',
       showTournamentLogo: 'Mostrar logo del torneo',
+      showVersusMark: 'Mostrar gráfico de VS',
       showSponsorLogo: 'Mostrar logo del patrocinador'
     },
 

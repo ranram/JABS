@@ -9,6 +9,10 @@ import { estimatePortraitFocus } from '../scoreboardPhotos/scoreboardPhotoSilhou
 
 export type HighlightArtworkFrame = { top: number; aspectRatio: number };
 type FramedArtwork = { url: string; frame: HighlightArtworkFrame };
+const frameWidth = 640;
+const frameHeight = 900;
+// Cover the full-size Highlight stage with room for a modest framing zoom.
+const maximumRasterScale = 2.5;
 const framedImages = new BoundedPromiseCache<FramedArtwork>(8, {
   maxWeight: 16 * 1024 * 1024,
   weigh: (value, key) => (value.url.length + key.length) * 2
@@ -33,18 +37,22 @@ export function frameHighlightArtwork(url: string, kind: 'photo' | 'character'):
       });
       const box = scoreboardPhotoViewBox(
         { width, height, contentBounds, focusBounds, crop: defaultHeadshotCrop(), autoFrame: true },
-        focusBounds ? 1.04 : 640 / 900
+        focusBounds ? 1.04 : frameWidth / frameHeight
       );
+      const focusWidth = focusBounds ? 480 : frameWidth;
+      const scale = focusWidth / box.width;
+      const x = (frameWidth - focusWidth) / 2 - box.x * scale;
+      const y = (focusBounds ? 12 : 0) - box.y * scale;
+      // Never enlarge the intermediate raster just to interpolate the same source pixels.
+      const rasterScale = Math.max(1, Math.min(maximumRasterScale, 1 / scale));
       const canvas = document.createElement('canvas');
-      canvas.width = 640;
-      canvas.height = 900;
+      canvas.width = Math.round(frameWidth * rasterScale);
+      canvas.height = Math.round(frameHeight * rasterScale);
       try {
         const context = canvas.getContext('2d');
         if (!context) return { url, frame: { top: contentBounds.y, aspectRatio: width / height } };
-        const focusWidth = focusBounds ? 480 : canvas.width;
-        const scale = focusWidth / box.width;
-        const x = (canvas.width - focusWidth) / 2 - box.x * scale;
-        const y = (focusBounds ? 12 : 0) - box.y * scale;
+        context.imageSmoothingQuality = 'high';
+        context.scale(canvas.width / frameWidth, canvas.height / frameHeight);
         context.drawImage(image, x, y, width * scale, height * scale);
         const bounds = focusBounds ?? contentBounds;
         const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
@@ -52,8 +60,8 @@ export function frameHighlightArtwork(url: string, kind: 'photo' | 'character'):
         return {
           url: await blobDataUrl(blob),
           frame: {
-            top: Math.max(0, Math.min(1, (y + bounds.y * height * scale) / canvas.height)),
-            aspectRatio: canvas.width / canvas.height
+            top: Math.max(0, Math.min(1, (y + bounds.y * height * scale) / frameHeight)),
+            aspectRatio: frameWidth / frameHeight
           }
         };
       } finally {

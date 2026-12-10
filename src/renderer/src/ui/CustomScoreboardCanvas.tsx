@@ -15,7 +15,7 @@ import type { PlayerState, SelectedSetState } from '@shared/models';
 import { useDisplayFlagLabel, displayFlagUrl, sponsorLine } from './overlayPlayerPresentation';
 import { SlantedFlagArtwork } from './scoreboardThemes/SlantedFlagArtwork';
 import { useMatchFormatLabel } from './useMatchFormatLabel';
-import { displayPhaseName, matchPlayerName } from '@shared/matchContext';
+import { displayPhaseName, isGrandFinalsLosersSide } from '@shared/matchContext';
 import { customScoreboardEntrance } from './customScoreboardEntrance';
 import { useOverlayEntrance } from './useOverlayEntrance';
 import { useScoreboardSwap } from './useScoreboardSwap';
@@ -145,9 +145,7 @@ function CustomScoreboardCanvasContent({
       },
       {
         id: ids.name,
-        value: player?.name
-          ? matchPlayerName(player, selectedSet)
-          : t(side === 'one' ? 'editor.playerOne' : 'editor.playerTwo'),
+        value: player?.name || t(side === 'one' ? 'editor.playerOne' : 'editor.playerTwo'),
         className: ' is-name'
       },
       {
@@ -213,6 +211,7 @@ function CustomScoreboardCanvasContent({
               {id === ids.name ? (
                 <CustomScoreboardName
                   name={value}
+                  fromLosers={Boolean(player && isGrandFinalsLosersSide(player, selectedSet))}
                   sponsor={scoreboard.visibility.sponsors ? sponsor : undefined}
                   side={playerSide}
                   fontSize={scoreboard.typography.nameSize}

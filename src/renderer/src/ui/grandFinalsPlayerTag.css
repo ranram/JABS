@@ -1,0 +1,55 @@
+.grand-finals-player-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22em;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+
+.grand-finals-losers-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.45em;
+  height: 1.55em;
+  clip-path: polygon(22% 0, 100% 0, 100% 78%, 78% 100%, 0 100%, 0 22%);
+  background: linear-gradient(155deg, #f1f4f8, #aab3c0);
+  color: #161d27;
+  font: 400 0.48em/1 'JABS Anton', Impact, sans-serif;
+  letter-spacing: normal;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+
+:is(.overlay-player-name, .custom-scoreboard-identity, .versus-name-text) .grand-finals-losers-badge {
+  font-size: 0.6em;
+}
+
+/* Reserve horizontal space without letting the badge set the scoreboard name's baseline. */
+:is(.overlay-player-name, .custom-scoreboard-identity) .grand-finals-player-tag {
+  position: relative;
+  display: inline-block;
+  line-height: inherit;
+}
+
+:is(.overlay-player-name, .custom-scoreboard-identity) .grand-finals-player-tag[data-side='left'] {
+  padding-inline-end: 1.09em;
+}
+
+:is(.overlay-player-name, .custom-scoreboard-identity) .grand-finals-player-tag[data-side='right'] {
+  padding-inline-start: 1.09em;
+}
+
+:is(.overlay-player-name, .custom-scoreboard-identity) .grand-finals-losers-badge {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+:is(.overlay-player-name, .custom-scoreboard-identity) [data-side='left'] > .grand-finals-losers-badge {
+  inset-inline-end: 0;
+}
+
+:is(.overlay-player-name, .custom-scoreboard-identity) [data-side='right'] > .grand-finals-losers-badge {
+  inset-inline-start: 0;
+}

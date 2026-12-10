@@ -20,16 +20,13 @@ export function normalizeRound(value: string | undefined): string {
   );
 }
 
-export function matchPlayerName(player: Pick<PlayerState, 'name' | 'entrantId'>, set?: SelectedSetState): string {
-  if (!set?.winnersSideEntrantId || !['grand final', 'grand finals'].includes(normalizeRound(set.round))) {
-    return player.name;
-  }
+export function isGrandFinalsLosersSide(player: Pick<PlayerState, 'entrantId'>, set?: SelectedSetState): boolean {
+  if (!set?.winnersSideEntrantId || !['grand final', 'grand finals'].includes(normalizeRound(set.round))) return false;
   const losersEntrantId =
     set.playerOne.entrantId === set.winnersSideEntrantId
       ? set.playerTwo.entrantId
       : set.playerTwo.entrantId === set.winnersSideEntrantId
         ? set.playerOne.entrantId
         : undefined;
-  if (player.entrantId !== losersEntrantId || player.entrantId === set.winnersSideEntrantId) return player.name;
-  return player.entrantId === set.playerTwo.entrantId ? `[L] ${player.name}` : `${player.name} [L]`;
+  return Boolean(losersEntrantId && player.entrantId === losersEntrantId && player.entrantId !== set.winnersSideEntrantId);
 }

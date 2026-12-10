@@ -25,3 +25,14 @@
 .artwork-framing-canvas .announcement-copy {
   pointer-events: none;
 }
+
+.artwork-framing-canvas .highlight-name-text[data-editable-identity] {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.artwork-framing-canvas .highlight-name-text[data-editable-identity]:active {
+  cursor: grabbing;
+}

@@ -2,7 +2,7 @@ import { useAppearance } from '../appearance/AppearanceProvider';
 import { useLayoutEffect, useRef } from 'react';
 import { DisplayText } from '../DisplayText';
 
-export function TopEightName({ name, singleLine }: { name: string; singleLine: boolean }) {
+export function TopEightName({ name }: { name: string }) {
   const { appearance } = useAppearance();
   const ref = useRef<HTMLElement>(null);
 
@@ -11,7 +11,6 @@ export function TopEightName({ name, singleLine }: { name: string; singleLine: b
     const row = element?.parentElement;
     if (!element || !row) return;
     element.style.removeProperty('font-size');
-    if (!singleLine) return;
     let active = true;
 
     function fitName() {
@@ -35,7 +34,7 @@ export function TopEightName({ name, singleLine }: { name: string; singleLine: b
       observer.disconnect();
       element.style.removeProperty('font-size');
     };
-  }, [name, singleLine, appearance.textSize]);
+  }, [name, appearance.textSize]);
 
   return (
     <strong ref={ref} data-export-text="wrapped">

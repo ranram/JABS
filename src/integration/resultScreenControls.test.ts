@@ -218,8 +218,15 @@ it('prepares the score leader before completion and refreshes result media witho
   )!;
   await act(async () => highlight.click());
   expect(transport.result!.composition).toBe('highlight');
+  const identity = resultView.container.querySelector<HTMLElement>('[data-editable-identity]')!;
+  await act(async () =>
+    identity.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true, bubbles: true }))
+  );
+  expect(transport.result!.identityPosition).toEqual({ x: 0, y: 10 });
+  expect(resultView.container.querySelector<HTMLElement>('.highlight-name')?.style.top).toBe('50px');
   for (const [labelText, key, value] of [
     ['Show confetti', 'showConfetti', true],
+    ['Show artwork outline', 'showArtworkOutline', false],
     ['Show player name', 'showIdentity', false],
     ['Keep Winner / Champion title', 'showWinnerTitle', false],
     ['Transparent background', 'showBackground', false]
@@ -238,6 +245,9 @@ it('prepares the score leader before completion and refreshes result media witho
       )!;
       await act(async () => option.click());
     }
+    expect([...resultView.container.querySelectorAll('label')].some((label) =>
+      label.textContent === 'Show artwork outline'
+    )).toBe(layout === 'Highlight');
     const titleLabel = [...resultView.container.querySelectorAll('label')].find(
       (label) => label.textContent === 'Keep Winner / Champion title'
     )!;

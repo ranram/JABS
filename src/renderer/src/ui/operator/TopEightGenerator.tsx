@@ -6,7 +6,7 @@ import { PanelHeader } from '../PanelHeader';
 import { FloppyDiskIcon, OperatorIcon, TrophyIcon, SlidersHorizontalIcon, UsersIcon, MonitorIcon } from '../icons';
 import { PlayerNameInput } from '../players/PlayerNameInput';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Button, Center, ColorInput, Group, Loader, Overlay, Paper, Select, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Button, Center, ColorInput, Group, Loader, Overlay, Paper, Select, SimpleGrid, Stack, Switch, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { notifications } from '@mantine/notifications';
 import { charactersForAssetCatalog } from '@shared/characterRosters';
@@ -72,6 +72,7 @@ export function TopEightGenerator({
 }: TopEightGeneratorProps) {
   const { t, i18n } = useTranslation(['operator', 'common']);
   const { draft } = controller;
+  const [showBorders, setShowBorders] = useState(false);
   const [defaultsIndex, setDefaultsIndex] = useState<number>();
   const defaultsEntrant = defaultsIndex === undefined ? undefined : draft.entrants[defaultsIndex];
   const profile = profiles.find((candidate) => candidate.id === draft.gameId) ?? profiles[0];
@@ -127,6 +128,8 @@ export function TopEightGenerator({
   const framingKeys = useMemo(() => previewDraft.entrants.map((entrant, index) =>
     topEightCardFramingKeys(visibleMedia[index] ?? {}, playerCharacters(entrant).length, previewDraft.mediaMode, entrant.placement === 1)
   ), [previewDraft.entrants, previewDraft.mediaMode, visibleMedia]);
+  const participantCount = canvasDraft.participantCount ?? 0;
+  const participants = participantCount > 0 ? t('operator:topEight.participants', { count: participantCount }) : '';
   const stylingProfile = profiles.find((candidate) => candidate.id === previewDraft.stylingGameId) ?? profile;
   const validation = validateTopEightDraft(draft);
   const previewCurrent = (mediaReady || mediaRefreshing) && previewDraft === draft && framing.ready;
@@ -283,7 +286,7 @@ export function TopEightGenerator({
         width: 1920,
         height: 1080,
         filename,
-        trustedText: topEightTrustedText(previewDraft)
+        trustedText: topEightTrustedText(previewDraft, participants)
       });
       notifications.show({
         title: t('operator:notices.done'),
@@ -342,16 +345,17 @@ export function TopEightGenerator({
                 onLoad={() => void loadFinalStandingsUrl()}
                 loading={standingsLoading}
               />
-              <SimpleGrid spacing="sm" type="container" cols={{ base: 1, '36rem': 2 }}>
-                <BufferedTextInput
-                  label={t('operator:topEight.tournament')}
-                  value={draft.tournamentName}
-                  onCommit={controller.setTournamentName}
-                />
+              <SimpleGrid cols={2} spacing="sm">
                 <BufferedTextInput
                   label={t('operator:topEight.headline')}
                   value={draft.headline}
                   onCommit={controller.setHeadline}
+                />
+                <ColorInput
+                  label={t('operator:topEight.headlineColor')}
+                  value={draft.headlineColor}
+                  onChange={controller.setHeadlineColor}
+                  format="hex"
                 />
               </SimpleGrid>
               {standingsNotice && !standingsNotice.imported && <Text size="sm">{standingsNotice.text}</Text>}
@@ -420,11 +424,10 @@ export function TopEightGenerator({
                   setSelectedLayer(undefined);
                 }}
               />
-              <ColorInput
-                label={t('operator:topEight.headlineColor')}
-                value={draft.headlineColor}
-                onChange={controller.setHeadlineColor}
-                format="hex"
+              <Switch
+                label={t('operator:topEight.showBorders')}
+                checked={showBorders}
+                onChange={(event) => setShowBorders(event.currentTarget.checked)}
               />
               <GraphicBackgroundControls
                 title={t('operator:topEight.bannerBackground')}
@@ -480,6 +483,8 @@ export function TopEightGenerator({
             editable={previewCurrent}
             canvasRef={canvasRef}
             draft={canvasDraft}
+            participants={participants}
+            showBorders={showBorders}
             stylingProfile={stylingProfile}
             media={visibleMedia}
             logoUrl={logoUrl}

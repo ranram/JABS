@@ -323,7 +323,7 @@ export function ThumbnailGenerator({
               />
               <GraphicBackgroundControls value={draft.background} onChange={controller.setBackground} />
               <SimpleGrid spacing="sm" type="container" cols={{ base: 1, '28rem': 2 }}>
-                {(['showTournamentLogo', 'showSponsorLogo'] as const).map((setting) => (
+                {(['showTournamentLogo', 'showSponsorLogo', 'showVersusMark'] as const).map((setting) => (
                   <Switch
                     key={setting}
                     checked={draft[setting]}

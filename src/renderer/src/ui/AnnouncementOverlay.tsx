@@ -163,6 +163,8 @@ function AnnouncementOverlayContent({
             logoUrl={resultLogoUrl}
             placement={placement}
             showIdentity={settings.showIdentity}
+            identityPosition={settings.identityPosition}
+            showArtworkOutline={settings.showArtworkOutline}
             showWinnerTitle={settings.showWinnerTitle}
             showConfetti={settings.showConfetti}
             ready={mediaReady}
@@ -305,6 +307,8 @@ const defaultResultScreenSettings: ResultScreenState = {
   stylingGameId: 'street-fighter-6',
   showBackground: true,
   showIdentity: true,
+  identityPosition: { x: 0, y: 0 },
+  showArtworkOutline: true,
   showWinnerTitle: true,
   showConfetti: false,
   showTournamentLogo: true,

@@ -5,10 +5,11 @@ import { useScoreboardFontFamily } from './fonts/useScoreboardFont';
 type ScoreboardText = {
   name: string;
   sponsor: string;
+  fromLosers?: boolean;
   themeId: string;
 };
 
-export function useScoreboardTextFit({ name, sponsor, themeId }: ScoreboardText) {
+export function useScoreboardTextFit({ name, sponsor, fromLosers, themeId }: ScoreboardText) {
   const {
     appearance,
     state: { scoreboardFont, scoreboardTextScale }
@@ -58,7 +59,7 @@ export function useScoreboardTextFit({ name, sponsor, themeId }: ScoreboardText)
       text.style.removeProperty('font-size');
       delete text.dataset.stacked;
     };
-  }, [name, sponsor, themeId, appearance.textSize, scoreboardTextScale, fontFamily]);
+  }, [name, sponsor, fromLosers, themeId, appearance.textSize, scoreboardTextScale, fontFamily]);
 
   return ref;
 }

@@ -99,7 +99,14 @@ export function VictoryComposition({
         )}
       </div>
 
-      <ResultArtwork characterUrl={characterUrl} photoUrl={photoUrl} portraits={portraits} shadow={!spotlight} placement={placement} />
+      <ResultArtwork
+        characterUrl={characterUrl}
+        photoUrl={photoUrl}
+        portraits={portraits}
+        shadow={!spotlight}
+        placement={placement}
+        fullCanvas
+      />
     </section>
   );
 }

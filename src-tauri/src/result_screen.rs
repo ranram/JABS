@@ -16,6 +16,18 @@ pub enum ResultComposition {
     Highlight,
 }
 
+#[derive(Clone, Default, Deserialize, Serialize)]
+pub struct ResultIdentityPosition {
+    x: i32,
+    y: i32,
+}
+
+impl ResultIdentityPosition {
+    fn valid(&self) -> bool {
+        (-960..=960).contains(&self.x) && (-40..=890).contains(&self.y)
+    }
+}
+
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ResultScreenState {
@@ -29,6 +41,10 @@ pub struct ResultScreenState {
     pub show_background: bool,
     #[serde(default = "default_true")]
     pub show_identity: bool,
+    #[serde(default)]
+    pub identity_position: ResultIdentityPosition,
+    #[serde(default = "default_true")]
+    pub show_artwork_outline: bool,
     #[serde(default = "default_true")]
     pub show_winner_title: bool,
     #[serde(default)]
@@ -60,6 +76,8 @@ impl ResultScreenStore {
                     logo_asset_id: None,
                     show_background: true,
                     show_identity: true,
+                    identity_position: Default::default(),
+                    show_artwork_outline: true,
                     show_winner_title: true,
                     show_confetti: false,
                     show_tournament_logo: true,
@@ -72,6 +90,7 @@ impl ResultScreenStore {
             },
             |state: &mut ResultScreenState| {
                 if crate::artwork_framing::valid(&state.artwork_framing)
+                    && state.identity_position.valid()
                     && state.styling_game_id.as_deref().is_none_or(crate::state::is_supported_game_id)
                     && state
                         .logo_asset_id
@@ -115,6 +134,9 @@ impl ResultScreenStore {
     ) -> Result<Value, String> {
         if !crate::artwork_framing::valid(&submitted.artwork_framing) {
             return Err("Invalid image framing.".into());
+        }
+        if !submitted.identity_position.valid() {
+            return Err("Invalid winner name position.".into());
         }
         if submitted.styling_game_id.as_deref().is_some_and(|id| !crate::state::is_supported_game_id(id)) {
             return Err("Choose a recognized Styling game profile.".to_owned());
@@ -166,8 +188,12 @@ mod tests {
         old_payload.as_object_mut().unwrap().remove("showIdentity");
         old_payload.as_object_mut().unwrap().remove("showWinnerTitle");
         old_payload.as_object_mut().unwrap().remove("showConfetti");
+        old_payload.as_object_mut().unwrap().remove("identityPosition");
+        old_payload.as_object_mut().unwrap().remove("showArtworkOutline");
         let migrated: ResultScreenState = serde_json::from_value(old_payload.clone()).unwrap();
         assert!(migrated.show_identity);
+        assert_eq!(migrated.identity_position.x, 0);
+        assert!(migrated.show_artwork_outline);
         assert!(migrated.show_winner_title);
         assert!(!migrated.show_confetti);
         assert!(matches!(
@@ -224,6 +250,11 @@ mod tests {
         );
         settings.composition = ResultComposition::Highlight;
         settings.show_confetti = true;
+        settings.identity_position = ResultIdentityPosition { x: 125, y: 400 };
+        settings.show_artwork_outline = false;
+        let mut bad_position = settings.clone();
+        bad_position.identity_position.x = 961;
+        assert!(store.replace(&database, bad_position).is_err());
         settings.show_identity = false;
         settings.show_winner_title = false;
         settings.show_background = false;
@@ -231,6 +262,8 @@ mod tests {
         let highlight = ResultScreenStore::load(&database).unwrap().current().unwrap();
         assert_eq!(highlight["composition"], "highlight");
         assert_eq!(highlight["showConfetti"], true);
+        assert_eq!(highlight["identityPosition"], serde_json::json!({ "x": 125, "y": 400 }));
+        assert_eq!(highlight["showArtworkOutline"], false);
         assert_eq!(highlight["showIdentity"], false);
         assert_eq!(highlight["showWinnerTitle"], false);
         assert_eq!(highlight["showBackground"], false);

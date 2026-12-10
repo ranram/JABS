@@ -3,7 +3,7 @@ import { clampArtworkTransform } from '@shared/artworkFraming';
 import { CombinedMediaEditor } from '../combinedMedia/CombinedMediaEditor';
 import { ResultArtwork } from '../resultScreen/ResultArtwork';
 import { HighlightComposition } from '../resultScreen/HighlightComposition';
-import type { ResultScreenState } from '@shared/resultScreen';
+import type { ResultIdentityPosition, ResultScreenState } from '@shared/resultScreen';
 import type { PlayerState } from '@shared/models';
 import playerPlaceholder from '../../assets/player_placeholder.svg';
 import { useAppearanceStyle } from '../appearance/AppearanceProvider';
@@ -20,6 +20,7 @@ export function ArtworkFramingSubject({
   photoUrl,
   sponsorUrl,
   highlightSettings,
+  onIdentityPositionChange,
   placement,
   selected,
   onSelect,
@@ -34,7 +35,8 @@ export function ArtworkFramingSubject({
   characterFrame?: HighlightArtworkFrame;
   photoUrl?: string;
   sponsorUrl?: string;
-  highlightSettings?: Pick<ResultScreenState, 'showIdentity' | 'showWinnerTitle' | 'showSponsorLogo'>;
+  onIdentityPositionChange?(position: ResultIdentityPosition): void;
+  highlightSettings?: Pick<ResultScreenState, 'showIdentity' | 'showWinnerTitle' | 'showSponsorLogo' | 'identityPosition' | 'showArtworkOutline'>;
   placement: PlayerMediaPlacement;
   selected?: MediaLayerKind;
   onSelect(layer: MediaLayerKind): void;
@@ -80,6 +82,9 @@ export function ArtworkFramingSubject({
           sponsorLogoUrl={highlightSettings?.showSponsorLogo ? sponsorUrl : undefined}
           placement={placement}
           showIdentity={highlightSettings?.showIdentity ?? true}
+          identityPosition={highlightSettings?.identityPosition}
+          onIdentityPositionChange={onIdentityPositionChange}
+          showArtworkOutline={highlightSettings?.showArtworkOutline}
           showWinnerTitle={highlightSettings?.showWinnerTitle ?? true}
           showConfetti={false}
           ready
@@ -92,6 +97,7 @@ export function ArtworkFramingSubject({
             characterUrl={characterUrl}
             photoUrl={photoUrl}
             placement={placement}
+            fullCanvas={layout === 'victory' || layout === 'spotlight'}
             editing={{ selected, label: name, onSelect, onChange }}
           />
           <header className={layout === 'stats' ? 'stats-identity' : 'victory-copy'}>

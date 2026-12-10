@@ -247,3 +247,13 @@
 .victory-hero.has-framing {
   overflow: hidden;
 }
+
+.victory-artwork-stage {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+}
+
+.victory-artwork-stage .victory-hero {
+  overflow: visible;
+}

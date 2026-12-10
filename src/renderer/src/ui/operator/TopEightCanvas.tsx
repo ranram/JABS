@@ -14,30 +14,27 @@ import { TopEightCardArtwork, type TopEightEntrantMedia } from './TopEightCardAr
 import type { TopEightMediaLayer, TopEightMediaPlacement } from './topEightMediaPlacement';
 import '../fonts/bundledFonts.css';
 
-function topEightParticipantText(draft: TopEightDraft): string {
-  return draft.participantCount && draft.participantCount > 0 ? `${draft.participantCount} participants` : '';
-}
-
-export function topEightTrustedText(draft: TopEightDraft): string[] {
+export function topEightTrustedText(draft: TopEightDraft, participants: string): string[] {
   // This list must mirror the text actually rendered with data-export-text.
   // Character selection controls artwork and portraits, not visible card text.
   return [
     draft.headline,
-    draft.tournamentName,
-    topEightDisplayEventUrl(draft) ?? '',
-    topEightParticipantText(draft),
     ...draft.entrants.flatMap((entrant) => [
       placementText(entrant.placement),
       entrant.sponsor ?? '',
       entrant.name,
       entrant.xHandle ? `@${entrant.xHandle}` : ''
-    ])
+    ]),
+    topEightDisplayEventUrl(draft) ?? '',
+    participants
   ];
 }
 
 type TopEightCanvasProps = {
   editable?: boolean;
+  showBorders?: boolean;
   draft: TopEightDraft;
+  participants: string;
   stylingProfile: GameProfile;
   media: TopEightEntrantMedia[];
   logoUrl?: string;
@@ -53,12 +50,15 @@ type TopEightCanvasStyle = CSSProperties & {
   '--top8-background': string;
   '--top8-headline-color': string;
   '--top8-on-accent': string;
+  '--top8-on-background': string;
   '--adjustable-media-outline': string;
 };
 
 export function TopEightCanvas({
   editable = true,
+  showBorders = false,
   draft,
+  participants,
   stylingProfile,
   media,
   logoUrl,
@@ -70,14 +70,14 @@ export function TopEightCanvas({
 }: TopEightCanvasProps) {
   const appearanceStyle = useAppearanceStyle();
   const eventUrl = topEightDisplayEventUrl(draft);
-  const participants = topEightParticipantText(draft);
   const style: TopEightCanvasStyle = {
     '--top8-accent': stylingProfile.overlay.accent,
     '--top8-background': stylingProfile.overlay.background,
-    '--top8-headline-color': draft.headlineColor,
     '--top8-on-accent': accentTextColor(stylingProfile.overlay.accent),
+    '--top8-on-background': accentTextColor(stylingProfile.overlay.background),
     '--adjustable-media-outline': `color-mix(in srgb, ${stylingProfile.overlay.accent} 82%, white)`,
-    ...appearanceStyle
+    ...appearanceStyle,
+    '--top8-headline-color': draft.headlineColor
   };
   const cards = draft.entrants.map((entrant, index) => (
     <TopEightCard
@@ -103,6 +103,7 @@ export function TopEightCanvas({
       className={`top8-canvas top8-${draft.style}`}
       style={style}
       data-top-eight-style={draft.style}
+      data-top-eight-borders={showBorders ? true : undefined}
       aria-label={[draft.headline, draft.tournamentName, draft.gameName].filter((value) => value.trim()).join(' · ')}
     >
       <header className="top8-canvas-header">
@@ -115,28 +116,8 @@ export function TopEightCanvas({
               <DisplayText text={draft.headline} />
             </span>
           )}
-          {draft.tournamentName.trim() && (
-            <strong className="top8-banner-title" data-export-text>
-              <DisplayText text={draft.tournamentName} />
-            </strong>
-          )}
           {logoUrl && <LoadedImage src={logoUrl} className="top8-event-logo" layer="foreground" />}
         </div>
-        {(eventUrl || participants) && (
-          <div className="top8-header-details">
-            {eventUrl && (
-              <span className="top8-header-url" data-export-text title={eventUrl}>
-                {eventUrl}
-              </span>
-            )}
-            {eventUrl && participants && <span className="top8-header-separator" aria-hidden="true" />}
-            {participants && (
-              <span className="top8-header-count" data-export-text>
-                {participants}
-              </span>
-            )}
-          </div>
-        )}
       </header>
       {shortField && (
         <div className="top8-placement-grid top8-short-grid">
@@ -163,6 +144,21 @@ export function TopEightCanvas({
           <div className="top8-neon-feature">{cards[0]}</div>
           <div className="top8-neon-finalists">{cards.slice(1)}</div>
         </div>
+      )}
+      {(eventUrl || participants) && (
+        <footer className="top8-canvas-footer">
+          {eventUrl && (
+            <span className="top8-footer-url" data-export-text title={eventUrl}>
+              {eventUrl}
+            </span>
+          )}
+          {eventUrl && participants && <span className="top8-footer-separator" aria-hidden="true" />}
+          {participants && (
+            <span className="top8-footer-count" data-export-text>
+              {participants}
+            </span>
+          )}
+        </footer>
       )}
     </section>
   );
@@ -233,7 +229,7 @@ function TopEightCard({
               {entrant.sponsor || '\u00a0'}
             </span>
             <span className="top8-name-row">
-              <TopEightName name={entrant.name} singleLine={style === 'neon'} />
+              <TopEightName name={entrant.name} />
             </span>
             <span
               className={`top8-x-handle${entrant.xHandle ? '' : ' is-empty'}`}

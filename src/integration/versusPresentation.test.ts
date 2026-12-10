@@ -112,9 +112,9 @@ it('keeps Versus comparisons tied to the current match', async () => {
       ['left', set.playerOne],
       ['right', set.playerTwo]
     ] as const) {
-      expect(view.container.querySelector(`.versus-identity-${side} .versus-player-tag`)?.textContent).toBe(
-        `${side === 'right' && side === markedSide ? '[L] ' : ''}${player.name}${side === 'left' && side === markedSide ? ' [L]' : ''}`
-      );
+      const identity = view.container.querySelector(`.versus-identity-${side}`)!;
+      expect(identity.querySelector('.versus-player-tag')?.textContent).toBe(player.name);
+      expect(Boolean(identity.querySelector('.grand-finals-losers-badge'))).toBe(side === markedSide);
     }
   }
   set.round = undefined;
@@ -174,7 +174,7 @@ it('keeps Versus comparisons tied to the current match', async () => {
   expect(view.container.querySelector<HTMLImageElement>('.versus-photo')?.style.transform).toBe(
     'translate3d(11.52px, 0px, 0) scale(1.04) scaleX(-1)'
   );
-  expect(view.container.querySelector('.versus-photo')?.getAttribute('data-entrance')).toBe('image-left');
+  expect(view.container.querySelector('.versus-photo')?.getAttribute('data-entrance')).toBe('solo-photo-left');
   changePlacement.mockClear();
   await view.rerender(() =>
     h(VersusPresentation, {

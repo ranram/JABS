@@ -35,13 +35,12 @@
 }
 
 .versus-compact .versus-names {
-  gap: 16px;
+  --versus-name-gap: 16px;
   margin-top: 8px;
 }
 
-.versus-compact .versus-names::before,
-.versus-compact .versus-names::after {
-  width: calc(50% - 8px);
+.versus-compact .versus-names.has-versus-mark {
+  --versus-name-gap: 72px;
 }
 
 .versus-compact .versus-identity {

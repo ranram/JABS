@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="432" viewBox="0 0 480 216">
+  <defs>
+    <path id="v" d="M18 29H102L116 105 161 29H222L197 80 140 174 79 196 47 151Z"/>
+    <path id="s" d="M258 24H456L421 61 327 64 394 111 461 192 230 188 143 173 225 148 329 134 264 87 229 52Z"/>
+    <linearGradient id="bevel" x2=".1" y2="1">
+      <stop stop-color="#fff" stop-opacity=".5"/>
+      <stop offset=".32" stop-color="#fff" stop-opacity=".08"/>
+      <stop offset=".46" stop-color="#11121b" stop-opacity="0"/>
+      <stop offset="1" stop-color="#11121b" stop-opacity=".48"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(3 8)" stroke="#090912" stroke-width="13" stroke-linejoin="round" fill="#090912">
+    <use href="#v"/>
+    <use href="#s"/>
+  </g>
+  <g stroke="#14141d" stroke-width="7" stroke-linejoin="round" paint-order="stroke fill">
+    <use href="#v" fill="#f7b733"/>
+    <use href="#s" fill="#ff554d"/>
+  </g>
+  <g fill="url(#bevel)">
+    <use href="#v"/>
+    <use href="#s"/>
+  </g>
+  <path d="M23 33H97L112 112 119 104 106 26H20ZM163 33H212L220 26H166ZM83 191 136 176 150 157 131 169 115 176 84 182Z" fill="#fff" opacity=".5"/>
+  <path d="M259 27H448L439 36H262L239 54 232 51ZM327 61 419 56 423 51 320 54ZM230 184 450 188 443 179 231 176Z" fill="#fff" opacity=".4"/>
+  <path d="M61 136 80 184 119 174 104 157ZM226 150 329 134 310 148 227 161 165 173ZM390 116 445 179 421 175 380 128Z" fill="#121321" opacity=".28"/>
+</svg>

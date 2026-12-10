@@ -17,7 +17,7 @@ import {
   type MediaTransform
 } from '@shared/mediaPlacement';
 import type { SelectedSetState } from '@shared/models';
-import type { ResultScreenState } from '@shared/resultScreen';
+import type { ResultIdentityPosition, ResultScreenState } from '@shared/resultScreen';
 import { resolveGameProfile } from '@shared/gameProfiles';
 import type { SubjectMedia } from '../useVersusMedia';
 import { ArtworkFramingSubject } from './ArtworkFramingSubject';
@@ -43,6 +43,7 @@ export function ArtworkFramingControls({
   winnerSide,
   stylingGameId,
   highlightSettings,
+  onIdentityPositionChange,
   mirrorCharacterPlacement,
   onChange
 }: {
@@ -57,7 +58,8 @@ export function ArtworkFramingControls({
   winnerSide?: 0 | 1;
   stylingGameId?: SelectedSetState['stylingGameId'];
   mirrorCharacterPlacement?: boolean;
-  highlightSettings?: Pick<ResultScreenState, 'showIdentity' | 'showWinnerTitle' | 'showSponsorLogo'>;
+  onIdentityPositionChange?(position: ResultIdentityPosition): void;
+  highlightSettings?: Pick<ResultScreenState, 'showIdentity' | 'showWinnerTitle' | 'showSponsorLogo' | 'identityPosition' | 'showArtworkOutline'>;
   onChange(update: (framing: ArtworkFraming) => ArtworkFraming): void;
 }) {
   const { t } = useTranslation('operator');
@@ -200,6 +202,7 @@ export function ArtworkFramingControls({
                 photoUrl={visible.photoUrl}
                 sponsorUrl={media[side].sponsorUrl}
                 highlightSettings={highlightSettings}
+                onIdentityPositionChange={onIdentityPositionChange}
                 placement={artworkPlacement(framing, keys)}
                 selected={selection?.side === side ? selection.layer : undefined}
                 onSelect={(layer) => setSelected({ side, layer })}

@@ -1,11 +1,20 @@
 use crate::{database::{now_rfc3339, Database}, moderation};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::sync::RwLock;
+use std::{collections::BTreeMap, sync::RwLock};
 use tokio::sync::broadcast;
 
 const SURFACE_ID: &str = "top-eight-matchups";
 const PORTRAIT_ZOOM_RANGE: std::ops::RangeInclusive<u32> = 60..=125;
+
+#[derive(Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MatchupPhotoPosition {
+    Left,
+    #[default]
+    Center,
+    Right,
+}
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -23,6 +32,8 @@ pub struct MatchupPlayer {
     pub character: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub character_asset_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub character_placement: Option<crate::versus_screen::MediaTransform>,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -40,6 +51,10 @@ pub struct TopEightMatchupsState {
     pub styling_game_id: String,
     #[serde(default = "default_true")]
     pub show_background: bool,
+    #[serde(default)]
+    pub show_player_photos: bool,
+    #[serde(default)]
+    pub photo_position: MatchupPhotoPosition,
     #[serde(default = "default_true")]
     pub show_tournament_logo: bool,
     #[serde(default)]
@@ -48,6 +63,8 @@ pub struct TopEightMatchupsState {
     pub align_character_eyes: bool,
     #[serde(default = "default_portrait_zoom")]
     pub portrait_zoom: u32,
+    #[serde(default)]
+    pub character_framing: BTreeMap<String, crate::versus_screen::MediaTransform>,
     pub asset_catalog_slug: String,
     pub tournament_name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -138,6 +155,13 @@ fn validate(state: &TopEightMatchupsState) -> Result<(), String> {
     if !PORTRAIT_ZOOM_RANGE.contains(&state.portrait_zoom) {
         return Err("topEightMatchups.invalidPortraitZoom".to_owned());
     }
+    if state.character_framing.len() > 2048
+        || state.character_framing.iter().any(|(key, placement)| {
+            !text_length(key, 1, 1024) || !placement.is_valid()
+        })
+    {
+        return Err("Invalid Top 8 character artwork placement.".to_owned());
+    }
     if !text_length(&state.asset_catalog_slug, 1, 100) {
         return Err("topEightMatchups.invalidCatalog".to_owned());
     }
@@ -159,6 +183,9 @@ fn validate(state: &TopEightMatchupsState) -> Result<(), String> {
             return Err("topEightMatchups.invalidBracketOrder".to_owned());
         }
         for player in &matchup.players {
+            if player.character_placement.as_ref().is_some_and(|placement| !placement.is_valid()) {
+                return Err("Invalid Top 8 character artwork placement.".to_owned());
+            }
             if !text_length(&player.name, 1, 100) {
                 return Err("topEightMatchups.invalidPlayerName".to_owned());
             }
@@ -200,14 +227,18 @@ fn default_state() -> TopEightMatchupsState {
         sponsor: None,
         character: None,
         character_asset_id: None,
+        character_placement: None,
     };
     TopEightMatchupsState {
         styling_game_id: "street-fighter-6".to_owned(),
         show_background: true,
+        show_player_photos: false,
+        photo_position: MatchupPhotoPosition::default(),
         show_tournament_logo: true,
         flip_player_two_portraits: false,
         align_character_eyes: true,
         portrait_zoom: default_portrait_zoom(),
+        character_framing: BTreeMap::new(),
         asset_catalog_slug: "street-fighter-6".to_owned(),
         tournament_name: "Tournament Top 8".to_owned(),
         event_name: None,
@@ -294,6 +325,9 @@ mod tests {
         legacy.as_object_mut().unwrap().remove("showTournamentLogo");
         legacy.as_object_mut().unwrap().remove("alignCharacterEyes");
         legacy.as_object_mut().unwrap().remove("portraitZoom");
+        legacy.as_object_mut().unwrap().remove("showPlayerPhotos");
+        legacy.as_object_mut().unwrap().remove("photoPosition");
+        legacy.as_object_mut().unwrap().remove("characterFraming");
         database.save_broadcast_surface(SURFACE_ID, &legacy.to_string(), "2026-09-08T00:00:00Z").unwrap();
         let store = TopEightMatchupsStore::load(&database).unwrap();
         let current = store.current().unwrap();
@@ -301,16 +335,31 @@ mod tests {
         assert_eq!(current["flipPlayerTwoPortraits"], false);
         assert_eq!(current["alignCharacterEyes"], true);
         assert_eq!(current["portraitZoom"], 80);
+        assert_eq!(current["showPlayerPhotos"], false);
+        assert_eq!(current["photoPosition"], "center");
+        assert_eq!(current["characterFraming"], serde_json::json!({}));
         let mut submitted: TopEightMatchupsState = serde_json::from_value(current).unwrap();
         submitted.show_tournament_logo = false;
         submitted.align_character_eyes = false;
         submitted.portrait_zoom = 65;
+        submitted.show_player_photos = true;
+        submitted.photo_position = MatchupPhotoPosition::Right;
+        let key = r#"["street-fighter-6","ryu"]"#;
+        submitted.character_framing.insert(key.into(), crate::versus_screen::MediaTransform {
+            x: 0.2, y: -0.15, ..Default::default()
+        });
+        let mut invalid = submitted.clone();
+        invalid.character_framing.get_mut(key).unwrap().x = 1.0;
+        assert!(store.replace(&database, invalid).is_err());
         submitted.logo_asset_id = Some("tournament.png".to_owned());
         store.replace(&database, submitted).unwrap();
         let restored = TopEightMatchupsStore::load(&database).unwrap().current().unwrap();
         assert_eq!(restored["showTournamentLogo"], false);
         assert_eq!(restored["alignCharacterEyes"], false);
         assert_eq!(restored["portraitZoom"], 65);
+        assert_eq!(restored["showPlayerPhotos"], true);
+        assert_eq!(restored["photoPosition"], "right");
+        assert_eq!(restored["characterFraming"][key]["x"], 0.2);
         assert_eq!(restored["logoAssetId"], "tournament.png");
     }
 }

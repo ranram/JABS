@@ -1,7 +1,11 @@
 import { utf16AtMost } from './schemaText';
 import { z } from 'zod';
 import { canonicalGameId, type GameId } from './gameProfiles';
+import { matchCharacterName } from './characterRosters';
+import { mediaTransformSchema, type MediaTransform } from './mediaPlacement';
 import type { SetSummary } from './models';
+
+export const matchupPhotoPositions = ['left', 'center', 'right'] as const;
 
 const playerSchema = z.object({
   playerId: z.string().optional(),
@@ -10,7 +14,8 @@ const playerSchema = z.object({
   name: z.string().trim().min(1).refine(utf16AtMost(100)),
   sponsor: z.string().trim().refine(utf16AtMost(100)).optional(),
   character: z.string().trim().min(1).refine(utf16AtMost(100)).optional(),
-  characterAssetId: z.string().trim().min(1).refine(utf16AtMost(255)).optional()
+  characterAssetId: z.string().trim().min(1).refine(utf16AtMost(255)).optional(),
+  characterPlacement: mediaTransformSchema.optional()
 });
 
 const matchupSchema = z.object({
@@ -23,10 +28,14 @@ export const topEightPortraitZoom = { min: 60, max: 125, initial: 80, step: 5 };
 
 export const topEightMatchupsStateSchema = z.object({
   stylingGameId: z.custom<GameId>((value) => typeof value === 'string' && canonicalGameId(value) === value),
+  showPlayerPhotos: z.boolean().default(false),
+  photoPosition: z.enum(matchupPhotoPositions).default('center'),
   showBackground: z.boolean().default(true),
   showTournamentLogo: z.boolean().default(true),
   flipPlayerTwoPortraits: z.boolean().default(false),
   alignCharacterEyes: z.boolean().default(true),
+  characterFraming: z.record(z.string().min(1).max(1024), mediaTransformSchema)
+    .refine((entries) => Object.keys(entries).length <= 2048).default({}),
   portraitZoom: z.number().int().min(topEightPortraitZoom.min).max(topEightPortraitZoom.max).default(topEightPortraitZoom.initial),
   assetCatalogSlug: z.string().trim().min(1).refine(utf16AtMost(100)),
   tournamentName: z.string().trim().min(1).refine(utf16AtMost(120)),
@@ -40,6 +49,42 @@ export const topEightMatchupsStateSchema = z.object({
 });
 
 export type TopEightMatchupsState = z.infer<typeof topEightMatchupsStateSchema>;
+
+type MatchupPlayer = TopEightMatchupsState['matchups'][number]['players'][number];
+
+export function matchupCharacterKey(catalog: string, player: MatchupPlayer): string | undefined {
+  if (!player.character) return undefined;
+  const game = canonicalGameId(catalog);
+  const character = (game ? matchCharacterName(game, player.character) : undefined) ?? player.character;
+  return JSON.stringify([catalog, character.normalize('NFKC').trim().toLowerCase()]);
+}
+
+export function matchupCharacterFraming(state: TopEightMatchupsState) {
+  const framing = { ...state.characterFraming };
+  for (const { players } of state.matchups) {
+    for (const player of players) {
+      const key = matchupCharacterKey(state.assetCatalogSlug, player);
+      if (key && player.characterPlacement) framing[key] ??= player.characterPlacement;
+    }
+  }
+  return framing;
+}
+
+export function updateMatchupCharacterFraming(
+  state: TopEightMatchupsState,
+  key: string,
+  placement: MediaTransform | undefined
+): TopEightMatchupsState {
+  const characterFraming = matchupCharacterFraming(state);
+  if (placement) characterFraming[key] = placement;
+  else delete characterFraming[key];
+  // Move saved per-player framing into the shared map on the first edit.
+  const matchups = state.matchups.map(({ players, ...matchup }) => ({
+    ...matchup,
+    players: players.map(({ characterPlacement: _legacy, ...player }) => player) as typeof players
+  }));
+  return { ...state, characterFraming, matchups };
+}
 
 export function isTopEightPhaseName(name: string): boolean {
   return /(^|\s)top\s*8($|\s)/iu.test(name.normalize('NFKC').replace(/[_-]+/gu, ' ').trim());

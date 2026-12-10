@@ -11,3 +11,22 @@ export const topEightMatchupsEntrance: readonly EntranceCue[] = Array.from({ len
   fade: true,
   silhouette: true
 }));
+
+const withPhotos = (from: 'left' | 'right' | 'bottom'): readonly EntranceCue[] => [
+  ...topEightMatchupsEntrance,
+  ...topEightMatchupsEntrance.map(({ delay, duration, movementDuration }, index): EntranceCue => ({
+    target: `matchup-photo-${index}`,
+    from,
+    boundary: 'parent',
+    delay,
+    duration,
+    movementDuration,
+    fade: true
+  }))
+];
+
+export const topEightMatchupsPhotoEntrances = {
+  left: withPhotos('right'),
+  center: withPhotos('bottom'),
+  right: withPhotos('left')
+};

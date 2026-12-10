@@ -33,7 +33,7 @@
     0 1px 2px #000,
     0 0 3px #000;
 }
-.overlay-player-right .overlay-player-name[data-stacked='true'] > :is(.overlay-player-prefix, .overlay-player-name-text) {
+.overlay-player-right .overlay-player-name[data-stacked='true'] > :is(.overlay-player-prefix, .overlay-player-name-text, .grand-finals-player-tag) {
   /* Let an oversized tag overflow toward the measurable edge until text fitting runs. */
   margin-inline-start: auto;
 }

@@ -7,7 +7,7 @@ export type EntranceCue = {
   duration?: number;
   movementDuration?: number;
   fade?: boolean;
-  silhouette?: boolean;
+  silhouette?: boolean | 'adaptive';
   transient?: boolean;
   punch?: boolean;
   boundary?: 'screen' | 'parent';
@@ -79,8 +79,9 @@ export function playOverlayEntrance(root: HTMLElement | SVGSVGElement, cues: rea
         );
         continue;
       }
-      const shadow = 'brightness(0) opacity(1) blur(1px)';
-      const revealed = `brightness(1) opacity(1) blur(0px) ${filter}`.trim();
+      const adaptiveSilhouette = cue.silhouette === 'adaptive';
+      const shadow = `brightness(0) ${adaptiveSilhouette ? 'invert(var(--entrance-silhouette-lift, 0)) ' : ''}opacity(1) blur(1px)`;
+      const revealed = `brightness(1) ${adaptiveSilhouette ? 'invert(0) ' : ''}opacity(1) blur(0px) ${filter}`.trim();
       const duration = cue.duration ?? 480;
       const fadeDuration = Math.min(400, duration);
       const movementDuration = Math.min(cue.movementDuration ?? duration, duration);
