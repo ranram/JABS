@@ -188,6 +188,7 @@ export function useQuickScoreActions({
         setId: result.setId,
         outcome,
         gameId: scoreState.gameId,
+        assetCatalogSlug: scoreState.assetCatalogSlug,
         expected: {
           state: baseline.state,
           bestOf: baseline.startggBestOf,

@@ -1,3 +1,4 @@
+import { FourThreeBoard } from './fourThree/FourThreeBoard';
 import { useAppearance, useAppearanceStyle } from './appearance/AppearanceProvider';
 import { useScoreboardContrast } from './appearance/useScoreboardContrast';
 import { DisplayText } from './DisplayText';
@@ -6,7 +7,7 @@ import { MultistreamOverlay } from './multistream/MultistreamOverlay';
 import { BracketScreen } from './BracketScreen';
 import { isBracketOverlayPath } from './overlayPresentation';
 import { useScoreboardTextFit } from './useScoreboardTextFit';
-import { useState, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { resolveGameProfile, type GameProfile } from '@shared/gameProfiles';
 import type { PlayerState, SelectedSetState } from '@shared/models';
@@ -75,24 +76,18 @@ function MatchOverlayView() {
 function MatchScoreboard({ selectedSet, error, tile = false }: {
   selectedSet?: SelectedSetState; error?: string; tile?: boolean;
 }) {
-  const [photoTopInset, setPhotoTopInset] = useState(0);
   const appearanceStyle = useAppearanceStyle('scoreboard');
   const {
-    state: { scoreboardFont },
+    state: { scoreboardFont, fourThree, fourThreeTint, fourThreeBorders },
     appearance
   } = useAppearance();
   const selectedFontFamily = useScoreboardFontFamily(scoreboardFont);
   const { t } = useTranslation(['overlay', 'common']);
   const announcementSurface = announcementSurfaceFromOverlayPath(window.location.pathname);
-  const entranceRef = useOverlayEntrance(
-    scoreboardEntrance,
-    Boolean(selectedSet && !announcementSurface && !selectedSet.customScoreboardId)
-  );
-  useScoreboardSwap(
-    entranceRef,
-    selectedSet,
-    Boolean(selectedSet && !announcementSurface && !selectedSet.customScoreboardId)
-  );
+  const cabinets = !tile && !selectedSet?.customScoreboardId && selectedSet?.cabinets;
+  const standardBoard = Boolean(selectedSet && !announcementSurface && !selectedSet.customScoreboardId && !cabinets);
+  const entranceRef = useOverlayEntrance(scoreboardEntrance, standardBoard);
+  useScoreboardSwap(entranceRef, selectedSet, standardBoard);
   const presentation = resolveOverlayPresentation(
     announcementSurface || tile ? '/overlay/active/main' : window.location.pathname,
     selectedSet?.stylingGameId ?? selectedSet?.gameId
@@ -115,7 +110,7 @@ function MatchScoreboard({ selectedSet, error, tile = false }: {
   const customScoreboard = useCustomScoreboard(selectedSet?.customScoreboardId, selectedSet?.customScoreboardRevision);
   useScoreboardContrast(
     entranceRef,
-    appearance.colorOverride &&
+    appearance.colorOverride && !cabinets &&
       Boolean(selectedSet && !announcementSurface && !(customScoreboard.scoreboard && customScoreboard.frameUrl)),
     JSON.stringify([
       profile.id,
@@ -141,6 +136,21 @@ function MatchScoreboard({ selectedSet, error, tile = false }: {
 
   if (announcementSurface) {
     return <AnnouncementOverlay profile={profile} selectedSet={selectedSet} reconnecting={Boolean(error)} />;
+  }
+
+  if (cabinets) {
+    return (
+      <main className={`overlay ${profile.overlay.themeClass}`} style={appearanceStyle}>
+        <FourThreeBoard
+          match={selectedSet}
+          media={fourThree ?? 'open'}
+          tint={fourThreeTint ?? true}
+          borders={fourThreeBorders ?? true}
+          logo={selectedSet.broadcast?.logoEnabled ? logoUrl : undefined}
+          font={fontFamily}
+        />
+      </main>
+    );
   }
 
   if (customScoreboard.scoreboard && customScoreboard.frameUrl) {
@@ -175,7 +185,6 @@ function MatchScoreboard({ selectedSet, error, tile = false }: {
         style={
           {
             ...appearanceStyle,
-            '--scoreboard-photo-top': `${photoTopInset / 10.8}%`,
             ...(fontFamily ? { '--scoreboard-font-family': fontFamily } : {})
           } as CSSProperties
         }
@@ -189,10 +198,9 @@ function MatchScoreboard({ selectedSet, error, tile = false }: {
             selectedSet={selectedSet}
             stylingGameId={profile.id}
             logoUrl={logoUrl}
-            onTopInsetChange={setPhotoTopInset}
           />
           <ScoreboardFrame profile={profile} selectedSet={selectedSet} />
-          <ScoreboardDetails selectedSet={selectedSet} profile={profile} topInset={photoTopInset} />
+          <ScoreboardDetails selectedSet={selectedSet} profile={profile} />
           <BroadcastLayer profile={profile} selectedSet={selectedSet} logoUrl={logoUrl} />
         </ScoreboardSponsors>
         {error && (

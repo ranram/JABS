@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { SegmentedControl, Stack, Text } from '@mantine/core';
+import { Alert, SegmentedControl, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { photoFramingSchema, type PhotoFraming } from '@shared/scoreboardPhotos';
+import { scoreboardPhotoLayout, photoFramingSchema, type PhotoFraming } from '@shared/scoreboardPhotos';
 import { api } from '../../api';
 import { useScoreboardPhotos } from '../../hooks/useScoreboardPhotos';
 import './playerPhotoFraming.css';
@@ -10,8 +10,22 @@ import { useOperatorNotifications } from '../operator/useOperatorNotifications';
 export const PhotoFramingContext = createContext<PhotoFraming>('contained');
 const FramingControlsContext = createContext<ReactNode>(null);
 
-export function PlayerPhotoFramingControls() {
-  return useContext(FramingControlsContext);
+export function PlayerPhotoFramingControls({ gameKey }: { gameKey?: string }) {
+  const { t } = useTranslation('operator');
+  const controls = useContext(FramingControlsContext);
+  const layout = gameKey ? scoreboardPhotoLayout({ gameId: 'street-fighter-6', assetCatalogSlug: gameKey }) : undefined;
+  return (
+    <Stack gap="xs">
+      {gameKey && (
+        <Alert color="blue" variant="light" title={t('scoreboardPhotos.obsSetup')}>
+          {layout?.extendAbove
+            ? t('scoreboardPhotos.obsSize', { height: layout.extendAbove.sourceHeight })
+            : t(layout ? 'scoreboardPhotos.obsContained' : 'scoreboardPhotos.obsUnavailable')}
+        </Alert>
+      )}
+      {controls}
+    </Stack>
+  );
 }
 
 export function PlayerPhotoFraming({ children }: { children: ReactNode }) {

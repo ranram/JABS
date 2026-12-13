@@ -232,6 +232,7 @@ pub async fn refresh(runtime: Arc<RuntimeState>, force: bool) -> Result<Value, A
 pub fn watch(runtime: Arc<RuntimeState>) {
     let mut updates = runtime.overlay.subscribe();
     let mut reports = runtime.report_revision.subscribe();
+    let mut settings = runtime.versus_screen.subscribe();
     tokio::spawn(async move {
         let mut previous_revision = None;
         let mut previous_report = 0;
@@ -239,7 +240,10 @@ pub fn watch(runtime: Arc<RuntimeState>) {
             let report = *reports.borrow_and_update();
             let result_reported = report != previous_report;
             previous_report = report;
-            if let Ok((selected, revision)) = runtime.overlay.history_snapshot() {
+            let local = runtime.versus_screen.current().is_ok_and(|s|s["showLocalHeadToHead"] == true);
+            if local {
+                previous_revision = None;
+            } else if let Ok((selected, revision)) = runtime.overlay.history_snapshot() {
                 let matchup_changed = previous_revision != Some(revision);
                 if matchup_changed || result_reported {
                     previous_revision = Some(revision);
@@ -266,6 +270,9 @@ pub fn watch(runtime: Arc<RuntimeState>) {
                     if matches!(update, Err(tokio::sync::broadcast::error::RecvError::Closed)) {
                         break;
                     }
+                }
+                update = settings.recv() => {
+                    if matches!(update, Err(tokio::sync::broadcast::error::RecvError::Closed)) { break; }
                 }
                 report = reports.changed() => {
                     if report.is_err() { break; }

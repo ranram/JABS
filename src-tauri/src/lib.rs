@@ -18,6 +18,7 @@ mod glib_security_tests;
 mod generated_moderation_terms;
 mod local_server;
 mod match_formats;
+mod match_history;
 mod match_queue;
 mod media_directories;
 mod mobile_link;
@@ -31,6 +32,7 @@ mod runtime;
 mod queue_ticker;
 mod team_battle;
 mod scoreboard_photos;
+mod camera_masks;
 mod secrets;
 mod startgg;
 mod top_eight_qualifiers;
@@ -332,6 +334,7 @@ pub fn run() {
             clear_startgg_token,
             get_media_directories,
             open_media_directory,
+            camera_masks::save_camera_mask,
             asset_packs::preview_streamhelper_import,
             asset_packs::import_streamhelper_artwork,
             asset_packs::remote::browse_streamhelper_assets,

@@ -14,7 +14,7 @@ import {
 import { mountView } from '../../hooks/hookTestHarness';
 import { invalidateCatalogConsumers } from '../../hooks/useCatalogRevision';
 import { ScoreboardPlayerPhotos } from './ScoreboardPlayerPhotos';
-import { PlayerPhotoFraming, PhotoFramingContext } from '../players/PlayerPhotoFraming';
+import { PlayerPhotoFraming, PlayerPhotoFramingControls, PhotoFramingContext } from '../players/PlayerPhotoFraming';
 import { PlayerHeadshotEditor } from '../players/PlayerHeadshotEditor';
 
 const transport = photoTransport();
@@ -51,6 +51,7 @@ it('keeps automatic framing consistent between the editor and OBS', async () => 
         { value: transport.framing },
         h(PlayerHeadshotEditor, { player, selectedSet, onChange: changed })
       ),
+      h(PlayerPhotoFramingControls, { gameKey: selectedSet.assetCatalogSlug }),
       h(ScoreboardPlayerPhotos, { selectedSet })
     )
   );
@@ -65,9 +66,18 @@ it('keeps automatic framing consistent between the editor and OBS', async () => 
     expect(
       view.container.querySelector('[data-scoreboard-photo-side=left] svg[viewBox]')!.getAttribute('viewBox')
     ).toBe(expected);
+    const editorMask = view.container.querySelector('.headshot-framing-preview mask')!;
+    const overlayMask = view.container.querySelector('.scoreboard-player-photos [data-scoreboard-photo-side=left] mask')!;
+    expect(editorMask.getAttribute('y')).toBe(overlayMask.getAttribute('y'));
+    expect(editorMask.getAttribute('height')).toBe(overlayMask.getAttribute('height'));
+    const editorExtension = editorMask.querySelector('[data-photo-extension]');
+    const overlayExtension = overlayMask.querySelector('[data-photo-extension]');
+    expect(editorExtension?.getAttribute('y')).toBe(overlayExtension?.getAttribute('y'));
+    expect(editorExtension?.getAttribute('height')).toBe(overlayExtension?.getAttribute('height'));
     expect(changed).not.toHaveBeenCalled();
   }
   expectSameFit();
+  expect(view.container.textContent).toContain('Height to 1140');
   transport.framing = 'extendAbove';
   await view.rerender();
   expectSameFit();
@@ -75,6 +85,7 @@ it('keeps automatic framing consistent between the editor and OBS', async () => 
   selectedSet = { ...selectedSet, gameId: 'guilty-gear-strive', assetCatalogSlug: 'guilty-gear-strive' };
   await view.rerender();
   expectSameFit();
+  expect(view.container.textContent).toContain('Height to 1080');
   expect(transport.resolve).toHaveBeenCalledTimes(requests);
   // A replaced asset must not reuse the old manual crop or either mode's placements.
   player = {

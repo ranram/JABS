@@ -139,7 +139,7 @@ export function ModerationAllowlistControls({ onApplied }: ModerationAllowlistCo
             maxRows={20}
             aria-label={t('moderation.editorLabel')}
           />
-          <Group justify="flex-end">
+          <Group className="modal-action-footer" justify="flex-end">
             <Button variant="default" disabled={saving} onClick={() => setOpened(false)}>
               {t('moderation.cancel')}
             </Button>

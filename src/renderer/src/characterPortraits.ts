@@ -14,6 +14,7 @@ export type CharacterArtworkFrame = {
   url: string;
   source?: { kind: 'render' | 'portrait'; id: string };
   hasCutout?: boolean;
+  visibleBottom?: number;
   crop?: { width: number; height: number; x: number; y: number; visibleHeight: number };
   focus?: { aspect: number; x: number; y: number };
 };
@@ -296,7 +297,8 @@ export async function loadCharacterArtworkFrame(
         const { naturalWidth, naturalHeight } = analysis.image;
         const hasCutout = analysis.opaqueCoverage < composedAlphaCoverage;
         const crop = compactPortraitCrop(analysis, eyePosition);
-        if (!crop) return { url, hasCutout, source };
+        const visibleBottom = analysis.bounds.y + analysis.bounds.height;
+        if (!crop) return { url, hasCutout, source, visibleBottom };
         const { focus, bounds, upperFocus } = analysis;
         const head = focus && focus.height < bounds.height * 0.39 && focus.width < bounds.width * 0.72
           ? { x: focus.x + focus.width / 2, y: focus.y + focus.height * 0.38 }
@@ -308,6 +310,7 @@ export async function loadCharacterArtworkFrame(
           url,
           source,
           hasCutout,
+          visibleBottom,
           crop: {
             width: naturalWidth / size,
             height: naturalHeight / size,
@@ -322,7 +325,13 @@ export async function loadCharacterArtworkFrame(
     }
   }
   const prepared = compact ? undefined : await loadPreparedPortrait(gameId, portraitId);
-  return prepared && portraitId ? { url: prepared.url, source: { kind: 'portrait', id: portraitId } } : undefined;
+  if (!prepared || !portraitId) return undefined;
+  const bounds = readLogoContent(prepared.image);
+  return {
+    url: prepared.url,
+    source: { kind: 'portrait', id: portraitId },
+    visibleBottom: bounds.y + bounds.height
+  };
 }
 
 export async function focusPlayerPhoto(url: string): Promise<CharacterArtworkFrame> {

@@ -61,7 +61,7 @@ fn read(connection: &Connection, id: &str) -> Result<Option<LibraryPlayer>, Stri
         seen_at,
     }))
 }
-fn linked_id(connection: &Connection, player_id: &str) -> Result<Option<String>, String> {
+pub(crate) fn linked_id(connection: &Connection, player_id: &str) -> Result<Option<String>, String> {
     connection
         .query_row(
             "SELECT local_id FROM players WHERE startgg_player_id = ?1",
@@ -71,7 +71,7 @@ fn linked_id(connection: &Connection, player_id: &str) -> Result<Option<String>,
         .optional()
         .map_err(db_error)
 }
-fn add_alias(connection: &Connection, id: &str, alias: &str) -> Result<(), String> {
+pub(crate) fn add_alias(connection: &Connection, id: &str, alias: &str) -> Result<(), String> {
     if alias.is_empty() {
         return Ok(());
     }

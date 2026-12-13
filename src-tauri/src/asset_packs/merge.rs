@@ -155,7 +155,7 @@ pub(super) enum OnlinePlacement {
 
 pub(super) struct OnlineLibrary {
     destinations: Destinations,
-    occupied: BTreeSet<(String, u32)>,
+    has_artwork: bool,
     blobs: BTreeMap<(String, String), BTreeSet<u32>>,
     imported_blobs: BTreeSet<(String, String)>,
 }
@@ -172,25 +172,17 @@ impl OnlineLibrary {
             None => BTreeMap::new(),
         };
         let destinations = Destinations::read(root, game)?;
-        let occupied = destinations.slots.iter()
-            .filter_map(|((character, outfit), paths)| {
-                paths
-                    .iter()
-                    .any(|path| {
-                        fs::symlink_metadata(path).is_ok_and(|metadata| {
-                            metadata.is_file() && !is_link(&metadata) && metadata.len() > 0
-                        })
-                    })
-                    .then_some((character.clone(), *outfit))
-            })
-            .collect();
+        let mut has_artwork = false;
         let mut blobs = BTreeMap::<_, BTreeSet<_>>::new();
         let mut imported_blobs = BTreeSet::new();
         for ((character, outfit), paths) in &destinations.slots {
             for path in paths {
-                if !fs::symlink_metadata(path).is_ok_and(|metadata| {
-                    metadata.is_file() && !is_link(&metadata) && include_size(metadata.len())
-                }) {
+                let Ok(metadata) = fs::symlink_metadata(path) else { continue };
+                if !metadata.is_file() || is_link(&metadata) || metadata.len() == 0 {
+                    continue;
+                }
+                has_artwork = true;
+                if !include_size(metadata.len()) {
                     continue;
                 }
                 if let Ok(bytes) = read_bounded(path, MAX_CATALOG_RASTER_BYTES) {
@@ -210,7 +202,7 @@ impl OnlineLibrary {
         }
         Ok(Self {
             destinations,
-            occupied,
+            has_artwork,
             blobs,
             imported_blobs,
         })
@@ -242,19 +234,15 @@ impl OnlineLibrary {
             })
             .collect();
         // An incomplete default pack can fill its missing defaults on retry.
-        let use_default =
-            self.occupied.is_empty() || images.iter().any(|(_, existing)| *existing == Some(0));
+        let use_missing_defaults =
+            !self.has_artwork || images.iter().any(|(_, existing)| *existing == Some(0));
         let mut reserved = BTreeMap::<String, BTreeSet<u32>>::new();
         let pending = images
             .iter()
             .filter(|(_, existing)| existing.is_none())
             .map(|(image, _)| image.slot.artwork_slot());
-        let local = self
-            .destinations
-            .slots
-            .keys()
-            .cloned();
-        for (character, outfit) in self.occupied.iter().cloned().chain(local).chain(pending) {
+        let local = self.destinations.slots.keys().cloned();
+        for (character, outfit) in local.chain(pending) {
             reserved.entry(character).or_default().insert(outfit);
         }
         images
@@ -264,14 +252,15 @@ impl OnlineLibrary {
                     return Ok(OnlinePlacement::Existing(outfit));
                 }
                 let outfit = image.slot.outfit;
-                let (character, _) = image.slot.artwork_slot();
-                let destination = if (outfit == 0 && !use_default)
-                    || self.occupied.contains(&(character.clone(), outfit))
+                let key = image.slot.artwork_slot();
+                // Later packs normally add numbered outfits. Always check an existing
+                // default first so a zero-byte roster placeholder can be filled.
+                let destination = if outfit == 0 && !use_missing_defaults
+                    && !self.destinations.slots.contains_key(&key)
                 {
                     Destination::Conflict
                 } else {
-                    self.destinations
-                        .classify_target(image.slot, image.target, |_| false)
+                    self.destinations.classify_target(image.slot, image.target, |_| false)
                 };
                 match destination {
                     Destination::Missing(path) => Ok(OnlinePlacement::Save {
@@ -285,7 +274,7 @@ impl OnlineLibrary {
                         replace: true,
                     }),
                     Destination::Present | Destination::Conflict => {
-                        let outfits = reserved.get_mut(&character).ok_or(Error::Storage)?;
+                        let outfits = reserved.get_mut(&key.0).ok_or(Error::Storage)?;
                         let outfit = (1..=u32::MAX)
                             .find(|number| outfits.insert(*number))
                             .ok_or(Error::Limits)?;

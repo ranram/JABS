@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { useAppearance } from './appearance/AppearanceProvider';
 
 /** Fit the full identity within its slot, including text that overflows to the left. */
-export function useIdentityTextFit(identity: string, textSelector: string) {
+export function useIdentityTextFit(identity: string, textSelector: string, axes: 'both' | 'width' = 'both') {
   const ref = useRef<HTMLElement>(null);
   const { appearance } = useAppearance();
   useLayoutEffect(() => {
@@ -23,7 +23,7 @@ export function useIdentityTextFit(identity: string, textSelector: string) {
         const requiredWidth = Math.max(text.scrollWidth, text.offsetWidth);
         const requiredHeight = Math.max(text.scrollHeight, text.offsetHeight);
         if (!requiredWidth || !requiredHeight) return;
-        const ratio = Math.min(1, (width - 2) / requiredWidth, (height - 2) / requiredHeight);
+        const ratio = Math.min(1, (width - 2) / requiredWidth, axes === 'width' ? 1 : (height - 2) / requiredHeight);
         if (ratio >= 1) break;
         row.style.fontSize = `${parseFloat(getComputedStyle(row).fontSize) * Math.max(0.001, ratio) * 0.98}px`;
       }
@@ -39,6 +39,6 @@ export function useIdentityTextFit(identity: string, textSelector: string) {
       document.fonts?.removeEventListener('loadingdone', fit);
       row.style.removeProperty('font-size');
     };
-  }, [identity, textSelector, appearance.textSize]);
+  }, [identity, textSelector, appearance.textSize, axes]);
   return ref;
 }

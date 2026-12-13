@@ -1,0 +1,30 @@
+.theme-knock-off {
+  --plate-light: #57256d;
+  --label-light: #54286f;
+  --side-rail-inset: 90px;
+  --game-accent: var(--appearance-primary, #83eaff);
+  --game-bg: #241034;
+  --broadcast-right: var(--appearance-secondary, #ffc387);
+}
+
+.theme-knock-off.scoreboard-detail-pill {
+  border-radius: 5px 0;
+  border-color: color-mix(in srgb, var(--detail-accent) 65%, #bf65e6);
+  background: #29143d;
+  box-shadow:
+    inset 0 -2px 0 #6b3893,
+    0 2px 3px #10091c;
+}
+
+.theme-knock-off .overlay-frame {
+  filter: drop-shadow(0 2px 2px rgb(15 4 24 / 75%));
+}
+
+.theme-knock-off .overlay-player {
+  --score-width: 80px;
+  --score-center-bottom: 25px;
+}
+
+.theme-knock-off .overlay-match-chip {
+  height: 24px;
+}

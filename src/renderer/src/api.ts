@@ -1,4 +1,15 @@
 import {
+  lifetimeRecordsSchema,
+  matchNoteSchema,
+  matchListSchema,
+  gameHistorySchema,
+  matchPageSchema,
+  matchSaveSchema,
+  matchImportSchema,
+  type MatchPage,
+  type MatchRow
+} from '@shared/matchHistory';
+import {
   characterFramingGroupsResponseSchema,
   gameCharacterAssetsResponseSchema,
   type CharacterFramingGroupEdit
@@ -23,8 +34,17 @@ import {
   startggVideogamesSchema,
   type GameCharacterPreparation
 } from '@shared/startggVideogames';
-import { invalidateCatalogConsumers, invalidatePlayerLibraryConsumers, requestGameFolderCheck } from './hooks/useCatalogRevision';
-import { playerLibraryMessageSchema, assetCatalogMessageSchema, assetCatalogRevisionSchema, assetCatalogCheckSchema } from '@shared/assetCatalog';
+import {
+  invalidateCatalogConsumers,
+  invalidatePlayerLibraryConsumers,
+  requestGameFolderCheck
+} from './hooks/useCatalogRevision';
+import {
+  playerLibraryMessageSchema,
+  assetCatalogMessageSchema,
+  assetCatalogRevisionSchema,
+  assetCatalogCheckSchema
+} from '@shared/assetCatalog';
 import { bracketScreenStateSchema, type BracketSettings } from '@shared/bracketScreen';
 import type { QueueContext } from '@shared/matchQueue';
 import { parseRealtimeJson } from './hooks/realtime';
@@ -125,9 +145,15 @@ if (window.location.pathname.startsWith('/overlay')) {
     );
   });
 }
-const catalogRasterUrls = new BoundedPromiseCache<RasterAsset>(96, { maxWeight: 64 * 1024 * 1024, weigh: ({ url }) => url.length * 2 });
+const catalogRasterUrls = new BoundedPromiseCache<RasterAsset>(96, {
+  maxWeight: 64 * 1024 * 1024,
+  weigh: ({ url }) => url.length * 2
+});
 const gamePreparationRequests = new Map<string, Promise<GameCharacterPreparation>>();
-const customScoreboardFrameUrls = new BoundedPromiseCache<RasterAsset>(4, { maxWeight: 32 * 1024 * 1024, weigh: ({ url }) => url.length * 2 });
+const customScoreboardFrameUrls = new BoundedPromiseCache<RasterAsset>(4, {
+  maxWeight: 32 * 1024 * 1024,
+  weigh: ({ url }) => url.length * 2
+});
 let nativePlayerRevision: number | undefined;
 let nativeCatalogRevision: number | undefined;
 
@@ -189,6 +215,38 @@ export async function websocketUrl(): Promise<string> {
 }
 
 export const api = {
+  lifetimeRecords: (game: string, one: string, two: string) =>
+    request('/api/matches/records?' + new URLSearchParams({ game, one, two }), undefined, {
+      decoder: lifetimeRecordsSchema
+    }),
+  matchNote: (game: string, player: string, opponent: string, note?: string) =>
+    request(
+      '/api/matches/note',
+      { method: 'POST', body: JSON.stringify({ game, player, opponent, note }) },
+      { decoder: matchNoteSchema, trackPendingWrite: note !== undefined }
+    ),
+  gameHistory: (game: string, page: number, size: number) =>
+    request('/api/matches/game?' + new URLSearchParams({ game, page: String(page), size: String(size) }), undefined, {
+      decoder: gameHistorySchema
+    }),
+  matches: (game: string, player: string, opponent?: string) =>
+    request('/api/matches?' + new URLSearchParams({ game, player, ...(opponent ? { opponent } : {}) }), undefined, {
+      decoder: matchListSchema
+    }),
+  saveMatch: (game: string, result: MatchRow, remove = false, previous?: MatchRow) =>
+    request(
+      '/api/matches',
+      { method: 'POST', body: JSON.stringify({ game, result, delete: remove, previous }) },
+      { decoder: matchSaveSchema }
+    ),
+  matchPage: (event: string, page: number, perPage: number) =>
+    request(
+      '/api/matches/preview',
+      { method: 'POST', body: JSON.stringify({ event, page, perPage }) },
+      { decoder: matchPageSchema, trackPendingWrite: false }
+    ),
+  importMatches: (batches: Array<MatchPage & { game: string }>) =>
+    request('/api/matches/import', { method: 'POST', body: JSON.stringify(batches) }, { decoder: matchImportSchema }),
   ...createFontApi(request, apiBasePromise),
   scoreboardPhotoSettings: () =>
     request('/api/scoreboard-photos', undefined, { decoder: scoreboardPhotoSettingsSchema }),
@@ -240,10 +298,13 @@ export const api = {
   health: () => request<AppHealth>('/api/health'),
   logos: () => request<{ logos: LogoAsset[] }>('/api/assets/logos'),
   topEightFraming: (game: string) =>
-    request(`/api/generators/top-eight/framing/${encodeURIComponent(game)}`, undefined, { decoder: topEightFramingSchema }),
+    request(`/api/generators/top-eight/framing/${encodeURIComponent(game)}`, undefined, {
+      decoder: topEightFramingSchema
+    }),
   saveTopEightFraming: (game: string, key: string, transform: MediaTransform | null) =>
     request<void>(`/api/generators/top-eight/framing/${encodeURIComponent(game)}`, {
-      method: 'PUT', body: JSON.stringify({ key, transform })
+      method: 'PUT',
+      body: JSON.stringify({ key, transform })
     }),
   playerStats: (player: StatsPlayer) =>
     request(`/api/broadcast/player-stats?player=${player}`, undefined, { decoder: playerStatsSchema }),
@@ -375,10 +436,15 @@ export const api = {
   gameCharacterAssetUrl: (gameId: string, assetId: string) =>
     catalogRasterUrl(`/assets/game-characters/${encodeURIComponent(gameId)}/${encodeURIComponent(assetId)}`, true),
   gameCharacterPortraitUrl: (gameId: string, assetId: string) =>
-    catalogRasterUrl(`/assets/game-characters/${encodeURIComponent(gameId)}/${encodeURIComponent(assetId)}?portrait=true`),
+    catalogRasterUrl(
+      `/assets/game-characters/${encodeURIComponent(gameId)}/${encodeURIComponent(assetId)}?portrait=true`
+    ),
   gameCharacterEyeArtwork: (gameId: string, assetId: string) =>
-    cachedRaster(catalogRasterUrls,
-      `/assets/game-characters/${encodeURIComponent(gameId)}/${encodeURIComponent(assetId)}?eyePosition=true`, true),
+    cachedRaster(
+      catalogRasterUrls,
+      `/assets/game-characters/${encodeURIComponent(gameId)}/${encodeURIComponent(assetId)}?eyePosition=true`,
+      true
+    ),
   customScoreboards: () => request('/api/custom-scoreboards', undefined, { decoder: customScoreboardListSchema }),
   importCustomScoreboard: (name: string, file: File) =>
     request<CustomScoreboard>(
@@ -395,7 +461,10 @@ export const api = {
   deleteCustomScoreboard: (scoreboardId: string) =>
     request<{ deleted: true }>(`/api/custom-scoreboards/${encodeURIComponent(scoreboardId)}`, { method: 'DELETE' }),
   customScoreboardFrameUrl: (scoreboard: Pick<CustomScoreboard, 'id'>) =>
-    cachedRaster(customScoreboardFrameUrls, `/assets/custom-scoreboards/${encodeURIComponent(scoreboard.id)}/frame`).then(({ url }) => url),
+    cachedRaster(
+      customScoreboardFrameUrls,
+      `/assets/custom-scoreboards/${encodeURIComponent(scoreboard.id)}/frame`
+    ).then(({ url }) => url),
   countries: () => request<{ countries: CountryOption[] }>('/api/locations/countries'),
   states: (country: string) =>
     request<{ states: StateOption[] }>(`/api/locations/states?country=${encodeURIComponent(country)}`),
@@ -451,7 +520,11 @@ export const api = {
     request<StartggPhasesResult>(`/api/startgg/phases?eventId=${encodeURIComponent(eventId)}`),
   roundFormats: (eventId: string, page: number, signal?: AbortSignal) => {
     const query = new URLSearchParams({ eventId, page: String(page) });
-    return request(`/api/startgg/round-formats?${query.toString()}`, { signal }, { decoder: startggRoundFormatsPageSchema });
+    return request(
+      `/api/startgg/round-formats?${query.toString()}`,
+      { signal },
+      { decoder: startggRoundFormatsPageSchema }
+    );
   },
   phaseGroups: (phaseId: string, page = 1, perPage = 50) => {
     const query = new URLSearchParams({

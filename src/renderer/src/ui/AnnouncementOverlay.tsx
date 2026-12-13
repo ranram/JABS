@@ -1,4 +1,5 @@
 import { artworkFramingKeys, artworkPlacement, artworkFramingLayout } from '@shared/artworkFraming';
+import { ClassicWinnerName } from './resultScreen/ClassicWinnerName';
 import { FramedArtworkImage } from './resultScreen/FramedArtworkImage';
 import { useAppearanceStyle, withBroadcastLanguage } from './appearance/AppearanceProvider';
 import { useEffect, useState } from 'react';
@@ -269,9 +270,7 @@ function AnnouncementOverlayContent({
             >
               {presentation?.kind === 'champion' ? t('championAnnouncement') : t('winnerAnnouncement')}
             </span>
-            <strong data-entrance="result-name">
-              <DisplayText text={winner.name} />
-            </strong>
+            <ClassicWinnerName name={winner.name} />
             {settings.showCharacter &&
               characterMedia.ready &&
               !characterMedia.hasCatalogMedia &&

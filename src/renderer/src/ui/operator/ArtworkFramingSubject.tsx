@@ -1,3 +1,4 @@
+import { ClassicWinnerName } from '../resultScreen/ClassicWinnerName';
 import type { MediaLayerKind, MediaTransform, PlayerMediaPlacement } from '@shared/mediaPlacement';
 import { clampArtworkTransform } from '@shared/artworkFraming';
 import { CombinedMediaEditor } from '../combinedMedia/CombinedMediaEditor';
@@ -69,7 +70,7 @@ export function ArtworkFramingSubject({
             />
           </div>
           <div className="announcement-copy">
-            <strong>{name}</strong>
+            <ClassicWinnerName name={name} />
           </div>
         </section>
       ) : layout === 'highlight' ? (

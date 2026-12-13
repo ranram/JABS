@@ -123,6 +123,13 @@
   }
   .player-library-detail {
     min-height: 540px;
+    overflow: clip;
+  }
+  .player-library-detail-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: var(--mantine-color-dark-8);
   }
   .player-library-empty {
     min-height: 240px;

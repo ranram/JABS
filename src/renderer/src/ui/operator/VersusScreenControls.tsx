@@ -152,7 +152,7 @@ export function VersusScreenControls({
   const historyCount = history?.headToHead.length ?? 0;
   const canLoadHistory = Boolean(versusHistoryMatch(activeSet));
   const mode = versusPresentationMode(activeSet);
-  const historyControls = mode !== 'waiting' && (
+  const historyControls = !state.showLocalHeadToHead && mode !== 'waiting' && (
     <Stack gap="xs">
       <Text fw={800}>{t('workspaces.versusScreen.startgg')}</Text>
       <Button fullWidth loading={refreshing} disabled={!canLoadHistory || saving} onClick={() => void refreshHistory()}>
@@ -272,7 +272,13 @@ export function VersusScreenControls({
           label={t('workspaces.versusScreen.showHeadToHead')}
           checked={state.showHeadToHead}
           disabled={saving || refreshing}
-          onChange={(event) => void update({ showHeadToHead: event.currentTarget.checked })}
+          onChange={(event) => void update({ showHeadToHead: event.currentTarget.checked, showLocalHeadToHead: false })}
+        />
+        <Switch
+          label={t('workspaces.versusScreen.showLocalHeadToHead')}
+          checked={state.showLocalHeadToHead}
+          disabled={saving || refreshing}
+          onChange={(event) => void update({ showLocalHeadToHead: event.currentTarget.checked, showHeadToHead: false })}
         />
       </SimpleGrid>
       {activeSet && mode !== 'waiting' && (

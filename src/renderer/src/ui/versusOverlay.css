@@ -611,3 +611,29 @@
 .versus-preview-canvas .versus-player {
   pointer-events: auto;
 }
+
+.versus-local-window {
+  --local-row: 64px;
+  overflow: hidden;
+  max-height: calc(4 * var(--local-row));
+}
+.versus-compact .versus-local-window {
+  --local-row: 48px;
+}
+.versus-local-window .versus-h2h-row {
+  height: var(--local-row);
+  box-sizing: border-box;
+}
+.versus-local-scroll {
+  animation: local-meetings linear 5s forwards;
+}
+@keyframes local-meetings {
+  to { transform: translateY(calc(4 * var(--local-row) - 100%)); }
+}
+
+.versus-h2h-games {
+  margin-top: 4px;
+  font-size: .9em;
+  color: white;
+  font-variant-numeric: tabular-nums;
+}

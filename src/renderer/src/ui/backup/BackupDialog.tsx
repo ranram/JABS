@@ -154,7 +154,7 @@ export function BackupDialog({ mode, onClose }: { mode: 'backup' | 'restore'; on
             {error}
           </Alert>
         )}
-        <Group justify="space-between">
+        <Group className="modal-action-footer" justify="space-between">
           {preview && !recoveryFolder && (
             <Button variant="subtle" disabled={busy} onClick={selectZip}>{t('backup.chooseAnother')}</Button>
           )}

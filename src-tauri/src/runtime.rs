@@ -61,6 +61,10 @@ impl RuntimeState {
 
     pub fn observe_startgg_sets(&self, event_id: &str, sets: &[serde_json::Value]) -> Result<(), String> {
         let reset_ids = self.match_queue.observe_bracket(&self.database, event_id, sets)?;
+        if !reset_ids.is_empty() {
+            crate::match_history::remove_resets(&self.database, &reset_ids)?;
+            self.player_library_revision.send_modify(|n| *n += 1);
+        }
         self.overlay.observe_bracket_state(&self.database, event_id, sets, &reset_ids)?;
         Ok(())
     }

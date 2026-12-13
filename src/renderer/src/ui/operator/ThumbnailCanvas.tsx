@@ -23,10 +23,10 @@ export function thumbnailTrustedText(draft: ThumbnailDraft): string[] {
   return [
     draft.tournamentName,
     draft.headline,
-    draft.players[0].sponsor ?? '',
+    draft.players[0].sponsor ? `${draft.players[0].sponsor} | ` : '',
     draft.players[0].name,
-    draft.players[1].sponsor ?? '',
     draft.players[1].name,
+    draft.players[1].sponsor ? ` | ${draft.players[1].sponsor}` : '',
     'JABS broadcast graphic',
     draft.gameName
   ];

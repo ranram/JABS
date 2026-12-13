@@ -78,6 +78,8 @@ pub struct SelectedSet {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub styling_game_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub cabinets: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub custom_scoreboard_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub custom_scoreboard_revision: Option<String>,
@@ -685,10 +687,11 @@ fn persist_stream_state(
             .map_err(|_| "Unable to serialize saved set details.".to_owned())
     }).transpose()?;
     let set_override = state.selected_set.set_id.as_deref().zip(selected_payload.as_deref());
-    database.save_stream_state(
+    database.save_match_state(
         state_payload,
         &state.selected_set.updated_at,
         set_override,
+        Some(&state.selected_set),
     )
 }
 
@@ -719,6 +722,7 @@ fn default_state() -> OverlayState {
             game_name: None,
             videogame_id: None,
             styling_game_id: Some("street-fighter-6".to_owned()),
+            cabinets: None,
             custom_scoreboard_id: None,
             custom_scoreboard_revision: None,
             asset_catalog_slug: None,

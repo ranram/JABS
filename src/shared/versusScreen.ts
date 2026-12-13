@@ -35,7 +35,10 @@ export const versusHistorySchema = z.object({
   headToHead: z.array(headToHeadSchema).max(4)
 });
 
-export const versusStatTypes = ['age', 'sponsor', 'seed', 'nickname', 'main', 'pronouns'] as const;
+export const versusStatTypes = [
+  'age', 'sponsor', 'seed', 'nickname', 'main', 'pronouns',
+  'lifetimeSets', 'lifetimeGames', 'setWinRate', 'gameWinRate'
+] as const;
 export type VersusStat = (typeof versusStatTypes)[number];
 export const defaultVersusStatRows = ['age', 'sponsor', 'seed', 'nickname'] as const;
 const statRowsSchema = z
@@ -67,6 +70,7 @@ export const versusScreenStateSchema = z.object({
   showTournamentLogo: z.boolean(),
   showSponsorLogos: z.boolean(),
   showHeadToHead: z.boolean().default(true),
+  showLocalHeadToHead: z.boolean().default(false),
   showScrollingRails: z.boolean().default(true),
   statRows: statRowsSchema.default(() => [...defaultVersusStatRows]),
   mediaMode: z.enum(playerMediaModeIds),
@@ -89,7 +93,7 @@ export const versusScreenStateSchema = z.object({
   historyLoading: z.boolean().optional(),
   historyError: z.string().optional(),
   updatedAt: z.string().datetime({ offset: true })
-});
+}).refine(state => !(state.showHeadToHead && state.showLocalHeadToHead));
 
 export type VersusHistory = z.infer<typeof versusHistorySchema>;
 export type VersusScreenState = z.infer<typeof versusScreenStateSchema>;

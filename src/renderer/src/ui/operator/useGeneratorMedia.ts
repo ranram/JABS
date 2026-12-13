@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { playerPortraitCharacters } from '@shared/characterTeams';
-import { selectedCharacterAssetId } from '@shared/characterAssets';
+import { selectedCharacterAssetId, type CharacterFramingGroup } from '@shared/characterAssets';
 import type { GameCharacterAsset } from '@shared/models';
 import { useCatalogRevision, useAssetRevision } from '../../hooks/useCatalogRevision';
 import { api } from '../../api';
@@ -19,6 +19,7 @@ export type GeneratorCharacterMedia = {
 };
 
 export type GeneratorSubjectMedia = GeneratorCharacterMedia & {
+  playerPhotoAssetId?: string;
   playerPhotoUrl?: string;
   playerPhotoFrame?: CharacterArtworkFrame;
   sponsorLogoUrl?: string;
@@ -31,6 +32,7 @@ type GeneratorMediaOptions<TDraft> = {
   assetCatalogRevision: number;
   context: { tournamentName?: string; headline?: string };
   loadArtwork?: typeof loadGeneratorArtwork;
+  artworkVariant?: string;
   framePlayerPhoto?(url: string): Promise<CharacterArtworkFrame>;
 };
 
@@ -42,11 +44,13 @@ export function useGeneratorMedia<TDraft>({
   assetCatalogRevision,
   context,
   loadArtwork = loadGeneratorArtwork,
+  artworkVariant,
   framePlayerPhoto
 }: GeneratorMediaOptions<TDraft>): {
   previewDraft: TDraft;
   media: GeneratorSubjectMedia[];
   characterAssets: GameCharacterAsset[];
+  framingGroups?: CharacterFramingGroup[];
   availableCharacterNames: string[];
   warning?: GeneratorWarning;
   ready: boolean;
@@ -62,12 +66,13 @@ export function useGeneratorMedia<TDraft>({
   );
   const [resolvedIdentityKey, setResolvedIdentityKey] = useState<string>();
   const [identityMedia, setIdentityMedia] = useState<
-    Array<Pick<GeneratorSubjectMedia, 'playerPhotoUrl' | 'playerPhotoFrame' | 'sponsorLogoUrl'>>
+    Array<Pick<GeneratorSubjectMedia, 'playerPhotoAssetId' | 'playerPhotoUrl' | 'playerPhotoFrame' | 'sponsorLogoUrl'>>
   >([]);
   const [characterCatalog, setCharacterCatalog] = useState<{
     key: string;
     slug: string;
     assets: GameCharacterAsset[];
+    framingGroups?: CharacterFramingGroup[];
   }>();
   const [characterMedia, setCharacterMedia] = useState<{
     key: string;
@@ -82,8 +87,8 @@ export function useGeneratorMedia<TDraft>({
   const identityMediaKey = JSON.stringify([identityKey, revisionKey]);
   const catalogKey = JSON.stringify([assetCatalogSlug, assetCatalogRevision, assetRevision]);
   const characterKey = generatorCharacterKey(subjects);
-  const contentKey = JSON.stringify([assetCatalogSlug, identityKey, characterKey]);
-  const characterMediaKey = JSON.stringify([catalogKey, characterKey]);
+  const contentKey = JSON.stringify([assetCatalogSlug, identityKey, characterKey, artworkVariant]);
+  const characterMediaKey = JSON.stringify([catalogKey, characterKey, artworkVariant]);
   const characterAssets = characterCatalog?.slug === assetCatalogSlug ? characterCatalog.assets : emptyCharacterAssets;
   const availableCharacterNames = useMemo(() => characterAssets.map((asset) => asset.character), [characterAssets])
   const currentCharacterMedia = characterMedia?.key === characterMediaKey ? characterMedia : undefined;
@@ -93,9 +98,9 @@ export function useGeneratorMedia<TDraft>({
     // Keep the current artwork visible until its replacement is ready.
     void api
       .gameCharacterAssets(assetCatalogSlug)
-      .then(({ assets }) => {
+      .then(({ assets, framingGroups }) => {
         if (!active) return;
-        setCharacterCatalog({ key: catalogKey, slug: assetCatalogSlug, assets });
+        setCharacterCatalog({ key: catalogKey, slug: assetCatalogSlug, assets, framingGroups });
       })
       .catch((error) => {
         if (!active) return;
@@ -157,7 +162,7 @@ export function useGeneratorMedia<TDraft>({
                   : undefined
               ])
               const playerPhotoFrame = playerPhotoUrl && framePlayerPhoto ? await framePlayerPhoto(playerPhotoUrl) : undefined;
-              return { playerPhotoUrl, playerPhotoFrame, sponsorLogoUrl }
+              return { playerPhotoAssetId, playerPhotoUrl, playerPhotoFrame, sponsorLogoUrl }
             })
           );
         })
@@ -199,6 +204,7 @@ export function useGeneratorMedia<TDraft>({
     ready,
     refreshing: !ready && preview.contentKey === contentKey,
     characterAssets,
+    framingGroups: characterCatalog?.key === catalogKey ? characterCatalog.framingGroups : undefined,
     availableCharacterNames,
     warning: warning ?? identityWarning
   };
@@ -219,6 +225,7 @@ async function loadGeneratorArtwork(
   ]);
   const byCharacter = new Map(portraits.map((portrait) => [portrait.character, portrait]));
   return subjects.map((subject, index) => ({
+    leadAssetId: selectedCharacterAssetId(subject, assets),
     characterUrl: urls[index],
     characterPortraits: playerPortraitCharacters(subject).flatMap((character) => {
       const portrait = byCharacter.get(character);

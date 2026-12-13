@@ -5,7 +5,7 @@ import { useCatalogRevision } from '../hooks/useCatalogRevision';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { matchupCharacterFraming, matchupCharacterKey, type TopEightMatchupsState } from '@shared/topEightMatchups';
-import { selectedCharacterAssetId, selectedCharacterPortraitId } from '@shared/characterAssets';
+import { selectedCharacterAssetId, selectedCharacterPortraitId, type CharacterCatalog } from '@shared/characterAssets';
 import { loadMatchupPortrait, type MatchupPortrait } from '../characterPortraits';
 import { resolveGameProfile } from '@shared/gameProfiles';
 import { api } from '../api';
@@ -47,12 +47,12 @@ function TopEightMatchupsPresentationContent({
   const appearanceStyle = useAppearanceStyle();
   const winnersLabel = useBracketLabel('winners');
   const losersLabel = useBracketLabel('losers');
-  const { portraits, ready } = useTopEightMatchupPortraits(state);
+  const { portraits, ready, catalog } = useTopEightMatchupPortraits(state);
   const { photos, photosReady } = useTopEightMatchupPhotos(state);
   const [selectedArtwork, setSelectedArtwork] = useState<number>();
   const framing = matchupCharacterFraming(state);
   const placements = state.matchups.flatMap(({ players }) =>
-    players.map((player) => framing[matchupCharacterKey(state.assetCatalogSlug, player) ?? ''])
+    players.map((player) => framing[matchupCharacterKey(state.assetCatalogSlug, player, catalog) ?? ''])
   );
   const entrances = state.showPlayerPhotos ? topEightMatchupsPhotoEntrances[state.photoPosition] : topEightMatchupsEntrance;
   const entranceRef = useOverlayEntrance(entrances, !preview && state.matchups.length > 0, ready && photosReady);
@@ -210,7 +210,7 @@ function useTopEightMatchupPortraits(state: TopEightMatchupsState) {
       players.map(({ character, characterAssetId }) => ({ character, characterAssetId }))
     )
   });
-  const [resolved, setResolved] = useState<{ key: string; portraits: Record<string, MatchupPortrait> }>();
+  const [resolved, setResolved] = useState<{ key: string; catalog?: CharacterCatalog; portraits: Record<string, MatchupPortrait> }>();
   useEffect(() => {
     let active = true;
     const { slug, players, alignEyes } = JSON.parse(key) as {
@@ -219,7 +219,8 @@ function useTopEightMatchupPortraits(state: TopEightMatchupsState) {
       players: Array<{ character?: string; characterAssetId?: string }>;
     };
     void api.gameCharacterAssets(slug)
-      .then(async ({ assets }) => {
+      .then(async (catalog) => {
+        const { assets } = catalog;
         if (!active) return;
         const artwork = new Map<string, Promise<MatchupPortrait | undefined>>();
         const entries = await Promise.all(players.map(async (player, index) => {
@@ -235,7 +236,7 @@ function useTopEightMatchupPortraits(state: TopEightMatchupsState) {
           const portrait = await pending;
           return portrait ? [String(index), portrait] as const : undefined;
         }));
-        if (active) setResolved({ key, portraits: Object.fromEntries(entries.filter((entry) => entry !== undefined)) });
+        if (active) setResolved({ key, catalog, portraits: Object.fromEntries(entries.filter((entry) => entry !== undefined)) });
       })
       .catch(() => {
         if (active) setResolved((current) => current?.key === key ? current : { key, portraits: {} });
@@ -245,6 +246,7 @@ function useTopEightMatchupPortraits(state: TopEightMatchupsState) {
     };
   }, [key, revision]);
   return {
+    catalog: resolved?.key === key ? resolved.catalog : undefined,
     portraits: resolved?.key === key ? resolved.portraits : {},
     ready: resolved?.key === key
   };

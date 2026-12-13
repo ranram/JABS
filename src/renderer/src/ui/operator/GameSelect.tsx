@@ -20,7 +20,7 @@ export function loadGameCatalog() {
 
 export type GameChoice = StartggVideogame & { videogameId?: string };
 
-const fatalShiftGame: GameChoice = { id: 'e-s-laf', name: gameProfiles['e-s-laf'].label };
+const localGames = [gameProfiles['e-s-laf'], gameProfiles['knock-off-battle-for-imagination']];
 
 type GameSelectProps = {
   tournamentLoaded: boolean;
@@ -50,9 +50,9 @@ export function GameSelect({
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const choices = useMemo(() => {
     const remoteChoices = games.map((game) => ({ ...game, videogameId: game.id }));
-    return games.some((game) => gameIdForStartggVideogame(game) === fatalShiftGame.id)
-      ? remoteChoices
-      : [fatalShiftGame, ...remoteChoices];
+    const available = new Set(games.map((game) => gameIdForStartggVideogame(game)));
+    const local = localGames.filter(({ id }) => !available.has(id)).map(({ id, label }) => ({ id, name: label }));
+    return [...local, ...remoteChoices];
   }, [games]);
   const label = (game: GameChoice) => game.name || t('generators.unnamedGame', { id: game.id });
   const options = useMemo(

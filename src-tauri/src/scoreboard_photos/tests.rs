@@ -358,11 +358,13 @@ async fn photo_settings_are_persisted_versioned_and_require_trusted_mutations() 
     }))
     .unwrap();
     assert_eq!(legacy.framing, Framing::Contained);
+    assert!(!legacy.camera_windows);
     assert!(!legacy.logo_backdrop);
     assert!(!legacy.sponsor_backdrop);
     assert!(!legacy.show_character_names);
     let mut next = original.clone();
     next.enabled = true;
+    next.camera_windows = true;
     next.framing = Framing::ExtendAbove;
     next.logo_backdrop = true;
     next.show_character_names = true;
@@ -388,6 +390,7 @@ async fn photo_settings_are_persisted_versioned_and_require_trusted_mutations() 
         .current()
         .unwrap();
     assert!(persisted.enabled);
+    assert!(persisted.camera_windows);
     assert_eq!(persisted.framing, Framing::ExtendAbove);
     assert!(persisted.logo_backdrop);
     assert!(!persisted.sponsor_backdrop);

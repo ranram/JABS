@@ -100,7 +100,7 @@ export function AppUpdateControls({ blocked }: { blocked: boolean }) {
           {phase === 'restarting' && <Text role="status">{t('operator:updates.restarting')}</Text>}
           {failure && <Alert color="red">{t(`operator:updates.${failure}Failed`)}</Alert>}
           {blocked && <Alert color="yellow">{t('operator:updates.finishEditing')}</Alert>}
-          <Group justify="flex-end">
+          <Group className="modal-action-footer" justify="flex-end">
             <Button variant="default" disabled={installing} onClick={() => setOpened(false)}>
               {t('common:actions.cancel')}
             </Button>

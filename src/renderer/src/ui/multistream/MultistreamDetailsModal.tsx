@@ -82,23 +82,25 @@ export function MultistreamDetailsModal({
         <Text size="xs" c="dimmed">
           {t('multistream.temporaryNames')}
         </Text>
-        <Button
-          loading={busy}
-          onClick={async () => {
-            const allowed = (values: [string, string]): [string, string] => [
-              queueEntrantKnown(entry, 0) ? values[0] : '',
-              queueEntrantKnown(entry, 1) ? values[1] : ''
-            ];
-            if (await onSave(round, allowed(flags), allowed(names))) onClose();
-          }}
-        >
-          {t('multistream.save')}
-        </Button>
         {error && (
           <Text c="red" role="alert">
             {error}
           </Text>
         )}
+        <Stack className="modal-action-footer">
+          <Button
+            loading={busy}
+            onClick={async () => {
+              const allowed = (values: [string, string]): [string, string] => [
+                queueEntrantKnown(entry, 0) ? values[0] : '',
+                queueEntrantKnown(entry, 1) ? values[1] : ''
+              ];
+              if (await onSave(round, allowed(flags), allowed(names))) onClose();
+            }}
+          >
+            {t('multistream.save')}
+          </Button>
+        </Stack>
       </Stack>
     </Modal>
   );

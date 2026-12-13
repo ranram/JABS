@@ -334,3 +334,30 @@ fn a_restore_waits_for_a_safety_copy_before_overwriting_assets() {
     );
     assert!(!pending.exists());
 }
+
+#[test]
+fn database_backup_restores_match_history_and_accepts_older_snapshots() {
+    let db = fixture();
+    let folder = tempfile::tempdir().unwrap();
+    let file = folder.path().join("records.sqlite");
+    let selection = parts(false, true, false);
+    db.connection.lock().unwrap().execute_batch("
+        INSERT INTO players(local_id, imported_profile, updated_at, seen_at)
+          VALUES ('p2', '{}', 'now', 'now');
+        INSERT INTO match_notes VALUES('tekken-8','p1','p2','Earlier tally');
+        INSERT INTO match_history(id,game,winner,loser,played,event,round,online,source)
+          VALUES ('manual:abc','tekken-8','p1','p2',100,'Major','',0,'manual');
+    ").unwrap();
+    data::snapshot(&db, &file, selection).unwrap();
+    let target=Database::open(Path::new(":memory:")).unwrap();
+    let restore=||{
+        data::validate(&file,selection,true).unwrap();
+        data::restore(&target,&file,selection,true,||Ok(())).unwrap();
+        target.connection.lock().unwrap().query_row("SELECT count(*) FROM match_history WHERE winner='p1' AND online=0",[],|r|r.get::<_,i64>(0)).unwrap()
+    };
+    assert_eq!(restore(),1);
+    let text:String=target.connection.lock().unwrap().query_row("SELECT note FROM match_notes",[],|r|r.get(0)).unwrap();
+    assert_eq!(text,"Earlier tally");
+    rusqlite::Connection::open(&file).unwrap().execute_batch("DROP TABLE match_history; DROP TABLE match_notes;").unwrap();
+    assert_eq!(restore(),0);
+}

@@ -98,6 +98,7 @@ export const gameCharacterAssetsResponseSchema = z.object({
   ),
   framingGroups: z.array(characterFramingGroupSchema).max(512).optional()
 });
+export type CharacterCatalog = z.infer<typeof gameCharacterAssetsResponseSchema>;
 export type CharacterFramingGroup = z.infer<typeof characterFramingGroupSchema>;
 export type CharacterFramingGroupEdit = Pick<CharacterFramingGroup, 'anchor' | 'members' | 'useSharedForAdjusted'> & {
   number?: number;

@@ -54,6 +54,12 @@ pub struct Preset {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Preferences {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub four_three: Option<SideMedia>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub four_three_tint: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub four_three_borders: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scoreboard_font: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scoreboard_text_scale: Option<u32>,
@@ -65,6 +71,14 @@ pub struct Preferences {
     pub presets: Vec<Preset>,
     pub operator_language: String,
     pub updated_at: String,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SideMedia {
+    Open,
+    Character,
+    Photo,
 }
 
 pub struct AppearanceStore {
@@ -83,6 +97,9 @@ impl AppearanceStore {
             payload,
             || {
                 Ok(Preferences {
+                    four_three: None,
+                    four_three_tint: None,
+                    four_three_borders: None,
                     scoreboard_font: None,
                     scoreboard_text_scale: None,
                     show_imported_fonts: false,
@@ -309,6 +326,7 @@ mod tests {
             .is_none());
         let mut value = stale.clone();
         value.scoreboard_font = Some("oswald".into());
+        value.four_three_borders = Some(false);
         value.appearance.losers_label = Some(" El Camino del Ninja ".into());
         value.appearance.color_override = true;
         value.appearance.text_size = "default".into();
@@ -329,6 +347,7 @@ mod tests {
         assert!(store.replace(&db, stale).is_err());
         let mut restored = AppearanceStore::load(&db).unwrap().current().unwrap();
         assert_eq!(restored.scoreboard_font.as_deref(), Some("oswald"));
+        assert_eq!(restored.four_three_borders, Some(false));
         assert_eq!(restored.appearance.text_size, "default");
         assert_eq!(restored.appearance.entrance_delay_ms, 2500);
         assert_eq!(restored.presets[0].appearance.entrance_delay_ms, 2500);

@@ -1,10 +1,12 @@
+import { sortByLabel } from './operatorUtils';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Group, Select, SimpleGrid, Slider, Stack, Switch, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useTranslation } from 'react-i18next';
 import type { MediaTransform } from '@shared/mediaPlacement';
 import type { GameProfile } from '@shared/gameProfiles';
-import type { GameCharacterAsset, LogoAsset, SetSummary, StartggPhase, StartggSetScope } from '@shared/models';
+import type { CharacterCatalog } from '@shared/characterAssets';
+import type { LogoAsset, SetSummary, StartggPhase, StartggSetScope } from '@shared/models';
 import { charactersForAssetCatalog } from '@shared/characterRosters';
 import {
   detectExplicitTopEightOpeningSets,
@@ -41,7 +43,7 @@ export function TopEightMatchupsControls({
   phases: StartggPhase[];
   assetCatalogSlug?: string;
 }) {
-  const { t } = useTranslation(['operator', 'common']);
+  const { t, i18n } = useTranslation(['operator', 'common']);
   const catalogRevision = useCatalogRevision();
   const {
     state,
@@ -53,21 +55,22 @@ export function TopEightMatchupsControls({
     save: api.updateTopEightMatchupsState,
     onError: showError
   });
-  const [assets, setAssets] = useState<GameCharacterAsset[]>([]);
+  const [catalog, setCatalog] = useState<CharacterCatalog>({ assets: [] });
+  const { assets } = catalog;
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState<string>();
   const appliedCatalog = useRef<string | undefined>(undefined);
   useEffect(() => {
     let cancelled = false;
     if (!state?.assetCatalogSlug) {
-      setAssets([]);
+      setCatalog({ assets: [] });
       return;
     }
-    setAssets([]);
+    setCatalog({ assets: [] });
     void api
       .gameCharacterAssets(state.assetCatalogSlug)
-      .then(({ assets }) => {
-        if (!cancelled) setAssets(assets);
+      .then((result) => {
+        if (!cancelled) setCatalog(result);
       })
       .catch((error) => {
         if (!cancelled) showError(error);
@@ -201,7 +204,7 @@ export function TopEightMatchupsControls({
   const characterFraming = matchupCharacterFraming(state);
   function changeCharacterPlacement(index: number, placement?: MediaTransform) {
     const player = state?.matchups[Math.floor(index / 2)]?.players[index % 2];
-    const key = state && player && matchupCharacterKey(state.assetCatalogSlug, player);
+    const key = state && player && matchupCharacterKey(state.assetCatalogSlug, player, catalog);
     if (key) void update((current) => updateMatchupCharacterFraming(current, key, placement));
   }
   return (
@@ -210,7 +213,7 @@ export function TopEightMatchupsControls({
         <Select
           label={t('operator:workspaces.styling')}
           value={state.stylingGameId}
-          data={profiles.map((profile) => ({
+          data={sortByLabel(profiles, (profile) => profile.styleName, i18n.language).map((profile) => ({
             value: profile.id,
             label: profile.styleName
           }))}
@@ -315,13 +318,14 @@ export function TopEightMatchupsControls({
             <TopEightMatchupPlayerEditor
               key={matchupIndex * 2 + playerIndex}
               player={player}
-              hasCharacterPlacement={Boolean(characterFraming[matchupCharacterKey(state.assetCatalogSlug, player) ?? ''])}
+              hasCharacterPlacement={Boolean(characterFraming[matchupCharacterKey(state.assetCatalogSlug, player, catalog) ?? ''])}
               onResetCharacterPlacement={() => changeCharacterPlacement(matchupIndex * 2 + playerIndex)}
               bracket={matchup.bracket}
               matchNumber={(matchupIndex % 2) + 1}
               playerNumber={playerIndex + 1}
               characters={characters}
-              assets={assets}
+              game={state.assetCatalogSlug}
+              catalog={catalog}
               onChange={(patch) => updatePlayer(matchupIndex * 2 + playerIndex, patch)}
             />
           ))

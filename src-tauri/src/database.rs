@@ -88,6 +88,8 @@ impl Database {
         }
         connection.execute_batch(crate::player_library::SCHEMA)
             .map_err(|_| "Unable to initialize the player library.".to_owned())?;
+        connection.execute_batch(crate::match_history::SCHEMA)
+            .map_err(|_| "Unable to initialize match history.")?;
         prune_expired_set_overrides(&connection)?;
         Ok(Self { connection: Mutex::new(connection), recovery_notices: Mutex::new(Vec::new()) })
     }
@@ -301,11 +303,22 @@ impl Database {
         }
     }
 
+    #[cfg(test)]
     pub fn save_stream_state(
         &self,
         state_payload: &str,
         updated_at: &str,
         set_override: Option<(&str, &str)>,
+    ) -> Result<(), String> {
+        self.save_match_state(state_payload, updated_at, set_override, None)
+    }
+
+    pub fn save_match_state(
+        &self,
+        state_payload: &str,
+        updated_at: &str,
+        set_override: Option<(&str, &str)>,
+        selected: Option<&crate::state::SelectedSet>,
     ) -> Result<(), String> {
         let mut connection = self.connection.lock()
             .map_err(|_| "Local database is unavailable.".to_owned())?;
@@ -328,6 +341,9 @@ impl Database {
                    updated_at = excluded.updated_at",
                 params![set_id, selected_payload, updated_at],
             ).map_err(|_| "Unable to save set details.".to_owned())?;
+        }
+        if let Some(selected) = selected {
+            crate::match_history::record_live(&transaction, selected)?;
         }
         transaction.commit()
             .map_err(|_| "Unable to finish saving local stream state.".to_owned())

@@ -22,7 +22,8 @@ export type OverlayTemplateId =
   | 'umvc3-hyper'
   | 'smash-stock'
   | 'under-night-grd'
-  | 'es-laf-crest';
+  | 'es-laf-crest'
+  | 'knock-off-toybox';
 
 export type OverlayHudSafeZone = {
   top: number;
@@ -70,7 +71,7 @@ export const gameProfiles: Record<GameId, GameProfile> = {
   'street-fighter-6': {
     id: 'street-fighter-6',
     label: 'Street Fighter 6',
-    styleName: 'Hit the Streets [SF6]',
+    styleName: '[SF6] Hit the Streets',
     shortLabel: 'SF6',
     scoreMode: 'games',
     maxScore: 3,
@@ -99,7 +100,7 @@ export const gameProfiles: Record<GameId, GameProfile> = {
   'tekken-8': {
     id: 'tekken-8',
     label: 'Tekken 8',
-    styleName: 'Heat Engager [T8]',
+    styleName: '[T8] Heat Engager',
     shortLabel: 'T8',
     scoreMode: 'games',
     maxScore: 3,
@@ -128,7 +129,7 @@ export const gameProfiles: Record<GameId, GameProfile> = {
   'avatar-legends': {
     id: 'avatar-legends',
     label: 'Avatar Legends',
-    styleName: 'Bending Arts [AL]',
+    styleName: '[AL] Bending Arts',
     shortLabel: 'AL',
     scoreMode: 'games',
     maxScore: 3,
@@ -157,7 +158,7 @@ export const gameProfiles: Record<GameId, GameProfile> = {
   'marvel-tokon': {
     id: 'marvel-tokon',
     label: 'Marvel Tōkon',
-    styleName: 'Assemble! [MT]',
+    styleName: '[MT] Assemble!',
     shortLabel: 'MT',
     scoreMode: 'games',
     maxScore: 3,
@@ -186,7 +187,7 @@ export const gameProfiles: Record<GameId, GameProfile> = {
   'guilty-gear-strive': {
     id: 'guilty-gear-strive',
     label: 'Guilty Gear Strive',
-    styleName: 'Here Comes Daredevil [GGST]',
+    styleName: '[GGST] Here Comes Daredevil',
     shortLabel: 'GGST',
     scoreMode: 'games',
     maxScore: 3,
@@ -215,7 +216,7 @@ export const gameProfiles: Record<GameId, GameProfile> = {
   '2xko': {
     id: '2xko',
     label: '2XKO',
-    styleName: 'Double Down [2XKO]',
+    styleName: '[2XKO] Double Down',
     shortLabel: '2XKO',
     scoreMode: 'games',
     maxScore: 3,
@@ -233,7 +234,7 @@ export const gameProfiles: Record<GameId, GameProfile> = {
   'blazblue-centralfiction': {
     id: 'blazblue-centralfiction',
     label: 'BlazBlue Centralfiction',
-    styleName: 'Wheel of Fate [BBCF]',
+    styleName: '[BBCF] Wheel of Fate',
     shortLabel: 'BBCF',
     scoreMode: 'games',
     maxScore: 3,
@@ -251,7 +252,7 @@ export const gameProfiles: Record<GameId, GameProfile> = {
   'fatal-fury-city-of-the-wolves': {
     id: 'fatal-fury-city-of-the-wolves',
     label: 'Fatal Fury: City of the Wolves',
-    styleName: 'REV Blow [CotW]',
+    styleName: '[CotW] REV Blow',
     shortLabel: 'COTW',
     scoreMode: 'games',
     maxScore: 3,
@@ -269,7 +270,7 @@ export const gameProfiles: Record<GameId, GameProfile> = {
   'granblue-fantasy-versus-rising': {
     id: 'granblue-fantasy-versus-rising',
     label: 'Granblue Fantasy Versus: Rising',
-    styleName: 'Skybound Art [GBVSR]',
+    styleName: '[GBVSR] Skybound Art',
     shortLabel: 'GBVSR',
     scoreMode: 'games',
     maxScore: 3,
@@ -287,7 +288,7 @@ export const gameProfiles: Record<GameId, GameProfile> = {
   'king-of-fighters-xv': {
     id: 'king-of-fighters-xv',
     label: 'The King of Fighters XV',
-    styleName: 'MAX MODE [KOFXV]',
+    styleName: '[KOFXV] MAX MODE',
     shortLabel: 'KOF XV',
     scoreMode: 'games',
     maxScore: 3,
@@ -305,7 +306,7 @@ export const gameProfiles: Record<GameId, GameProfile> = {
   'melty-blood-type-lumina': {
     id: 'melty-blood-type-lumina',
     label: 'Melty Blood: Type Lumina',
-    styleName: 'Magic Circuit [MBTL]',
+    styleName: '[MBTL] Magic Circuit',
     shortLabel: 'MBTL',
     scoreMode: 'games',
     maxScore: 3,
@@ -323,7 +324,7 @@ export const gameProfiles: Record<GameId, GameProfile> = {
   'mortal-kombat-1': {
     id: 'mortal-kombat-1',
     label: 'Mortal Kombat 1',
-    styleName: 'Fatality [MK1]',
+    styleName: '[MK1] Fatality',
     shortLabel: 'MK1',
     scoreMode: 'games',
     maxScore: 3,
@@ -342,7 +343,7 @@ export const gameProfiles: Record<GameId, GameProfile> = {
   'ultimate-marvel-vs-capcom-3': {
     id: 'ultimate-marvel-vs-capcom-3',
     label: 'Ultimate Marvel vs. Capcom 3',
-    styleName: 'Footdive! [UMvC3]',
+    styleName: '[UMvC3] Footdive!',
     shortLabel: 'UMVC3',
     scoreMode: 'games',
     maxScore: 3,
@@ -360,7 +361,7 @@ export const gameProfiles: Record<GameId, GameProfile> = {
   'super-smash-bros-ultimate': {
     id: 'super-smash-bros-ultimate',
     label: 'Super Smash Bros. Ultimate',
-    styleName: 'Everyone is Here! [SSBU]',
+    styleName: '[SSBU] Everyone is Here!',
     shortLabel: 'SSBU',
     scoreMode: 'games',
     maxScore: 3,
@@ -385,7 +386,7 @@ export const gameProfiles: Record<GameId, GameProfile> = {
   'under-night-in-birth-ii-sys-celes': {
     id: 'under-night-in-birth-ii-sys-celes',
     label: 'Under Night In-Birth II Sys:Celes',
-    styleName: 'GRD [UNI2]',
+    styleName: '[UNI2] GRD',
     shortLabel: 'UNI2',
     scoreMode: 'games',
     maxScore: 3,
@@ -410,7 +411,7 @@ export const gameProfiles: Record<GameId, GameProfile> = {
   'e-s-laf': {
     id: 'e-s-laf',
     label: "E's Laf++",
-    styleName: 'Fatal Shift [ESL++]',
+    styleName: '[ESL++] Fatal Shift',
     shortLabel: "E's Laf++",
     scoreMode: 'games',
     maxScore: 3,
@@ -422,6 +423,24 @@ export const gameProfiles: Record<GameId, GameProfile> = {
       background: '#111423',
       hudSafeZone: { top: 15, bottom: 65, sidePadding: 205, centerWidth: 196, gap: 96 },
       broadcastSafeZone: { height: 26, railWidth: 450, centerWidth: 200, logoHeight: 58 }
+    },
+    editableFields: ['character', 'team', 'country', 'state', 'pronouns', 'seed', 'xHandle']
+  },
+  'knock-off-battle-for-imagination': {
+    id: 'knock-off-battle-for-imagination',
+    label: 'Knock Off: The Battle for Imagination',
+    styleName: '[KOBI] Bootleg Legends',
+    shortLabel: 'Knock Off',
+    scoreMode: 'games',
+    maxScore: 3,
+    terminology: { set: 'Set', game: 'Game', playerOne: 'P1', playerTwo: 'P2' },
+    overlay: {
+      template: 'knock-off-toybox',
+      themeClass: 'theme-knock-off',
+      accent: '#83eaff',
+      background: '#241034',
+      hudSafeZone: { top: 5, bottom: 44, sidePadding: 230, centerWidth: 224, gap: 72 },
+      broadcastSafeZone: { height: 28, railWidth: 420, centerWidth: 220, logoHeight: 62 }
     },
     editableFields: ['character', 'team', 'country', 'state', 'pronouns', 'seed', 'xHandle']
   }
@@ -468,7 +487,9 @@ const startggVideogameNames: Record<string, GameId> = {
   'super smash bros ultimate': 'super-smash-bros-ultimate',
   'under night in birth ii sys celes': 'under-night-in-birth-ii-sys-celes',
   'under night in birth sys celes': 'under-night-in-birth-ii-sys-celes',
-  'e s laf plus plus': 'e-s-laf'
+  'e s laf plus plus': 'e-s-laf',
+  'knock off battle for imagination': 'knock-off-battle-for-imagination',
+  'knock off the battle for imagination': 'knock-off-battle-for-imagination'
 };
 
 function normalizeStartggVideogameName(name: string): string {

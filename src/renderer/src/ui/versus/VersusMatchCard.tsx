@@ -1,3 +1,5 @@
+import type { VersusProfile } from './useVersusProfiles';
+import { LocalHeadToHead } from './LocalHeadToHead';
 import { useTranslation } from 'react-i18next';
 import type { PlayerState, SelectedSetState } from '@shared/models';
 import { resolveGameProfile, type GameProfile } from '@shared/gameProfiles';
@@ -18,6 +20,7 @@ import { useAppearance } from '../appearance/AppearanceProvider';
 export function VersusMatchCard({
   set,
   settings,
+  profiles,
   stylingProfile,
   history,
   media,
@@ -26,6 +29,7 @@ export function VersusMatchCard({
 }: {
   set: SelectedSetState;
   settings: VersusScreenState;
+  profiles: VersusProfile[];
   stylingProfile: GameProfile;
   history?: VersusHistory;
   media: [SubjectMedia, SubjectMedia];
@@ -93,6 +97,7 @@ export function VersusMatchCard({
             </div>
           ))}
         </div>
+        {settings.showLocalHeadToHead && <LocalHeadToHead set={set} profiles={profiles} />}
         {settings.showHeadToHead && versusHistoryMatch(set) && (
           <HeadToHead history={history} loading={settings.historyLoading} />
         )}

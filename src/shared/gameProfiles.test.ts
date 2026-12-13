@@ -25,7 +25,9 @@ describe('game profiles', () => {
       ['Ultimate Marvel vs. Capcom 3', 'ultimate-marvel-vs-capcom-3'],
       ['Super Smash Bros. Ultimate', 'super-smash-bros-ultimate'],
       ['UNDER NIGHT IN-BIRTH II Sys:Celes', 'under-night-in-birth-ii-sys-celes'],
-      ["E's Laf++", 'e-s-laf']
+      ["E's Laf++", 'e-s-laf'],
+      ['Knock Off: The Battle for Imagination', 'knock-off-battle-for-imagination'],
+      ['Knock Off: Battle for Imagination', 'knock-off-battle-for-imagination']
     ] as const;
     for (const [name, expected] of recognized) {
       expect(gameIdForStartggVideogame({ id: 'game-id', name }), name).toBe(expected);

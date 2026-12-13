@@ -1,3 +1,4 @@
+import type { MediaLayerKind } from '@shared/mediaPlacement';
 import { mergeSavedPlayerDefaults, useSavedPlayerDefaults } from '../players/useSavedPlayerDefaults';
 import { useEffect, useRef, useState } from 'react';
 import { matchCharacterName } from '@shared/characterRosters';
@@ -5,14 +6,6 @@ import { gameProfiles, type GameId } from '@shared/gameProfiles';
 import type { SelectedSetState } from '@shared/models';
 import { generatorCharacterSelection, type GeneratorGameContext } from './generatorGameContext';
 import { playerCharacters } from '@shared/characterTeams';
-import {
-  clampMediaTransform,
-  defaultMediaTransform,
-  defaultPlayerMediaPlacement,
-  type MediaLayerKind,
-  type MediaTransform,
-  type PlayerMediaPlacement
-} from '@shared/mediaPlacement';
 import {
   createThumbnailDraft,
   thumbnailMatchHeadline,
@@ -39,10 +32,6 @@ export function useThumbnailDraft(activeSet?: SelectedSetState, eventContext?: G
     },
     draft.sourceSetId
   );
-  const [mediaPlacements, setMediaPlacements] = useState<[PlayerMediaPlacement, PlayerMediaPlacement]>(() => [
-    defaultPlayerMediaPlacement(),
-    defaultPlayerMediaPlacement()
-  ]);
   const [selectedLayer, setSelectedLayer] = useState<{ player: 0 | 1; layer: MediaLayerKind }>();
   useEffect(
     () => setSelectedLayer(undefined),
@@ -65,7 +54,6 @@ export function useThumbnailDraft(activeSet?: SelectedSetState, eventContext?: G
       headline: thumbnailMatchHeadline(selectedSet),
       players: [playerFromSet(selectedSet.playerOne, gameId), playerFromSet(selectedSet.playerTwo, gameId)]
     }));
-    setMediaPlacements([defaultPlayerMediaPlacement(), defaultPlayerMediaPlacement()]);
   };
   useEffect(() => {
     if (!activeSet?.setId) importedSetId.current = undefined;
@@ -76,7 +64,6 @@ export function useThumbnailDraft(activeSet?: SelectedSetState, eventContext?: G
   }, [activeSet?.setId]);
   return {
     draft,
-    mediaPlacements,
     selectedLayer,
     setSelectedLayer,
     setGameContext(gameId: GameId | undefined, gameName: string | undefined, assetCatalogSlug?: string) {
@@ -90,7 +77,6 @@ export function useThumbnailDraft(activeSet?: SelectedSetState, eventContext?: G
           ...generatorCharacterSelection(player, current.assetCatalogSlug, assetCatalogSlug ?? current.assetCatalogSlug)
         })) as [ThumbnailPlayer, ThumbnailPlayer]
       }));
-      setMediaPlacements([defaultPlayerMediaPlacement(), defaultPlayerMediaPlacement()]);
     },
     setStyling: (stylingGameId: GameId) => setDraft((current) => ({ ...current, stylingGameId })),
     setAssetCatalogSlug: (assetCatalogSlug: string) => setDraft((current) => ({ ...current, assetCatalogSlug })),
@@ -108,24 +94,6 @@ export function useThumbnailDraft(activeSet?: SelectedSetState, eventContext?: G
           playerIndex === index ? { ...player, ...patch } : player
         ) as [ThumbnailPlayer, ThumbnailPlayer]
       }));
-    },
-    setMediaTransform(player: 0 | 1, layer: MediaLayerKind, transform: MediaTransform) {
-      if (draft.mediaMode !== 'combined' && layer !== (draft.mediaMode === 'photo' ? 'photo' : 'character')) return;
-      setMediaPlacements(
-        (current) =>
-          current.map((placement, index) =>
-            index === player ? { ...placement, [layer]: clampMediaTransform(transform) } : placement
-          ) as [PlayerMediaPlacement, PlayerMediaPlacement]
-      );
-    },
-    resetMediaTransform(player: 0 | 1, layer: MediaLayerKind) {
-      if (draft.mediaMode !== 'combined' && layer !== (draft.mediaMode === 'photo' ? 'photo' : 'character')) return;
-      setMediaPlacements(
-        (current) =>
-          current.map((placement, index) =>
-            index === player ? { ...placement, [layer]: defaultMediaTransform() } : placement
-          ) as [PlayerMediaPlacement, PlayerMediaPlacement]
-      );
     },
     useActiveSet,
     restoreModeratedActiveSet(selectedSet: SelectedSetState) {

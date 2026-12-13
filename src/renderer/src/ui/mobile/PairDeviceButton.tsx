@@ -194,6 +194,7 @@ function DesktopPairDevice() {
                 </Group>
               </Stack>
             )}
+            {error && <Alert color="red">{error}</Alert>}
             {status?.address ? (
               <>
                 <Text size="sm" c="dimmed">
@@ -240,7 +241,7 @@ function DesktopPairDevice() {
                     </Paper>
                   );
                 })}
-                <Group>
+                <Group className="modal-action-footer">
                   <Button
                     variant="default"
                     disabled={busy}
@@ -271,7 +272,6 @@ function DesktopPairDevice() {
                 {t('showCode')}
               </Button>
             )}
-            {error && <Alert color="red">{error}</Alert>}
           </Stack>
         </Modal>
       )}

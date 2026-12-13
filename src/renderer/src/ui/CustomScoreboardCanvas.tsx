@@ -1,7 +1,7 @@
 import { useAppearanceStyle, withBroadcastLanguage } from './appearance/AppearanceProvider';
 import { DisplayText } from './DisplayText';
 import { useTranslation } from 'react-i18next';
-import { useState, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import {
   customScoreboardRegion,
   customScoreboardRegionBounds,
@@ -20,9 +20,10 @@ import { customScoreboardEntrance } from './customScoreboardEntrance';
 import { useOverlayEntrance } from './useOverlayEntrance';
 import { useScoreboardSwap } from './useScoreboardSwap';
 import './customScoreboard.css';
-import { CustomScoreboardFrame } from './customScoreboard/CustomScoreboardFrame';
 import { ScoreboardSponsors, usePlayerSponsorLogo } from './scoreboardSponsors/ScoreboardSponsors';
 import { ScoreboardSponsorLogo } from './scoreboardSponsors/ScoreboardSponsorLogo';
+import { scoreboardPhotoLayout } from '@shared/scoreboardPhotos';
+import { cameraMask } from './scoreboardPhotos/cameraMask';
 import { ScoreboardPlayerPhotos } from './scoreboardPhotos/ScoreboardPlayerPhotos';
 import { scoreboardSeed } from './scoreboardDetails/scoreboardSeed';
 import { ScoreboardDetailPill, type ScoreboardDetailKind } from './scoreboardDetails/ScoreboardDetails';
@@ -64,7 +65,6 @@ function CustomScoreboardCanvasContent({
   const displayFlagLabel = useDisplayFlagLabel();
   const appearanceStyle = useAppearanceStyle('scoreboard');
   const sponsorLogos = [usePlayerSponsorLogo('left'), usePlayerSponsorLogo('right')];
-  const [photoTopInset, setPhotoTopInset] = useState(0);
   const entranceRef = useOverlayEntrance(
     customScoreboardEntrance,
     animateEntrance && !onMoveRegion,
@@ -82,7 +82,9 @@ function CustomScoreboardCanvasContent({
     onSelectRegion,
     onMoveRegion
   });
+  const mask = selectedSet && showPhotoMasks ? cameraMask(scoreboardPhotoLayout(selectedSet)) : undefined;
   const style = {
+    '--camera-mask': mask ? `url("${mask}")` : undefined,
     '--custom-font-family': fontFamily,
     '--custom-text': scoreboard.typography.textColor,
     '--custom-sponsor': scoreboard.typography.sponsorColor,
@@ -98,7 +100,7 @@ function CustomScoreboardCanvasContent({
     return {
       'data-custom-scoreboard-region': region,
       className: `custom-scoreboard-region${editingRegion === region ? ' is-editing' : ''}${extraClass}`,
-      style: regionStyle(customScoreboardRegion(scoreboard, region), photoTopInset)
+      style: regionStyle(customScoreboardRegion(scoreboard, region))
     };
   }
 
@@ -245,7 +247,7 @@ function CustomScoreboardCanvasContent({
       {...editing}
     >
       <div className="custom-scoreboard-frame-layer" data-entrance="custom-frame">
-        <CustomScoreboardFrame frameUrl={frameUrl} inset={photoTopInset} />
+        <img className="custom-scoreboard-frame" src={frameUrl} draggable={false} alt="" aria-hidden="true" />
       </div>
       <ScoreboardPlayerPhotos
         showPhotoMasks={showPhotoMasks}
@@ -253,7 +255,6 @@ function CustomScoreboardCanvasContent({
         logoUrl={logoUrl}
         animateEntrance={animateEntrance && !onMoveRegion}
         showCharacterNames={scoreboard.visibility.characterNames}
-        onTopInsetChange={setPhotoTopInset}
       />
       <div className="custom-scoreboard-content" data-entrance="custom-scoreboard">
         {editingRegion?.startsWith('playerOne') && <div className="custom-scoreboard-editing-boundary is-one" />}
@@ -328,10 +329,10 @@ function frameMaskStyle(frameUrl: string, { x, y, width, height }: CustomScorebo
   };
 }
 
-function regionStyle(region: CustomScoreboardRegion, inset: number): CSSProperties {
+function regionStyle(region: CustomScoreboardRegion): CSSProperties {
   return {
     left: `${region.x / 19.2}%`,
-    top: `${(region.y + (region.y < 780 ? inset : 0)) / 10.8}%`,
+    top: `${region.y / 10.8}%`,
     width: `${region.width / 19.2}%`,
     height: `${region.height / 10.8}%`,
     justifyContent: region.align === 'left' ? 'flex-start' : region.align === 'right' ? 'flex-end' : 'center',

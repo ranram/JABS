@@ -1,8 +1,11 @@
 import { expect, it } from 'vitest';
+import { gameProfiles } from './gameProfiles';
 import {
   defaultHeadshotCrop,
   scoreboardPhotoViewBox,
   scoreboardPhotoPlacement,
+  scoreboardPhotoLayout,
+  scoreboardPhotoViewport,
   type ScoreboardPhoto
 } from './scoreboardPhotos';
 
@@ -13,6 +16,32 @@ const photo: ScoreboardPhoto = {
   crop: defaultHeadshotCrop(),
   autoFrame: true
 };
+
+it('keeps a portrait visibly above both panels even when its saved placement is too low', () => {
+  const offset = { x: 0, y: 0.6, scale: 1, flipped: false };
+  for (const { id: gameId } of Object.values(gameProfiles)) {
+    const layout = scoreboardPhotoLayout({ gameId });
+    if (!layout?.extendAbove) continue;
+    for (const side of ['left', 'right'] as const) {
+      for (const autoFrame of [true, false]) {
+        const image = {
+          ...photo,
+          autoFrame,
+          width: 400,
+          height: 400,
+          contentBounds: { x: 0.25, y: 0.1, width: 0.5, height: 0.8 },
+          extendedPlacements: { [gameId]: { [side]: offset } }
+        };
+        const viewport = scoreboardPhotoViewport(layout, side, 'extendAbove');
+        const crop = scoreboardPhotoViewBox(image, viewport.width / viewport.height);
+        const placement = scoreboardPhotoPlacement(image, gameId, side, 'extendAbove');
+        const headTop = (image.contentBounds.y * image.height - crop.y) / crop.height;
+        const visibleY = viewport.y + (headTop + placement.y) * viewport.height;
+        expect(visibleY, `${gameId} ${side} autoFrame=${autoFrame}`).toBeCloseTo(layout.sides[side].bounds[1] - 8);
+      }
+    }
+  }
+});
 
 it('fits opaque, padded, small and full-height portraits in wide and tall masks', () => {
   for (const [w, h] of [

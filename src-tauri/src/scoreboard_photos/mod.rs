@@ -101,6 +101,8 @@ pub enum Framing {
 pub struct Settings {
     pub enabled: bool,
     #[serde(default)]
+    pub camera_windows: bool,
+    #[serde(default)]
     pub framing: Framing,
     #[serde(default)]
     pub logo_backdrop: bool,
@@ -131,6 +133,7 @@ impl PhotoStore {
             || {
                 Ok(Settings {
                     enabled: false,
+                    camera_windows: false,
                     framing: Framing::default(),
                     logo_backdrop: false,
                     sponsor_backdrop: false,

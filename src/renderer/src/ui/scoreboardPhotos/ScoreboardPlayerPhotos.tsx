@@ -1,4 +1,4 @@
-import { useId, useState, useLayoutEffect, useContext, type ReactNode, type SVGProps } from 'react';
+import { useId, useState, useContext, type ReactNode, type SVGProps } from 'react';
 import type { SelectedSetState } from '@shared/models';
 import { resolveGameProfile, type GameId } from '@shared/gameProfiles';
 import {
@@ -6,9 +6,9 @@ import {
   photoCropViewBox,
   scoreboardPhotoViewBox,
   photoPlacementTransform,
+  effectiveScoreboardPhotoFraming,
   scoreboardPhotoPlacement,
   scoreboardPhotoLayout,
-  scoreboardPhotoTop,
   scoreboardPhotoViewport,
   type PhotoFraming,
   type PhotoProtectedArea,
@@ -27,8 +27,9 @@ import {
 import { useOverlayEntrance } from '../useOverlayEntrance';
 import { scoreboardPhotoEntrance } from './scoreboardPhotoEntrance';
 import { scoreboardLogoPlacement, type ScoreboardLogoContent } from './scoreboardLogoBackdrop';
-import { ScoreboardSourceHeadroomContext } from './ScoreboardSource';
+import { ScoreboardPhotoSourceFitsContext } from './ScoreboardSource';
 import { ScoreboardCharacterNames } from '../scoreboardDetails/ScoreboardCharacterNames';
+import { cameraMask } from './cameraMask';
 import './scoreboardPlayerPhotos.css';
 
 export function ScoreboardPlayerPhotos({
@@ -37,8 +38,7 @@ export function ScoreboardPlayerPhotos({
   logoUrl,
   animateEntrance = true,
   showPhotoMasks = true,
-  showCharacterNames,
-  onTopInsetChange
+  showCharacterNames
 }: {
   selectedSet?: SelectedSetState;
   stylingGameId?: GameId;
@@ -46,19 +46,16 @@ export function ScoreboardPlayerPhotos({
   animateEntrance?: boolean;
   showPhotoMasks?: boolean;
   showCharacterNames?: boolean;
-  onTopInsetChange?(inset: number): void;
 }) {
   const { state } = useScoreboardPhotos();
-  const photosEnabled = showPhotoMasks && state?.enabled;
+  const photosEnabled = showPhotoMasks && state?.enabled && !state.cameraWindows;
   const preparedGame =
     selectedSet && (selectedSet.assetCatalogSlug || selectedSet.gameName || selectedSet.setId || selectedSet.eventId);
   const layout = preparedGame && selectedSet ? scoreboardPhotoLayout(selectedSet) : undefined;
+  const camera = showPhotoMasks && state?.cameraWindows && cameraMask(layout);
   const effectiveStylingGameId = stylingGameId ?? selectedSet?.stylingGameId ?? selectedSet?.gameId;
-  const sourceHeadroom = useContext(ScoreboardSourceHeadroomContext);
-  const framing =
-    layout?.fixedAperture || (layout?.gameId === 'street-fighter-6' && sourceHeadroom === 0)
-      ? 'contained'
-      : state?.framing;
+  const sourceFits = useContext(ScoreboardPhotoSourceFitsContext);
+  const framing = effectiveScoreboardPhotoFraming(layout || undefined, state?.framing, sourceFits);
   const players = selectedSet
     ? [selectedSet.playerOne, selectedSet.playerTwo].map(({ localPlayerId, playerId, name, playerPhotoAssetId }) => ({
         localPlayerId,
@@ -75,7 +72,7 @@ export function ScoreboardPlayerPhotos({
   );
   const sponsorUrls = sharedSponsors?.available ? sharedSponsors.urls : fallbackSponsorUrls;
   const backdropLogoUrl = photosEnabled && state.logoBackdrop && layout ? logoUrl : undefined;
-  const logoUrls = state?.sponsorBackdrop ? sponsorUrls : [backdropLogoUrl, backdropLogoUrl];
+  const logoUrls = photosEnabled && state.sponsorBackdrop ? sponsorUrls : [backdropLogoUrl, backdropLogoUrl];
   const leftLogoContent = useScoreboardLogoContent(logoUrls[0]);
   const sharedLogo = logoUrls[0] === logoUrls[1];
   const rightLogoContent = useScoreboardLogoContent(sharedLogo ? undefined : logoUrls[1]);
@@ -85,18 +82,6 @@ export function ScoreboardPlayerPhotos({
     true,
     layout?.gameId
   );
-  const topInset =
-    photosEnabled && framing === 'extendAbove' && layout && layout.gameId !== 'street-fighter-6'
-      ? Math.ceil(
-          Math.max(
-            0,
-            ...photos.map((photo, i) => (photo ? -scoreboardPhotoTop(photo, layout, i === 0 ? 'left' : 'right') : 0))
-          )
-        )
-      : 0;
-  useLayoutEffect(() => {
-    onTopInsetChange?.(topInset);
-  }, [onTopInsetChange, topInset]);
   if (!layout) return null;
   return (
     <>
@@ -109,13 +94,31 @@ export function ScoreboardPlayerPhotos({
             themeClass={resolveGameProfile(effectiveStylingGameId).overlay.themeClass}
           />
         )}
+      {camera && (
+        <svg
+          className="scoreboard-player-photos scoreboard-camera-windows"
+          viewBox="0 0 1920 1080"
+          style={{ maskImage: `url("${camera}")`, maskSize: '100% 100%' }}
+          aria-hidden="true"
+          focusable="false"
+        >
+          {(['left', 'right'] as const).map((side) => (
+            <Shape
+              key={side}
+              shape={layout.sides[side]}
+              fill="none"
+              strokeWidth={6}
+              stroke={side === 'left' ? 'var(--game-accent, #f7b733)' : 'var(--broadcast-right, #ff554d)'}
+            />
+          ))}
+        </svg>
+      )}
       {photosEnabled && (
         <svg
           ref={entranceRef}
           className="scoreboard-player-photos"
           viewBox="0 0 1920 1080"
-          style={framing === 'extendAbove' ? { top: `${topInset / 10.8}%`, overflow: 'visible' } : undefined}
-          data-photo-top-inset={topInset}
+          style={framing === 'extendAbove' ? { overflow: 'visible' } : undefined}
           aria-hidden="true"
           focusable="false"
           data-scoreboard-photo-layout={layout.maskId}
@@ -186,8 +189,9 @@ export function ScoreboardPhotoSide({
     ? { x: 0, y: 0, width: image.width, height: image.height }
     : scoreboardPhotoViewBox(photo!, viewport.width / viewport.height);
   const shadowScale = crop.width / width;
-  const photoTop = placeholder ? viewport.y : scoreboardPhotoTop(photo!, layout, side, framing);
-  const extendAbove = framing === 'extendAbove' && (!placeholder || photoTop < y);
+  const extendAbove = viewport.y < y;
+  const extendCircle = extendAbove && layout.gameId === 'guilty-gear-strive';
+  const maskTop = Math.min(0, viewport.y);
   return (
     <g
       data-scoreboard-photo-side={side}
@@ -215,14 +219,23 @@ export function ScoreboardPhotoSide({
           id={`${id}-photo`}
           maskUnits="userSpaceOnUse"
           x="0"
-          y={Math.min(0, photoTop)}
+          y={maskTop}
           width="1920"
-          height={1080 - Math.min(0, photoTop)}
+          height={1080 - maskTop}
           style={{ maskType: 'luminance' }}
         >
           <Shape shape={shape} fill="white" />
           {extendAbove && (
-            <rect data-photo-extension x={x} y={photoTop} width={width} height={y - photoTop} fill="white" />
+            <rect
+              data-photo-extension
+              x={x}
+              y={viewport.y}
+              width={width}
+              height={extendCircle ? viewport.height : y - viewport.y}
+              rx={extendCircle ? width / 2 : undefined}
+              ry={extendCircle ? height / 2 : undefined}
+              fill="white"
+            />
           )}
           {layout.protectedAreas.map((area, i) => (
             <ProtectedArea key={i} area={area} />

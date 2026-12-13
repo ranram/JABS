@@ -20,7 +20,8 @@ const gameIds = [
   "super-smash-bros-ultimate",
   "under-night-in-birth-ii-sys-celes",
   "rivals-of-aether-ii",
-  "e-s-laf"
+  "e-s-laf",
+  "knock-off-battle-for-imagination"
 ];
 const root = process.cwd();
 const rosters = {};

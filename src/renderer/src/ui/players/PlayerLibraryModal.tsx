@@ -1,3 +1,4 @@
+import {MatchHistory} from './MatchHistory';
 import { Alert, Button, FileButton, Group, Modal, ScrollArea, Text, Badge, Paper, Title } from '@mantine/core';
 import { useTutorialActive } from '../tutorials/tutorialActivity';
 import { DestructiveButton } from '../DestructiveButton';
@@ -91,6 +92,7 @@ function PlayerLibraryPanel({
   const [libraryTotal, setLibraryTotal] = useState<number>();
   const libraryTotalRevision = useRef(-1);
   const [revision, setRevision] = useState(0);
+  const [history, setHistory] = useState(false);
   const [player, setPlayer] = useState<LibraryPlayer>();
   const [savedPlayerSnapshot, setSavedPlayerSnapshot] = useState('');
   const [pendingChange, setPendingChange] = useState<{ proceed(): void }>();
@@ -327,7 +329,7 @@ function PlayerLibraryPanel({
           }
         />
       </div>
-      <PlayerPhotoFramingControls />
+      {!player && !selectedSet?.cabinets && <PlayerPhotoFramingControls gameKey={selectedSet?.assetCatalogSlug ?? selectedSet?.gameId} />}
       {selectedSet && (
         <Group gap="xs" className="player-library-stream-choices">
           <Text size="xs" c="dimmed">
@@ -449,6 +451,7 @@ function PlayerLibraryPanel({
                 />
               </fieldset>
             </ScrollArea>
+            {confirmDelete && <Alert color="red">{t('matches.deleteWarning')}</Alert>}
             <Group className="player-library-detail-actions" justify="space-between">
               <Group gap="xs">
                 <Button
@@ -469,6 +472,16 @@ function PlayerLibraryPanel({
                 >
                   {t('players.reload')}
                 </Button>
+                <Button variant="default" disabled={busy || !player.seenAt} onClick={() => setHistory(true)}>
+                  {t('matches.title')}
+                </Button>
+                {history && (
+                  <MatchHistory
+                    active={selectedSet}
+                    initial={{ value: player.localId, label: playerLabel(player) }}
+                    onClose={() => setHistory(false)}
+                  />
+                )}
               </Group>
               <Group gap="xs">
                 {confirmDelete && (

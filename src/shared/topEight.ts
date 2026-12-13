@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { GraphicBackground } from './models';
 import { playerMediaModeIds } from './mediaPlacement';
 
-export const topEightStyleIds = ['mosaic', 'neon'] as const;
+export const topEightStyleIds = ['mosaic', 'neon', 'vertical'] as const;
 export type TopEightStyleId = (typeof topEightStyleIds)[number];
 export const topEightMediaModeIds = playerMediaModeIds;
 export type TopEightMediaMode = (typeof topEightMediaModeIds)[number];
@@ -21,7 +21,7 @@ export const topEightFramingSchema = z.record(
 export type TopEightFraming = z.infer<typeof topEightFramingSchema>;
 
 export function topEightMediaBaseScale(style: TopEightStyleId, placement: number): number {
-  if (placement === 1) return 1;
+  if (placement === 1 || style === 'vertical') return 1;
   if (placement <= 3) return style === 'mosaic' ? 1.08 : 1.05;
   switch (style) {
     case 'neon':

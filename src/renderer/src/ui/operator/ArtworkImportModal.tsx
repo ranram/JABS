@@ -205,7 +205,7 @@ function ArtworkFolderImport({ game, setModalBusy }: { game: string; setModalBus
               />
             ))}
           </Group>
-          <Group justify="flex-end">
+          <Group className="modal-action-footer" justify="flex-end">
             <Button onClick={() => void install()} loading={busy === 'install'} disabled={!!busy || importCount === 0}>
               {t('confirm', { count: importCount })}
             </Button>

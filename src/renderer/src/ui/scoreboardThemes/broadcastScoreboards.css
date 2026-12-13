@@ -3,7 +3,7 @@
   inset: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--hud-center-width) minmax(0, 1fr);
-  grid-template-rows: var(--scoreboard-photo-top, 0%) 1fr;
+  grid-template-rows: 0 1fr;
   column-gap: var(--hud-gap);
   align-items: start;
   padding-inline: var(--hud-side-padding);
@@ -321,12 +321,12 @@
 }
 
 .overlay-info-left {
-  left: 0;
+  left: var(--side-rail-inset, 0);
   --label-shape: polygon(0 0, calc(100% - var(--label-cut)) 0, 100% 100%, 0 100%);
 }
 
 .overlay-info-right {
-  right: 0;
+  right: var(--side-rail-inset, 0);
   --label-shape: polygon(var(--label-cut) 0, 100% 0, 100% 100%, 0 100%);
 }
 
@@ -371,7 +371,8 @@
 .theme-cotw,
 .theme-kofxv,
 .theme-umvc3,
-.theme-ggst {
+.theme-ggst,
+.theme-knock-off {
   --scoreboard-name-style: italic;
 }
 

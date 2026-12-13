@@ -59,7 +59,7 @@ impl Settings {
         if self
             .logo_asset_id
             .as_ref()
-            .is_some_and(|id| id.len() > 255 || !crate::catalogs::valid_media_id(id))
+            .is_some_and(|id| !crate::catalogs::valid_logo_id(id))
         {
             return Err("Choose a valid local logo.".into());
         }

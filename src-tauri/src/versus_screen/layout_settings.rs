@@ -16,6 +16,8 @@ pub(super) struct LayoutSettings {
     show_tournament_logo: bool,
     show_sponsor_logos: bool,
     show_head_to_head: bool,
+    #[serde(default)]
+    show_local_head_to_head: bool,
     #[serde(default = "super::default_true")]
     show_scrolling_rails: bool,
     stat_rows: Vec<String>,
@@ -37,6 +39,7 @@ impl LayoutSettings {
             show_tournament_logo: state.show_tournament_logo,
             show_sponsor_logos: state.show_sponsor_logos,
             show_head_to_head: state.show_head_to_head,
+            show_local_head_to_head: state.show_local_head_to_head,
             show_scrolling_rails: state.show_scrolling_rails,
             stat_rows: state.stat_rows.clone(),
             media_mode: state.media_mode.clone(),
@@ -86,6 +89,7 @@ impl LayoutSettings {
         state.show_tournament_logo = self.show_tournament_logo;
         state.show_sponsor_logos = self.show_sponsor_logos;
         state.show_head_to_head = self.show_head_to_head;
+        state.show_local_head_to_head = self.show_local_head_to_head;
         state.show_scrolling_rails = self.show_scrolling_rails;
         state.stat_rows = self.stat_rows.clone();
         state.media_mode = self.media_mode.clone();

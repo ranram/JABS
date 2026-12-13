@@ -1,3 +1,4 @@
+import { sortByLabel } from '../operator/operatorUtils';
 import {
   Alert,
   Button,
@@ -34,7 +35,7 @@ export function MultistreamPanel({
   activeSet?: SelectedSetState;
   scoring: MultistreamScoring;
 }) {
-  const { t } = useTranslation(['operator', 'common']);
+  const { t, i18n } = useTranslation(['operator', 'common']);
   const queue = useMatchQueue();
   const revision = useAssetRevision();
   const [stylesFailed, setStylesFailed] = useState(false);
@@ -131,7 +132,9 @@ export function MultistreamPanel({
           value={queue?.state?.multistreamStyle ?? 'auto'}
           data={[
             { value: 'auto', label: t('multistream.automatic') },
-            ...Object.values(gameProfiles).map(({ id, styleName }) => ({ value: id, label: styleName })),
+            ...sortByLabel(Object.values(gameProfiles), (profile) => profile.styleName, i18n.language).map(
+              ({ id, styleName }) => ({ value: id, label: styleName })
+            ),
             ...custom
           ]}
           onChange={(value) => value && void queue?.act({ action: 'multistream', multistreamStyle: value })}

@@ -1,3 +1,4 @@
+import { MatchHistory } from './MatchHistory';
 import { Button, Menu } from '@mantine/core';
 import { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +11,7 @@ import { QuickAddPlayer } from './QuickAddPlayer';
 
 export function PlayersMenu({ activeSet }: { activeSet?: SelectedSetState }) {
   const { t } = useTranslation('operator');
+  const [history, setHistory] = useState(false);
   const [databaseOpened, setDatabaseOpened] = useState(false);
   const [quickAddOpened, setQuickAddOpened] = useState(false);
   const openPlayers = useContext(PlayerLibraryLauncherContext);
@@ -43,11 +45,15 @@ export function PlayersMenu({ activeSet }: { activeSet?: SelectedSetState }) {
           >
             {t('players.database')}
           </Menu.Item>
+          <Menu.Item onClick={() => setHistory(true)} leftSection={<OperatorIcon icon={UsersIcon} />}>
+            {t('matches.title')}
+          </Menu.Item>
           <Menu.Item onClick={() => setQuickAddOpened(true)} leftSection={<OperatorIcon icon={PlusIcon} />}>
             {t('players.quickAdd')}
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>
+      {history && <MatchHistory active={activeSet} onClose={() => setHistory(false)} />}
       {databaseOpened && (
         <PlayerLibraryDialog selectedSet={activeSet} opened onClose={() => setDatabaseOpened(false)} />
       )}

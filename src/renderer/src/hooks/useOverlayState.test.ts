@@ -5,6 +5,11 @@ import { parseOverlayMessage } from './overlayRealtime';
 describe('overlay realtime helpers', () => {
   it('accepts overlay-state messages and ignores malformed or unrelated messages', () => {
     const state = createTestOverlayState('tekken-8');
+    state.selectedSet.broadcast = {
+      infoBarEnabled: false,
+      logoEnabled: true,
+      logoAssetId: 'Liga Norte & Sur [2026].png'
+    };
 
     expect(
       parseOverlayMessage(

@@ -20,6 +20,7 @@ import {
   characterFramingGroupMemberLimit,
   leadCharacterAsset,
   selectedCharacterAssetId,
+  type CharacterCatalog,
   type CharacterFramingGroup,
   type CharacterFramingGroupEdit
 } from '@shared/characterAssets';
@@ -44,10 +45,12 @@ function groupsForArtwork(groups: CharacterFramingGroup[], choices: string[]) {
 export function ShareArtworkFraming({
   game,
   player,
+  artworkCatalog,
   disabled
 }: {
   game: string;
-  player: PlayerState;
+  artworkCatalog?: CharacterCatalog;
+  player: Pick<PlayerState, 'character' | 'characters' | 'characterAssetId'>;
   disabled?: boolean;
 }) {
   const { t } = useTranslation(['operator', 'common']);
@@ -63,7 +66,8 @@ export function ShareArtworkFraming({
   useEffect(() => {
     if (opened) return;
     let active = true;
-    void api.gameCharacterAssets(game).then(
+    const request = artworkCatalog ? Promise.resolve(artworkCatalog) : api.gameCharacterAssets(game);
+    void request.then(
       ({ assets, framingGroups = [] }) => {
         if (!active) return;
         const artwork = leadCharacterAsset(player, assets);
@@ -87,7 +91,7 @@ export function ShareArtworkFraming({
     return () => {
       active = false;
     };
-  }, [game, character, player.characterAssetId, revision, opened]);
+  }, [game, character, player.characterAssetId, revision, opened, artworkCatalog]);
 
   const [draft, setDraft] = useState<CharacterFramingGroupEdit>();
   const selectedGroup = characterFramingGroup(catalog?.selected, catalog?.groups);
@@ -254,6 +258,15 @@ export function ShareArtworkFraming({
                     </Text>
                   </Stack>
                 </Group>
+                <Checkbox
+                  label={t('artworkFraming.selectAll')}
+                  checked={choices.length > 0 && draft.members.length === choices.length}
+                  indeterminate={draft.members.length > 0 && draft.members.length < choices.length}
+                  disabled={saving || choices.length === 0 || choices.length > characterFramingGroupMemberLimit}
+                  onChange={({ currentTarget: { checked } }) =>
+                    setDraft({ ...draft, members: checked ? choices : [] })
+                  }
+                />
                 <SimpleGrid type="container" cols={{ base: 2, '25rem': 3, '31rem': 4 }}>
                   {choices.slice((page - 1) * pageSize, page * pageSize).map((id) => {
                     const source = characterFramingGroup(id, catalog.groups);
@@ -308,7 +321,7 @@ export function ShareArtworkFraming({
                   disabled={saving || !draft.members.length}
                   onChange={({ currentTarget: { checked } }) => setDraft({ ...draft, useSharedForAdjusted: checked })}
                 />
-                {draft.members.length >= characterFramingGroupMemberLimit && (
+                {(choices.length > characterFramingGroupMemberLimit || draft.members.length >= characterFramingGroupMemberLimit) && (
                   <Text c="dimmed" size="sm">
                     {t('artworkFraming.groupLimit', { count: characterFramingGroupMemberLimit })}
                   </Text>
@@ -316,7 +329,7 @@ export function ShareArtworkFraming({
               </Stack>
             </div>
             {failed && <Alert color="red">{t('artworkFraming.shareFailed')}</Alert>}
-            <Group justify="flex-end" wrap="wrap">
+            <Group className="modal-action-footer" justify="flex-end" wrap="wrap">
               {draft.number !== undefined && (
                 <Button variant="subtle" color="red" disabled={saving} mr="auto" onClick={() => deleteGroup(draft)}>
                   {t('artworkFraming.deleteGroup')}

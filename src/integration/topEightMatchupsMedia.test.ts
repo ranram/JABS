@@ -1,7 +1,11 @@
 // @vitest-environment happy-dom
 import { act, createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
-import { matchupCharacterKey, topEightMatchupsStateSchema, updateMatchupCharacterFraming } from '@shared/topEightMatchups';
+import {
+  matchupCharacterKey,
+  topEightMatchupsStateSchema,
+  updateMatchupCharacterFraming
+} from '@shared/topEightMatchups';
 import { api } from '../renderer/src/api';
 import { mountView } from '../renderer/src/hooks/hookTestHarness';
 import { initializeI18n } from '../renderer/src/i18n';
@@ -33,9 +37,13 @@ it('uses saved player photos and applies preview drag placement to the OBS artwo
     updatedAt: '2026-12-09T01:00:00Z',
     matchups: Array.from({ length: 4 }, (_, index) => ({
       bracket: index < 2 ? 'winners' : 'losers',
-      players: index === 0
-        ? [{ name: 'Winner', playerId: '123', character: 'Ryu' }, { name: 'Runner-up', playerId: '456', character: 'Ryu' }]
-        : [{ name: 'One' }, { name: 'Two' }]
+      players:
+        index === 0
+          ? [
+              { name: 'Winner', playerId: '123', character: 'Ryu' },
+              { name: 'Runner-up', playerId: '456', character: 'Ryu' }
+            ]
+          : [{ name: 'One' }, { name: 'Two' }]
     }))
   });
   let preview = true;
@@ -57,11 +65,20 @@ it('uses saved player photos and applies preview drag placement to the OBS artwo
   const photo = view.container.querySelector('.top8-matchup-photo')!;
   expect(photo.getAttribute('src')).toBe('data:image/png;base64,winner.png');
   expect(photo.getAttribute('data-entrance')).toBe('matchup-photo-0');
-  for (const [position, from] of [['left', 'right'], ['center', 'bottom'], ['right', 'left']] as const) {
+  for (const [position, from] of [
+    ['left', 'right'],
+    ['center', 'bottom'],
+    ['right', 'left']
+  ] as const) {
     const cues = topEightMatchupsPhotoEntrances[position];
     const portrait = cues.find(({ target }) => target === 'portrait-0')!;
     const photoCue = cues.find(({ target }) => target === 'matchup-photo-0')!;
-    expect(photoCue).toMatchObject({ from, boundary: 'parent', delay: portrait.delay, movementDuration: portrait.movementDuration });
+    expect(photoCue).toMatchObject({
+      from,
+      boundary: 'parent',
+      delay: portrait.delay,
+      movementDuration: portrait.movementDuration
+    });
     expect(photoCue.silhouette).toBeUndefined();
   }
   const photoWindows = () => [...view.container.querySelectorAll('.top8-matchup-photo-window')];
@@ -93,4 +110,22 @@ it('uses saved player photos and applies preview drag placement to the OBS artwo
   await view.rerender();
   expect(artworkElements().every((artwork) => artwork.style.transform === 'translate(0cqw, 0cqh) scale(1)')).toBe(true);
   expect(api.identityMedia).toHaveBeenCalledTimes(1);
+
+  const catalog = {
+    assets: [{ character: 'Ryu', assetId: 'Ryu.png', variants: [{ label: '2', assetId: 'Ryu-2.png' }] }],
+    framingGroups: [{ number: 4, anchor: 'Ryu.png', members: ['Ryu-2.png'], useSharedForAdjusted: false }]
+  };
+  vi.mocked(api.gameCharacterAssets).mockResolvedValue(catalog);
+  const [anchor, variant] = state.matchups[0].players;
+  variant.characterAssetId = 'Ryu-2.png';
+  const shared = matchupCharacterKey(state.assetCatalogSlug, anchor, catalog)!;
+  expect(shared).not.toBe(key);
+  state = updateMatchupCharacterFraming(state, shared, { x: 0.3, y: 0, scale: 1, flipped: false });
+  await view.rerender();
+  expect(artworkElements().map((image) => image.style.transform)).toEqual([
+    'translate(30cqw, 0cqh) scale(1)',
+    'translate(30cqw, 0cqh) scale(1)'
+  ]);
+  expect(matchupCharacterKey(state.assetCatalogSlug, variant, catalog)).toBe(shared);
+  await view.unmount();
 });

@@ -1,6 +1,7 @@
 import { Button, Paper, Select, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import type { GameCharacterAsset } from '@shared/models';
+import { leadCharacterAsset, type CharacterCatalog } from '@shared/characterAssets';
+import { ShareArtworkFraming } from './ShareArtworkFraming';
 import type { TopEightMatchupsState } from '@shared/topEightMatchups';
 import { BufferedTextInput } from './BufferedTextInput';
 import { CharacterOutfitSelect } from './CharacterOutfitSelect';
@@ -14,7 +15,8 @@ export function TopEightMatchupPlayerEditor({
   matchNumber,
   playerNumber,
   characters,
-  assets,
+  game,
+  catalog,
   hasCharacterPlacement,
   onResetCharacterPlacement,
   onChange
@@ -24,12 +26,15 @@ export function TopEightMatchupPlayerEditor({
   matchNumber: number;
   playerNumber: number;
   characters: string[];
-  assets: GameCharacterAsset[];
+  game: string;
+  catalog: CharacterCatalog;
   hasCharacterPlacement: boolean;
   onResetCharacterPlacement(): void;
   onChange(patch: Partial<Player>): void;
 }) {
   const { t } = useTranslation('operator');
+  const { assets } = catalog;
+  const artwork = leadCharacterAsset(player, assets);
   return (
     <Paper className="operator-inset" p="md" radius="md" miw={0} withBorder>
       <Text fw={800} mb="sm">
@@ -52,7 +57,9 @@ export function TopEightMatchupPlayerEditor({
           label={t('topEight.character')}
           value={player.character ?? null}
           data={characters}
-          onChange={(character) => onChange({ character: character || undefined, characterAssetId: undefined, characterPlacement: undefined })}
+          onChange={(character) =>
+            onChange({ character: character || undefined, characterAssetId: undefined, characterPlacement: undefined })
+          }
         />
         <CharacterOutfitSelect
           subject={player}
@@ -60,6 +67,9 @@ export function TopEightMatchupPlayerEditor({
           includePortraits
           onChange={(characterAssetId) => onChange({ characterAssetId })}
         />
+        {artwork?.variants.some(({ assetId }) => assetId && assetId !== artwork.assetId) && (
+          <ShareArtworkFraming game={game} player={player} artworkCatalog={catalog} />
+        )}
         {hasCharacterPlacement && (
           <Button variant="default" onClick={onResetCharacterPlacement}>
             {t('topEight.resetPlacement')}

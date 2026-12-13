@@ -155,5 +155,6 @@ export const generatedCharacterAliases: Readonly<Record<string, Readonly<Record<
   "rivals-of-aether-ii": {
     "minathehollower": "Mina"
   },
-  "e-s-laf": {}
+  "e-s-laf": {},
+  "knock-off-battle-for-imagination": {}
 };

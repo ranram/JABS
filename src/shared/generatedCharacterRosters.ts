@@ -654,5 +654,17 @@ export const generatedCharacterRosters = {
     "Alcott",
     "Serena",
     "Yagabi"
+  ],
+  "knock-off-battle-for-imagination": [
+    "Maximus",
+    "Grimrot",
+    "Kronan",
+    "Lockjaw",
+    "Rayzenger",
+    "Oozebite",
+    "Wolfgang",
+    "Fenix",
+    "Ruby",
+    "MattyVoxpin"
   ]
 } as const;

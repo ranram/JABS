@@ -29,14 +29,15 @@ export const scoreboardDetailLayouts: Record<GameId, DetailLayout> = {
     width: 500
   },
   'under-night-in-birth-ii-sys-celes': { top: 147, left: 213, width: 450 },
-  'e-s-laf': { top: 166, left: 236, width: 480 }
+  'e-s-laf': { top: 166, left: 236, width: 480 },
+  'knock-off-battle-for-imagination': { top: 177, left: 234, width: 290 }
 };
 
-export function scoreboardDetailsTop(gameId: GameId, topInset: number) {
+export function scoreboardDetailsTop(gameId: GameId) {
   const layout = scoreboardDetailLayouts[gameId];
   // Clearance follows the game's HUD, so choosing another style cannot move these details.
   const gameHudBottom = gameProfiles[gameId].overlay.hudSafeZone.bottom;
-  const photoClearanceTop = gameHudBottom + topInset + 8;
+  const photoClearanceTop = gameHudBottom + 8;
   if (photoClearanceTop <= layout.top) return layout.top;
   return Math.max(layout.belowHudTop ?? layout.top, photoClearanceTop);
 }

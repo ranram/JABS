@@ -2,6 +2,7 @@ pub const EVENTS: &str = r#"
 query EventsByTournament($slug: String!) {
   tournament(slug: $slug) {
     events {
+      isOnline
       id
       name
       videogame { id name }
@@ -125,7 +126,8 @@ query SetById($setId: ID!) {
     setGamesType
     displayScore
     fullRoundText
-    event { id videogame { id name } tournament { id name } }
+    completedAt
+    event { id isOnline videogame { id name } tournament { id name } }
     phaseGroup {
       id
       displayIdentifier

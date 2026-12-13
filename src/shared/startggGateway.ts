@@ -17,6 +17,7 @@ export type StartggSetContext = {
 };
 
 export type StartggQuickReportInput = {
+  assetCatalogSlug?: string;
   outcome?: ReportOutcome;
   setId: string;
   gameId: string;

@@ -1,6 +1,6 @@
 [package]
 name = "jabs"
-version = "1.8.2"
+version = "2.0.0"
 description = "JABS — Just Another Bracketing System, a local-first fighting game bracket and OBS score manager."
 authors = ["JABS contributors"]
 license = "Apache-2.0"
@@ -26,7 +26,7 @@ reqwest = { version = "=0.13.4", default-features = false }
 ring = "=0.17.14"
 rusqlite = { version = "=0.41.0", default-features = false, features = ["bundled"] }
 rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std"] }
-serde = { version = "=1.0.229", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
 sha1 = "=0.10.7"
 sha2 = "=0.10.9"

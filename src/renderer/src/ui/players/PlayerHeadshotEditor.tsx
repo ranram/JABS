@@ -6,6 +6,7 @@ import {
   defaultHeadshotCrop,
   scoreboardPhotoPlacement,
   scoreboardPhotoLayout,
+  effectiveScoreboardPhotoFraming,
   type ScoreboardPhoto
 } from '@shared/scoreboardPhotos';
 import type { SelectedSetState } from '@shared/models';
@@ -75,7 +76,7 @@ export function PlayerHeadshotEditor({ player, selectedSet, gameKey, onChange }:
         ? scoreboardPhotoLayout({ gameId: canonicalGameId(gameKey) ?? 'street-fighter-6', assetCatalogSlug: gameKey })
         : undefined
       : selectedSet && scoreboardPhotoLayout(selectedSet);
-  const framing = layout?.fixedAperture ? 'contained' : preferredFraming;
+  const framing = effectiveScoreboardPhotoFraming(layout, preferredFraming);
   const currentImage = sameImage && !stale;
   const crop = currentImage && saved ? saved.crop : defaultHeadshotCrop();
   const photo = image

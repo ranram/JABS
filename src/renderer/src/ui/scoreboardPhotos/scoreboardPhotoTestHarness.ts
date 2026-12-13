@@ -9,6 +9,7 @@ import { initializeI18n } from '../../i18n';
 
 const transport = vi.hoisted(() => ({
   enabled: false,
+  cameraWindows: false,
   framing: 'contained' as PhotoFraming,
   logoBackdrop: false,
   sponsorBackdrop: false,
@@ -25,6 +26,7 @@ vi.mock('../../hooks/useScoreboardPhotos', () => ({
   useScoreboardPhotos: () => ({
     state: {
       enabled: transport.enabled,
+      cameraWindows: transport.cameraWindows,
       framing: transport.framing,
       logoBackdrop: transport.logoBackdrop,
       sponsorBackdrop: transport.sponsorBackdrop,
@@ -33,6 +35,7 @@ vi.mock('../../hooks/useScoreboardPhotos', () => ({
     },
     setState(next: ScoreboardPhotoSettings) {
       transport.enabled = next.enabled;
+      transport.cameraWindows = next.cameraWindows;
       transport.framing = next.framing;
       transport.logoBackdrop = next.logoBackdrop;
       transport.sponsorBackdrop = next.sponsorBackdrop;
@@ -62,6 +65,7 @@ export function photo(id: string): ScoreboardPhoto {
 beforeAll(initializeI18n);
 beforeEach(() => {
   transport.enabled = false;
+  transport.cameraWindows = false;
   transport.framing = 'contained';
   transport.logoBackdrop = false;
   transport.sponsorBackdrop = false;

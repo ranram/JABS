@@ -29,6 +29,13 @@
   z-index: 2;
 }
 
+/* Cut the same apertures out of opaque custom frame images. */
+.custom-scoreboard-canvas:has(> .scoreboard-camera-windows) .custom-scoreboard-frame-layer {
+  mask-image: linear-gradient(black, black), var(--camera-mask);
+  mask-size: 100% 100%;
+  mask-composite: exclude;
+}
+
 .custom-scoreboard-frame {
   position: absolute;
   inset: 0;
@@ -174,19 +181,6 @@
     0.08cqw -0.08cqw #000,
     -0.08cqw 0.08cqw #000,
     0.08cqw 0.08cqw #000;
-}
-
-.custom-scoreboard-frame-top,
-.custom-scoreboard-frame-bottom {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.custom-scoreboard-frame-top {
-  clip-path: inset(0 0 27.777778% 0);
-}
-.custom-scoreboard-frame-bottom {
-  clip-path: inset(72.222222% 0 0 0);
 }
 
 .custom-scoreboard-region.is-sponsor-logo {

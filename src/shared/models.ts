@@ -158,6 +158,7 @@ export type SelectedSetState = {
   videogameId?: string;
   stylingGameId?: GameId;
   /** Game-agnostic scoreboard artwork and layout selected from the native catalog. */
+  cabinets?: boolean;
   customScoreboardId?: string;
   customScoreboardRevision?: string;
   assetCatalogSlug?: string;

@@ -275,18 +275,20 @@ function MatchQueueContents() {
       <VisuallyHidden aria-live="polite" className="match-queue-announcement">
         {announcement}
       </VisuallyHidden>
-      <SimpleGrid type="container" cols={{ base: 1, '36rem': 2 }} data-tutorial="queue-playback">
-        {!state?.running && <QueueStartButton />}
-        {state?.running && <QueuePlaybackButton />}
-        <DestructiveButton
-          aria-keyshortcuts="Control+Shift+D"
-          disabled={disabled || !entries.length}
-          onClick={() => void queue.act({ action: 'clear' })}
-        >
-          {t('operator:queue.clear')}
-        </DestructiveButton>
-      </SimpleGrid>
-      <QueueNavigation showPlayback={!state?.running} />
+      <Stack className="modal-action-footer" gap="xs">
+        <SimpleGrid type="container" cols={{ base: 1, '36rem': 2 }} data-tutorial="queue-playback">
+          {!state?.running && <QueueStartButton />}
+          {state?.running && <QueuePlaybackButton />}
+          <DestructiveButton
+            aria-keyshortcuts="Control+Shift+D"
+            disabled={disabled || !entries.length}
+            onClick={() => void queue.act({ action: 'clear' })}
+          >
+            {t('operator:queue.clear')}
+          </DestructiveButton>
+        </SimpleGrid>
+        <QueueNavigation showPlayback={!state?.running} />
+      </Stack>
     </Stack>
   );
 }

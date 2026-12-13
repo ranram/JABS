@@ -30,6 +30,7 @@ fn active_report(runtime: &RuntimeState, confirmed: bool) -> ReportSetBody {
 
 fn quick_report(confirmed: bool) -> QuickReportBody {
     QuickReportBody {
+        asset_catalog_slug: None,
         outcome: None,
         set_id: "100".into(),
         game_id: "street-fighter-6".into(),

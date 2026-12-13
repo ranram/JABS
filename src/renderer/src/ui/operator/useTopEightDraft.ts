@@ -20,6 +20,8 @@ import { generatorCharacterSelection } from './generatorGameContext';
 import type { TopEightFramingSnapshot } from './useTopEightFraming';
 import {
   clampTopEightMediaTransform,
+  isTopEightGroupFramingKey,
+  sharesTopEightArtworkFraming,
   type TopEightFramingKeys,
   type TopEightMediaLayer,
   type TopEightMediaPlacement
@@ -32,6 +34,7 @@ export type TopEightDraftController = {
   framingRevision: number;
   framingSnapshot: RefObject<TopEightFramingSnapshot | undefined>;
   placementsWithFraming(keys?: TopEightFramingKeys[], framing?: TopEightFraming): TopEightMediaPlacement[];
+  mediaEdit(index: number, layer: TopEightMediaLayer, key: string): MediaTransform | undefined;
   selectedLayer?: { entrant: number; layer: TopEightMediaLayer };
   setSelectedLayer(value: { entrant: number; layer: TopEightMediaLayer } | undefined): void;
   setGameContext(gameId: GameId | undefined, gameName: string | undefined, assetCatalogSlug?: string): void;
@@ -77,14 +80,22 @@ export function useTopEightDraft(initialGameId?: GameId): TopEightDraftControlle
   const [framingRevision, setFramingRevision] = useState(0);
   const framingSnapshot = useRef<TopEightFramingSnapshot | undefined>(undefined);
   const [mediaEdits, setMediaEdits] = useState<PlacementEdits[]>(createPlacementEdits);
+  const [sharedEdits, setSharedEdits] = useState<TopEightFraming>({});
+  const unkeyedFraming = `${draft.style}:${draft.mediaMode}`;
   function resetDraftPlacements() {
+    setSharedEdits({});
     setMediaEdits(createPlacementEdits());
     setFramingRevision((revision) => revision + 1);
   }
 
-  function setMediaTransform(index: number, layer: TopEightMediaLayer, transform: MediaTransform, key = '') {
+  function setMediaTransform(index: number, layer: TopEightMediaLayer, transform: MediaTransform, key = unkeyedFraming) {
     if (draft.mediaMode === 'photo' && layer !== 'photo') return;
     if (draft.mediaMode === 'character' && layer === 'photo') return;
+    if (isTopEightGroupFramingKey(key) ||
+        (key !== unkeyedFraming && sharesTopEightArtworkFraming(draft.style, draft.entrants[index]?.placement))) {
+      setSharedEdits((current) => ({ ...current, [key]: clampTopEightMediaTransform(transform) }));
+      return;
+    }
     setMediaEdits((current) =>
       current.map((placement, placementIndex) =>
         placementIndex === index ? {
@@ -100,10 +111,11 @@ export function useTopEightDraft(initialGameId?: GameId): TopEightDraftControlle
       const placement: TopEightMediaPlacement = defaultPlayerMediaPlacement();
       const layerKeys = keys[index] ?? {};
       for (const [layer, key] of Object.entries(layerKeys) as [TopEightMediaLayer, string][]) {
-        if (key && framing[key]) placement[layer] = framing[key];
+        const saved = sharedEdits[key] ?? framing[key];
+        if (saved) placement[layer] = saved;
       }
       for (const layer of Object.keys(edits) as TopEightMediaLayer[]) {
-        const edit = edits[layer]?.[layerKeys[layer] ?? ''];
+        const edit = edits[layer]?.[layerKeys[layer] ?? unkeyedFraming];
         if (edit) placement[layer] = edit;
       }
       return placement;
@@ -115,6 +127,7 @@ export function useTopEightDraft(initialGameId?: GameId): TopEightDraftControlle
     framingRevision,
     framingSnapshot,
     placementsWithFraming,
+    mediaEdit: (index, layer, key) => sharedEdits[key] ?? mediaEdits[index]?.[layer]?.[key],
     selectedLayer,
     setSelectedLayer,
     setGameContext(gameId, gameName, assetCatalogSlug) {

@@ -324,9 +324,9 @@ fn history_and_settings_writes_preserve_each_other_and_reject_stale_revisions() 
     assert_eq!(restored["showHeadToHead"], false);
     assert_eq!(restored["mediaMode"], "combined");
     let mut extra_rows: VersusScreenState = serde_json::from_value(store.current().unwrap()).unwrap();
-    extra_rows.stat_rows = vec!["main".into(), "pronouns".into(), "seed".into(), "age".into()];
+    extra_rows.stat_rows = vec!["main".into(), "pronouns".into(), "setWinRate".into(), "gameWinRate".into()];
     let with_extra_rows = store.replace(&database, extra_rows).unwrap();
-    assert_eq!(with_extra_rows["statRows"], serde_json::json!(["main", "pronouns", "seed", "age"]));
+    assert_eq!(with_extra_rows["statRows"], serde_json::json!(["main", "pronouns", "setWinRate", "gameWinRate"]));
     assert_eq!(VersusScreenStore::load(&database).unwrap().current().unwrap()["statRows"], with_extra_rows["statRows"]);
     for rows in [
         vec!["age", "age"],

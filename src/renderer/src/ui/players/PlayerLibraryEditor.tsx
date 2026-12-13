@@ -30,6 +30,7 @@ import type { CountryOption, GameCharacterAsset, SelectedSetState } from '@share
 import { gameAssetCatalogSlug } from '@shared/gameAssetCatalog';
 import { canonicalGameId, gameProfiles, gameIdForStartggVideogame } from '@shared/gameProfiles';
 import { api } from '../../api';
+import { PlayerPhotoFramingControls } from './PlayerPhotoFraming';
 import { PlayerHeadshotEditor } from './PlayerHeadshotEditor';
 import { scoreboardPhotoLayout } from '@shared/scoreboardPhotos';
 
@@ -47,8 +48,9 @@ export function PlayerLibraryEditor({ player, selectedSet, onChange }: Props) {
   const { t, i18n } = useTranslation('operator');
   const notify = useOperatorNotifications();
   const locale = i18n.resolvedLanguage ?? i18n.language;
+  const cabinetGame = selectedSet?.cabinets ? selectedSet.assetCatalogSlug ?? selectedSet.gameId : undefined;
   const [gameKey, setGameKey] = useState(
-    (selectedSet && scoreboardPhotoLayout(selectedSet)?.gameId) ?? player.games[0]?.gameKey ?? ''
+    cabinetGame ?? (selectedSet && scoreboardPhotoLayout(selectedSet)?.gameId) ?? player.games[0]?.gameKey ?? ''
   );
   const [games, setGames] = useState(() => builtInGameOptions);
   const [assets, setAssets] = useState<GameCharacterAsset[]>([]);
@@ -279,12 +281,19 @@ export function PlayerLibraryEditor({ player, selectedSet, onChange }: Props) {
           )}
         </Stack>
       </Paper>
-      <PlayerHeadshotEditor
-        player={player}
-        selectedSet={selectedSet}
-        gameKey={gameKey}
-        onChange={(scoreboardPhoto) => onChange({ ...player, scoreboardPhoto })}
-      />
+      {gameKey === cabinetGame ? (
+        <Text size="xs" c="dimmed">{t('editor.sideHelp')}</Text>
+      ) : (
+        <>
+          <PlayerPhotoFramingControls gameKey={gameKey} />
+          <PlayerHeadshotEditor
+            player={player}
+            selectedSet={selectedSet}
+            gameKey={gameKey}
+            onChange={(scoreboardPhoto) => onChange({ ...player, scoreboardPhoto })}
+          />
+        </>
+      )}
     </Stack>
   );
 }

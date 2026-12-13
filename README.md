@@ -14,6 +14,8 @@ Public brackets work without a token. Reporting results requires a start.gg toke
 - Run exhibitions, including first-to matches and Topanga Rules.
 - Queue stream matches and show upcoming matches or recent results in an OBS ticker.
 - Show live scoreboards, match previews, results, player stats, brackets, and commentators in OBS.
+- Use CRT Frenzy for 4:3 games or download camera masks for supported scoreboards.
+- Import past tournaments, track set and game win rates, and show head-to-head records on stream.
 - Save player profiles, photos, and character choices for future matches.
 - Preview and download character art from StreamHelperAssets, or add your own artwork, fonts, logos, and scoreboard frames.
 - Create Top 8 graphics and YouTube thumbnails from tournament results or your own matchups.
@@ -57,6 +59,7 @@ JABS includes built-in scoreboard styles and game rules for:
 - Super Smash Bros. Ultimate
 - Under Night In-Birth II Sys:Celes
 - E’s Laf++
+- Knock Off: The Battle for Imagination
 
 To stream another fighting game, choose it from **Game** or load its start.gg event. You can use a built-in rules profile and keep the game’s name and artwork.
 

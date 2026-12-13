@@ -1,0 +1,66 @@
+.top8-vertical .top8-vertical-grid {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.3cqw;
+}
+
+.top8-vertical[data-top-eight-borders] .top8-vertical-grid {
+  gap: var(--top8-border-width);
+}
+
+.top8-canvas.top8-vertical .top8-card .top8-card-copy {
+  --top8-flag-space: 1.45cqw;
+  grid-template-columns: calc(2.8cqw * var(--appearance-text-scale, 1)) minmax(0, 1fr);
+  height: calc(5.2cqw * var(--appearance-text-scale, 1));
+}
+
+.top8-canvas.top8-vertical .top8-card .top8-card-player {
+  padding-inline: 0.52cqw;
+}
+
+.top8-canvas.top8-vertical .top8-card .top8-placement {
+  --top8-placement-size: 1.65cqw;
+}
+
+.top8-canvas.top8-vertical .top8-card .top8-name-row > strong {
+  font-size: calc(1.65cqw * var(--appearance-text-scale, 1));
+}
+
+.top8-canvas.top8-vertical .top8-card .top8-country-flag {
+  right: 0.35cqw;
+  width: 1.1cqw;
+  height: 0.825cqw;
+}
+
+.top8-vertical .top8-character-art {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.top8-vertical .top8-player-photo {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.top8-canvas.top8-vertical .top8-card .top8-primary-art.is-layered[data-photo] > .is-photo {
+  inset: 49% 0 0;
+}
+
+.top8-vertical .top8-primary-art.is-layered[data-photo] {
+  --top8-vertical-eye-line: 27%;
+}
+
+.top8-canvas.top8-vertical .top8-primary-art.is-layered[data-photo]:not([data-pair]) > .is-lead {
+  width: 100%;
+}
+
+.top8-canvas.top8-vertical .top8-primary-art.is-layered[data-photo]:not([data-pair]) .is-lead .top8-frame-img {
+  object-fit: cover;
+  object-position: center 25%;
+}

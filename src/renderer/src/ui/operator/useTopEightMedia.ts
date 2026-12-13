@@ -22,13 +22,15 @@ function loadPhotoFrame(url: string) {
 }
 
 export function useTopEightMedia(draft: TopEightDraftController['draft'], assetCatalogRevision: number) {
+  const vertical = draft.style === 'vertical';
   const resolved = useGeneratorMedia({
     draft,
     subjects: draft.entrants,
     assetCatalogSlug: draft.assetCatalogSlug,
     assetCatalogRevision,
     context: { tournamentName: draft.tournamentName, headline: draft.headline },
-    loadArtwork: loadTopEightArtwork,
+    artworkVariant: vertical ? 'vertical' : undefined,
+    loadArtwork: vertical ? loadVerticalArtwork : loadTopEightArtwork,
     framePlayerPhoto: loadPhotoFrame
   });
   return {
@@ -37,10 +39,15 @@ export function useTopEightMedia(draft: TopEightDraftController['draft'], assetC
   };
 }
 
+function loadVerticalArtwork(slug: string, subjects: readonly GeneratorSubject[], assets: readonly GameCharacterAsset[]) {
+  return loadTopEightArtwork(slug, subjects, assets, true);
+}
+
 async function loadTopEightArtwork(
   slug: string,
   subjects: readonly GeneratorSubject[],
-  assets: readonly GameCharacterAsset[]
+  assets: readonly GameCharacterAsset[],
+  vertical = false
 ): Promise<GeneratorCharacterMedia[]> {
   let frames = frameCaches.get(assets);
   if (!frames) {
@@ -63,7 +70,7 @@ async function loadTopEightArtwork(
     subjects.map(async (subject) => {
       const team = playerCharacters(subject);
       const paired = team.length === 2;
-      const framed = paired || (subject.placement !== undefined && subject.placement > 1);
+      const framed = vertical || paired || (subject.placement !== undefined && subject.placement > 1);
       const leadId = selectedCharacterAssetId(subject, assets);
       const [leadFrame, characterUrl, portraits] = await Promise.all([
         framed ? frame(leadId, selectedCharacterPortraitId(subject, assets), false) : undefined,
@@ -76,9 +83,10 @@ async function loadTopEightArtwork(
           })
         )
       ]);
+      const url = leadFrame?.url ?? characterUrl ?? (vertical && leadId ? await api.gameCharacterAssetUrl(slug, leadId) : undefined);
       return {
-        characterUrl: leadFrame?.url ?? characterUrl,
-        leadAssetId: characterUrl ? leadId : undefined,
+        characterUrl: url,
+        leadAssetId: url ? leadId : undefined,
         leadFrame,
         characterPortraits: portraits.filter((portrait) => portrait !== undefined)
       };

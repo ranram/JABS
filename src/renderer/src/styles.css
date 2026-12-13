@@ -228,6 +228,8 @@ body {
   z-index: 3;
   display: grid;
   grid-area: copy;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   justify-items: start;
   gap: 18px;
@@ -248,9 +250,11 @@ body {
   text-transform: uppercase;
 }
 
-.announcement-copy strong {
-  max-width: 100%;
-  overflow-wrap: break-word;
+.classic-name {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  white-space: nowrap;
   color: white;
   font-family: "JABS Anton", Impact, sans-serif;
   font-size: calc(clamp(88px, 8.7vw, 166px) * var(--appearance-text-scale, 1));
@@ -259,6 +263,11 @@ body {
   line-height: 0.92;
   text-shadow: 7px 7px 0 color-mix(in srgb, var(--game-accent) 68%, black);
   text-transform: uppercase;
+}
+
+.classic-name-text {
+  flex: none;
+  padding-right: 10px;
 }
 
 .announcement-character {

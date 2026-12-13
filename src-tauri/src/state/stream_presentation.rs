@@ -15,6 +15,7 @@ pub(super) struct StreamPresentation {
 #[derive(Clone, PartialEq, Eq)]
 struct ScoreboardStyle {
     game_id: Option<String>,
+    cabinets: Option<bool>,
     custom_id: Option<String>,
     custom_revision: Option<String>,
 }
@@ -23,6 +24,7 @@ impl ScoreboardStyle {
     fn from_set(set: &SelectedSet) -> Self {
         Self {
             game_id: set.styling_game_id.clone(),
+            cabinets: set.cabinets,
             custom_id: set.custom_scoreboard_id.clone(),
             custom_revision: set.custom_scoreboard_revision.clone(),
         }
@@ -70,6 +72,7 @@ impl StreamPresentation {
         }
         set.styling_game_id = style.and_then(|style| style.game_id.clone())
             .or_else(|| Some(set.game_id.clone()));
+        set.cabinets = style.and_then(|style| style.cabinets);
         set.custom_scoreboard_id = custom_id.cloned();
         set.custom_scoreboard_revision = style.and_then(|style| style.custom_revision.clone());
     }
@@ -149,16 +152,19 @@ mod tests {
         let mut preview = store.selected_set().unwrap();
         assert_eq!(preview.styling_game_id.as_deref(), Some("marvel-tokon"));
         assert!(preview.set_id.is_none());
+        preview.cabinets = Some(true);
         preview.styling_game_id = Some("guilty-gear-strive".into());
         store.update_selected_set(&database, assets, assets, preview).unwrap();
 
         store.clear_selected_set_for_game(&database, Some(("tekken-8", "tekken-8"))).unwrap();
         let mut next = store.selected_set().unwrap();
         assert_eq!(next.styling_game_id.as_deref(), Some("tekken-8"));
+        assert_eq!(next.cabinets, None);
         next.game_id = "marvel-tokon".into();
         next.asset_catalog_slug = Some("marvel-tokon".into());
         next.set_id = Some("123".into());
         store.replace_selected_set(&database, assets, assets, next).unwrap();
+        assert_eq!(store.selected_set().unwrap().cabinets, Some(true));
         assert_eq!(store.selected_set().unwrap().styling_game_id.as_deref(), Some("guilty-gear-strive"));
 
         store.clear_selected_set_for_game(&database, tokon).unwrap();

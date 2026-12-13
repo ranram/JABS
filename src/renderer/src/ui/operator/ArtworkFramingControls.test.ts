@@ -341,8 +341,9 @@ it.each([false, true])('manages shared artwork framing with existing groups: %s'
     expect(destination.getAttribute('aria-pressed')).toBe('true');
     expect(dialog.textContent).toContain('In Group #4');
   }
-  const artwork = moving ? 'Ryu.webp' : 'Ryu-17.webp';
-  const choice = [...dialog.querySelectorAll('label')].find((label) => label.textContent?.includes(artwork))!;
+  const choice = [...dialog.querySelectorAll('label')].find((label) =>
+    label.textContent?.includes(moving ? 'Ryu.webp' : 'Select all artwork')
+  )!;
   await act(async () => document.getElementById(choice.htmlFor)!.click());
   if (moving) expect(dialog.textContent).toContain('Move from Group #4');
   const saveButton = [...dialog.querySelectorAll('button')].find((button) => button.textContent === 'Save group')!;
@@ -350,7 +351,7 @@ it.each([false, true])('manages shared artwork framing with existing groups: %s'
   expect(save).toHaveBeenCalledWith('street-fighter-6', {
     ...(moving ? { number: 7 } : {}),
     anchor: moving ? 'Ryu-17.webp' : 'Ryu.webp',
-    members: moving ? ['Ryu-18.webp', 'Ryu.webp'] : ['Ryu-17.webp'],
+    members: moving ? ['Ryu-18.webp', 'Ryu.webp'] : ['Ryu-16.webp', 'Ryu-17.webp', 'Ryu-18.webp'],
     useSharedForAdjusted: false
   });
   if (moving) {

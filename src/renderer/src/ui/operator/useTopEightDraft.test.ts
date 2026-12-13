@@ -5,11 +5,34 @@ import type { StartggEventStandingsResult } from '@shared/models';
 import { conventionalTopEightPlacements } from '@shared/topEight';
 import { libraryPresentationSchema } from '@shared/playerLibrary';
 import { deferred, mountHook } from '../../hooks/hookTestHarness';
+import { topEightCardFramingKeys } from './TopEightCardArtwork';
+import { resolveTopEightFramingGroup } from './topEightMediaPlacement';
 import { useTopEightDraft } from './useTopEightDraft';
 
 const resolvePlayers = vi.hoisted(() => vi.fn());
 vi.mock('../../api', () => ({ api: { resolvePlayers } }));
 afterEach(() => vi.resetAllMocks());
+
+it('shares outfit framing from the group anchor and preserves adjusted outfits by default', async () => {
+  resolvePlayers.mockResolvedValue([]);
+  const hook = await mountHook(() => useTopEightDraft('street-fighter-6'));
+  const key = (assetId: string) => topEightCardFramingKeys({ characterUrl: assetId, leadAssetId: assetId }, 1, 'character', 5, 'neon').character!;
+  const group = { number: 7, anchor: 'ryu.png', members: ['ryu-alt.png'], useSharedForAdjusted: false };
+  const anchor = key(group.anchor);
+  const member = key(group.members[0]);
+  const placement = { x: 0, y: -0.2, scale: 1.3, flipped: false };
+  const saved = { [anchor]: placement };
+  const shared = resolveTopEightFramingGroup(member, [group], saved);
+  expect(shared).toEqual({ key: resolveTopEightFramingGroup(anchor, [group], saved).key, initial: placement });
+  const second = resolveTopEightFramingGroup(anchor, [group], saved, undefined, 'neon:2');
+  const third = resolveTopEightFramingGroup(member, [group], saved, undefined, 'neon:3');
+  expect(new Set([shared.key, second.key, third.key]).size).toBe(3);
+  expect(resolveTopEightFramingGroup(member, [group], saved, placement)).toEqual({ key: member });
+  expect(resolveTopEightFramingGroup(member, [{ ...group, useSharedForAdjusted: true }], saved, placement)).toEqual(shared);
+  await act(async () => hook.current.setMediaTransform(4, 'character', placement, shared.key));
+  const cardKeys = Array.from({ length: 8 }, () => ({ character: shared.key }));
+  expect(hook.current.placementsWithFraming(cardKeys)[0].character).toEqual(placement);
+});
 
 function savedPlayer(character = 'Ryu', asset = 'ryu-2.png') {
   return libraryPresentationSchema.parse({
@@ -125,4 +148,33 @@ it('preserves large artwork pans and restores the automatic crop on reset', asyn
 
   await act(async () => hook.current.resetMediaTransform(6, 'character'));
   expect(hook.current.placementsWithFraming()[6].character).toEqual({ x: 0, y: 0, scale: 1, flipped: false });
+});
+
+it('shares matching small-card artwork and keeps photo edits in their media mode', async () => {
+  resolvePlayers.mockResolvedValue([]);
+  const hook = await mountHook(() => useTopEightDraft('street-fighter-6'));
+  await act(async () => hook.current.useFinalStandings(standings()));
+  const photoMove = { x: 0, y: 0.25, scale: 1.2, flipped: false };
+  const ryu = { characterUrl: 'ryu.png', leadAssetId: 'ryu.png' };
+  for (const style of ['neon', 'mosaic'] as const) {
+    await act(async () => {
+      hook.current.setStyle(style);
+      hook.current.setMediaMode('character');
+    });
+    const keys = hook.current.draft.entrants.map(({ placement }, index) =>
+      topEightCardFramingKeys(index === 7 ? { ...ryu, leadAssetId: 'other.png' } : ryu, 1, 'character', placement, style)
+    );
+    await act(async () => hook.current.setMediaTransform(4, 'character', photoMove, keys[4].character));
+    const placements = hook.current.placementsWithFraming(keys);
+    expect(placements[5].character).toEqual(photoMove);
+    expect(placements[6].character).toEqual(photoMove);
+    expect(placements[7].character.scale).toBe(1);
+    expect(placements[3].character.scale).toBe(1);
+    await act(async () => hook.current.setMediaMode('combined'));
+    await act(async () => hook.current.setMediaTransform(0, 'photo', photoMove));
+    await act(async () => hook.current.setMediaMode('photo'));
+    expect(hook.current.placementsWithFraming()[0].photo.scale).toBe(1);
+    await act(async () => hook.current.setMediaMode('combined'));
+    expect(hook.current.placementsWithFraming()[0].photo).toEqual(photoMove);
+  }
 });

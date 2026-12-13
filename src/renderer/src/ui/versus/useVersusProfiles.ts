@@ -5,7 +5,7 @@ import { api } from '../../api';
 import { useCatalogRevision } from '../../hooks/useCatalogRevision';
 import { useRealtimeState } from '../../hooks/useRealtimeState';
 
-export type VersusProfile = { age?: number | null; nickname?: string | null };
+export type VersusProfile = { localPlayerId?: string; age?: number | null; nickname?: string | null };
 const noMessage = () => undefined;
 
 /** Read library-only details without copying them into the editable match draft. */

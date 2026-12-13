@@ -1,3 +1,5 @@
+import { winRate } from '@shared/matchHistory';
+import { useLifetimeRecords } from './useLifetimeRecords';
 import { playerCharacters } from '@shared/characterTeams';
 import { useTranslation } from 'react-i18next';
 import type { SelectedSetState } from '@shared/models';
@@ -14,6 +16,12 @@ export function useVersusDetails(
   tournament?: string
 ) {
   const { t, i18n } = useTranslation('overlay');
+  const records = useLifetimeRecords(
+    set,
+    profiles,
+    settings.statRows.some((id) => id === 'lifetimeSets' || id === 'lifetimeGames' || id === 'setWinRate' || id === 'gameWinRate')
+  );
+  const partial = records?.some((r) => r.scored < r.wins + r.losses);
   const players = [set.playerOne, set.playerTwo];
   const selected = settings.statRows.filter(
     (row) =>
@@ -22,7 +30,16 @@ export function useVersusDetails(
   );
   function value(row: VersusStat, index: number): string | undefined {
     const player = players[index];
+    const record = records?.[index];
     switch (row) {
+      case 'lifetimeSets':
+        return record && record.wins + record.losses > 0 ? `${record.wins}–${record.losses}` : undefined;
+      case 'lifetimeGames':
+        return record?.scored ? `${record.gameWins}–${record.gameLosses}` : undefined;
+      case 'setWinRate':
+        return record && winRate(record.wins, record.losses);
+      case 'gameWinRate':
+        return record && winRate(record.gameWins, record.gameLosses);
       case 'main':
         return playerCharacters(player)[0]?.trim() || undefined;
       case 'pronouns':
@@ -39,7 +56,7 @@ export function useVersusDetails(
   }
   const rows: VersusDetail[] = selected.map((id) => ({
     id,
-    label: t(`versus.stats.${id}`),
+    label: id === 'lifetimeGames' && partial ? t('versus.scoredGames') : t(`versus.stats.${id}`),
     values: [value(id, 0) ?? '—', value(id, 1) ?? '—']
   }));
   const tickers = players.map((player, index) => {

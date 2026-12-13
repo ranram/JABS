@@ -91,14 +91,14 @@ export function StreamEditorPanel({
   const customScoreboard = useCustomScoreboardManifest(draft.customScoreboardId, draft.customScoreboardRevision);
   const customStyleValue = draft.customScoreboardId ? `custom-scoreboard:${draft.customScoreboardId}` : undefined;
   const profileOptions = useMemo(() => {
-    const options: Array<{ value: string; label: string }> = sortByLabel(
-      profiles,
-      (profile) => profile.styleName,
+    const options = sortByLabel(
+      [
+        ...profiles.map(({ id, styleName }) => ({ value: id, label: styleName })),
+        { value: 'cabinets', label: '[4:3] CRT Frenzy' }
+      ],
+      (option) => option.label,
       locale
-    ).map((profile) => ({
-      value: profile.id,
-      label: profile.styleName
-    }));
+    );
     if (customStyleValue)
       options.unshift({
         value: customStyleValue,
@@ -141,6 +141,7 @@ export function StreamEditorPanel({
         ? t('operator:editor.loadingRoundFormats')
         : undefined;
 
+  const cabinets = !draft.customScoreboardId && draft.cabinets;
   const appearance = (
     <details className="operator-disclosure" data-testid="stream-appearance">
       <summary>
@@ -152,10 +153,17 @@ export function StreamEditorPanel({
             data-testid="editor-game"
             label={t('operator:editor.styling')}
             data={profileOptions}
-            value={customStyleValue ?? draft.stylingGameId ?? draft.gameId}
+            value={cabinets ? 'cabinets' : customStyleValue ?? draft.stylingGameId ?? draft.gameId}
             searchable
             allowDeselect={false}
-            onChange={(value) => value && !value.startsWith('custom-scoreboard:') && onChangeStyling(value as GameId)}
+            onChange={(value) => {
+              if (!value || value.startsWith('custom-scoreboard:')) return;
+              if (value === 'cabinets') {
+                onPatch({ cabinets: true, customScoreboardId: undefined, customScoreboardRevision: undefined });
+              } else {
+                onChangeStyling(value as GameId);
+              }
+            }}
           />
           <BroadcastScoreboardFontSelect
             customActive={Boolean(draft.customScoreboardId)}
@@ -171,7 +179,9 @@ export function StreamEditorPanel({
           logos={logos}
           onChange={onPatchBroadcast}
         />
-        <ScoreboardPhotoControls selectedSet={draft} logoSelectId={logoSelectId} isExhibition={isExhibition} />
+        {!cabinets && (
+          <ScoreboardPhotoControls selectedSet={draft} logoSelectId={logoSelectId} isExhibition={isExhibition} />
+        )}
       </Stack>
     </details>
   );

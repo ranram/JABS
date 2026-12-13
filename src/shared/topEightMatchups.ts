@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { canonicalGameId, type GameId } from './gameProfiles';
 import { matchCharacterName } from './characterRosters';
 import { mediaTransformSchema, type MediaTransform } from './mediaPlacement';
+import { characterFramingGroup, selectedCharacterAssetId, type CharacterCatalog } from './characterAssets';
 import type { SetSummary } from './models';
 
 export const matchupPhotoPositions = ['left', 'center', 'right'] as const;
@@ -52,8 +53,13 @@ export type TopEightMatchupsState = z.infer<typeof topEightMatchupsStateSchema>;
 
 type MatchupPlayer = TopEightMatchupsState['matchups'][number]['players'][number];
 
-export function matchupCharacterKey(catalog: string, player: MatchupPlayer): string | undefined {
+export function matchupCharacterKey(catalog: string, player: MatchupPlayer, artwork?: CharacterCatalog): string | undefined {
   if (!player.character) return undefined;
+  if (artwork?.framingGroups?.length) {
+    const asset = selectedCharacterAssetId(player, artwork.assets);
+    const group = characterFramingGroup(asset, artwork.framingGroups);
+    if (group) return JSON.stringify([catalog, 'group', group.number]);
+  }
   const game = canonicalGameId(catalog);
   const character = (game ? matchCharacterName(game, player.character) : undefined) ?? player.character;
   return JSON.stringify([catalog, character.normalize('NFKC').trim().toLowerCase()]);

@@ -387,15 +387,7 @@ pub(crate) fn match_unique_asset_id(asset_ids: &[String], candidate: &str) -> Op
 }
 
 pub(crate) fn valid_logo_id(value: &str) -> bool {
-    let Some((stem, extension)) = value.rsplit_once('.') else {
-        return false;
-    };
-    value.len() <= 255 && !stem.is_empty()
-        && stem.chars().next().is_some_and(|character| character.is_ascii_alphanumeric())
-        && stem.chars().all(|character| {
-            character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | '-')
-        })
-        && matches!(extension.to_ascii_lowercase().as_str(), "png" | "jpg" | "jpeg" | "webp")
+    value.len() <= 255 && valid_media_id(value)
 }
 
 pub(crate) fn valid_media_id(value: &str) -> bool {
@@ -452,7 +444,14 @@ mod tests {
 
     #[test]
     fn logo_ids_reject_paths_and_unsupported_formats() {
-        assert!(valid_logo_id("logo.png"));
+        let directory = tempfile::tempdir().unwrap();
+        let name = "Liga Norte & Sur [2026].png";
+        std::fs::write(directory.path().join(name), b"\x89PNG\r\n\x1a\nrest").unwrap();
+        let logos = super::list_logo_assets(directory.path()).unwrap();
+        assert_eq!(logos.len(), 1);
+        assert_eq!(logos[0].id, name);
+        assert!(super::has_logo(directory.path(), name));
+        assert!(!valid_logo_id(&format!("{}.png", "a".repeat(252))));
         assert!(valid_media_id("ウメハラ.webp"));
         assert!(valid_media_id("Team Liquid.webp"));
         assert!(valid_media_id("Mr Game & Watch [6].jpg"));
@@ -469,8 +468,8 @@ mod tests {
 
     #[test]
     fn user_media_matches_normalized_names_and_rejects_ambiguity() {
-        let ids = vec!["Red-Bull.png".to_owned(), "梅原.jpg".to_owned()];
-        assert_eq!(match_unique_asset_id(&ids, "Red Bull"), Some("Red-Bull.png".to_owned()));
+        let ids = vec!["Red Bull.png".to_owned(), "梅原.jpg".to_owned()];
+        assert_eq!(match_unique_asset_id(&ids, "Red-Bull"), Some("Red Bull.png".to_owned()));
         assert_eq!(match_unique_asset_id(&ids, "梅原"), Some("梅原.jpg".to_owned()));
 
         let ambiguous = vec!["Team.png".to_owned(), "team.webp".to_owned()];

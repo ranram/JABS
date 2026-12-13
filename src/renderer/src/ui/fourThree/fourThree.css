@@ -1,0 +1,251 @@
+.four-three {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: space-between;
+  font:
+    400 32px/1.15 'JABS Anton',
+    sans-serif;
+  text-transform: uppercase;
+}
+.rail-side {
+  --rail: var(--game-accent, #ffbc30);
+  --edge: color-mix(in srgb, var(--rail) 65%, white);
+  --ink: #080c16;
+  position: relative;
+  width: 240px;
+  height: 1080px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.rail-side[data-side='right'] {
+  --rail: var(--broadcast-right, #ff4466);
+}
+.four-three[data-borders='true'] .rail-side::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-inline: 3px solid var(--edge);
+}
+.rail-paint {
+  position: absolute;
+  inset: 0;
+  background: #392857 url('../../assets/4-by-3-main.svg') center / cover;
+  isolation: isolate;
+}
+.rail-side[data-side='right'] .rail-paint {
+  background-position: 78% center;
+}
+.rail-media {
+  overflow: hidden;
+  inset: 222px 0 282px;
+}
+.rail-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.four-three[data-tint='true'] .rail-paint::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(165deg, var(--edge), var(--rail) 52%, color-mix(in srgb, var(--rail) 45%, black));
+  mix-blend-mode: color;
+}
+.rail-mask {
+  mask-image: linear-gradient(black 0 222px, transparent 222px 798px, black 798px);
+}
+.rail-mask::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#060917aa, #08091655 20%, transparent 55%, #08091666 74%, #080916fa 98%);
+}
+.rail-window {
+  position: absolute;
+  inset: 222px 0 282px;
+}
+.four-three[data-borders='false'] .rail-side::after {
+  content: '';
+  position: absolute;
+  inset: 222px 0 170px; /* 576px media window plus the 112px nameplate */
+  pointer-events: none;
+  border: 3px solid var(--ink);
+  box-shadow:
+    inset 0 0 0 1px #090b1a99,
+    inset 0 0 0 3px #ffffff26,
+    inset 0 0 8px 3px #080a1b52;
+}
+.four-three[data-borders='true'] .rail-window {
+  box-shadow:
+    inset 0 0 0 3px var(--edge),
+    inset 0 0 0 6px var(--ink);
+}
+.rail-sponsor,
+.rail-flag {
+  position: absolute;
+  bottom: 31px;
+  transform: translateY(50%);
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px #000);
+}
+.rail-sponsor {
+  left: 15px;
+  width: 72px;
+  height: 60px;
+  object-position: left center;
+}
+.rail-flag {
+  right: 15px;
+  width: 48px;
+  height: 32px;
+  object-position: right center;
+}
+.rail-side[data-side='right'] .rail-sponsor {
+  left: auto;
+  right: 15px;
+  object-position: right center;
+}
+.rail-side[data-side='right'] .rail-flag {
+  right: auto;
+  left: 15px;
+  object-position: left center;
+}
+.rail-window .grand-finals-player-tag {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  font-size: 52px;
+  filter: drop-shadow(0 3px 1px #000);
+}
+.rail-side[data-side='right'] .grand-finals-player-tag {
+  left: auto;
+  right: 14px;
+}
+.rail-heading,
+.rail-footer {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  text-shadow: 0 2px 5px black;
+}
+.rail-heading {
+  padding-top: 4px;
+}
+.rail-heading img {
+  width: 190px;
+  height: 106px;
+  object-fit: contain;
+  order: 1;
+}
+.rail-title,
+.rail-name,
+.rail-prefix,
+.rail-format {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  white-space: nowrap;
+  line-height: 1.35;
+}
+.rail-copy {
+  flex: none;
+  padding-inline: 0.1em;
+}
+.rail-title {
+  width: 218px;
+  height: 46px;
+  line-height: 1.15;
+  font-size: 38px;
+}
+.rail-title:has(.rail-copy:empty) {
+  display: none;
+}
+.rail-format {
+  height: 22px;
+  width: 218px;
+  font:
+    800 17px/1 'JABS Inter',
+    sans-serif;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--edge) 35%, white);
+}
+.rail-footer {
+  inset: 798px 0 0;
+  gap: 20px;
+}
+.rail-identity {
+  width: 100%;
+  height: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(
+    110deg,
+    var(--ink) 12%,
+    color-mix(in srgb, var(--rail) 18%, var(--ink)) 50%,
+    var(--ink) 88%
+  );
+}
+.four-three[data-borders='true'] .rail-identity {
+  border: 3px solid var(--edge);
+  border-top: 0;
+}
+.rail-prefix {
+  font:
+    800 18px/1.35 'JABS Inter',
+    sans-serif;
+  color: color-mix(in srgb, var(--edge) 65%, white);
+  height: 28px;
+  width: 210px;
+}
+.rail-name {
+  font-size: calc(40px * var(--appearance-text-scale, 1));
+  width: 212px;
+  height: 64px;
+}
+.rail-score {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  font:
+    400 49px/1 'JABS Anton',
+    sans-serif;
+  min-width: 72px;
+  height: 76px;
+  padding: 0 12px 6px 18px;
+  border-bottom-left-radius: 38px 30px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--rail) 28%, var(--ink)), var(--ink) 85%);
+  color: white;
+}
+.rail-side[data-side='right'] .rail-score {
+  right: auto;
+  left: 3px;
+  padding-inline: 12px 18px;
+  border-radius: 0 0 38px 0 / 0 0 30px 0;
+}
+.rail-details {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 218px;
+  gap: 8px;
+}
+.rail-details .rail-pill {
+  --detail-accent: var(--rail);
+  font-size: 15px;
+  justify-content: center;
+  padding: 7px 9px;
+  background: color-mix(in srgb, var(--rail) 23%, var(--ink));
+  box-shadow: none;
+  border-radius: 4px;
+}
+.rail-details .rail-pill[data-detail='xHandle'] {
+  flex-basis: 100%;
+}

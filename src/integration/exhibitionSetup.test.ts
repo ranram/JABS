@@ -525,7 +525,9 @@ it('plays best-of, first-to and Topanga exhibitions and clears the game after un
       assetCatalogSlug: 'e-s-laf'
     })
   );
-  expect(gameInput('Scoreboard style').value).toBe('Fatal Shift [ESL++]');
+  expect(gameInput('Scoreboard style').value).toBe('[ESL++] Fatal Shift');
+  await chooseGame('Knock Off: The Battle for Imagination');
+  expect(gameInput('Scoreboard style').value).toBe('[KOBI] Bootleg Legends');
   expect(transport.notice).not.toHaveBeenCalledWith(expect.objectContaining({ color: 'red' }));
   await view.unmount();
 }, 15_000);

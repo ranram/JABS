@@ -41,6 +41,9 @@ pub async fn events(runtime: &RuntimeState, slug: &str) -> Result<Value, ApiErro
         });
         Some(json!({ "id": id, "name": name, "videogame": videogame }))
     }).collect::<Vec<_>>();
+    if let Some(nodes) = data["tournament"]["events"].as_array() {
+        crate::match_history::remember_events(&runtime.database, nodes);
+    }
     let mut result = json!({ "events": events });
     if runtime.database.record_recent_tournament(slug).is_err() {
         result["warning"] = Value::String("recent-history-not-saved".to_owned());
@@ -279,7 +282,7 @@ pub struct SetsRequest<'a> {
 // start.gg charges query complexity for every nested object, not just each set node.
 // Set summaries deliberately include entrants, participants, scores, phase context, and
 // station data, so keep this lower than the API's generic 100-object pagination limit.
-const SAFE_SET_PAGE_SIZE: u32 = 20;
+pub(crate) const SAFE_SET_PAGE_SIZE: u32 = 20;
 
 pub async fn sets(runtime: &RuntimeState, input: SetsRequest<'_>) -> Result<Value, ApiError> {
     load_sets(runtime, input, false).await
@@ -464,6 +467,10 @@ pub async fn selected_set(
     let game_name = optional_object(set.get("event"))
         .and_then(|event| optional_object(event.get("videogame")))
         .and_then(|videogame| optional_text(videogame.get("name")));
+    if let Some(event) = set.get("event") {
+        crate::match_history::remember_events(&runtime.database, std::slice::from_ref(event));
+    }
+    crate::match_history::remember_completion(&runtime.database, &set_id, finite_i64(set.get("completedAt")));
     runtime.player_stats.remember_event(set.get("event"));
     let mut selected_set = SelectedSet {
         report_baseline: None,
@@ -490,6 +497,7 @@ pub async fn selected_set(
             .and_then(|event| optional_object(event.get("videogame")))
             .and_then(|game| game.get("id")).and_then(normalized_id),
         styling_game_id: Some(input.game_id.to_owned()),
+        cabinets: None,
         custom_scoreboard_id: None,
         custom_scoreboard_revision: None,
         asset_catalog_slug: input.asset_catalog_slug.map(str::to_owned),

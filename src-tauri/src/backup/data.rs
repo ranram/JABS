@@ -12,6 +12,8 @@ const SETTINGS: &[&str] = &[
 ];
 const PLAYERS: &[&str] = &["players", "player_aliases", "player_games"];
 const DATABASE: &[&str] = &[
+    "match_history",
+    "match_notes",
     "player_scoreboard_photos",
     "player_versus_media",
     "set_overrides",
@@ -82,7 +84,7 @@ pub(super) fn validate(path: &Path, parts: Parts, same_edition: bool) -> Result<
             [table],
             |row| row.get(0),
         )?;
-        if !ordinary {
+        if !ordinary && !matches!(table,"match_history"|"match_notes") {
             return Err("A database table required by this restore is missing.".into());
         }
     }
@@ -110,6 +112,10 @@ pub(super) fn restore(
     }
     let mut imported = HashSet::new();
     for table in tables {
+        // Older backups predate match history.
+        if matches!(table,"match_history"|"match_notes") && !source.table_exists(None, table)? {
+            continue;
+        }
         let metadata = transaction.prepare(&format!("SELECT * FROM {table} LIMIT 0"))?;
         let columns = metadata
             .column_names()

@@ -98,7 +98,7 @@ export function QueueTopEightButton() {
               </li>
             ))}
           </ol>
-          <SimpleGrid cols={2}>
+          <SimpleGrid className="modal-action-footer" cols={2}>
             <Button variant="default" disabled={queue.busy} onClick={close}>
               {t('queue.topEightNo')}
             </Button>

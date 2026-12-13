@@ -36,3 +36,9 @@ Names and logos identifying games, publishers, tournaments, teams, sponsors,
 players, and JABS may be protected by trademark or other laws. Apache-2.0 does
 not grant trademark permission except as required for reasonable description
 of the licensed software's origin.
+
+## 4:3 scoreboard texture
+
+`src/renderer/src/assets/4-by-3-main.svg` is a vector adaptation of
+[Close-Up Shot of Purple Abstract Oil Painting](https://www.pexels.com/photo/close-up-shot-of-purple-abstract-oil-painting-7438191/)
+by mrish_marina_alekseevna, used under the [Pexels License](https://www.pexels.com/license/).

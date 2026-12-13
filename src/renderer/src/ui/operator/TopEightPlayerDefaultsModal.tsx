@@ -162,7 +162,7 @@ export function TopEightPlayerDefaultsModal({ entrant, gameKey, gameName, onSave
             onChange={(event) => setPhoto(event.currentTarget.value)}
           />
         )}
-        <Group justify="flex-end">
+        <Group className="modal-action-footer" justify="flex-end">
           <Button
             loading={busy}
             disabled={!canSave}

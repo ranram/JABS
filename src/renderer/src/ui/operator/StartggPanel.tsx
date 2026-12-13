@@ -8,6 +8,7 @@ import type { StreamDeckMatchControls } from '../../integrations/streamDeckComma
 import { ShortcutConfirmation } from './ShortcutConfirmation';
 import { useWorkspaceShortcuts } from './useWorkspaceShortcuts';
 import { MatchQueueContext } from './matchQueueContext';
+import { LoadedTournamentContext } from '../players/LoadedTournamentContext';
 import { PlayerLibraryLauncherContext } from '../players/PlayerLibraryLauncherContext';
 import { PlayerLibraryDialog } from '../players/PlayerLibraryModal';
 import { SetSelectorLauncherContext } from './SetSelectorButton';
@@ -185,16 +186,17 @@ export function StartggPanel({
   }, [tournamentLoaded]);
   const closeSetSelector = () => setSetSelectorOpen(false);
   const queue = useContext(MatchQueueContext);
+  const openSelector = () => {
+    setSetSelectorOpen(true);
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLInputElement>('[data-tutorial="set-selector"] [data-testid="set-search"]')?.focus()
+    );
+  };
   const shortcutConfirmation = useWorkspaceShortcuts({
     enabled: keyboardShortcuts.enabled,
     navigationBlocked: loading || Boolean(streamPending),
     selectorAvailable: tournamentLoaded && Boolean(setSelector),
-    onOpenSelector: () => {
-      setSetSelectorOpen(true);
-      requestAnimationFrame(() =>
-        document.querySelector<HTMLInputElement>('[data-tutorial="set-selector"] [data-testid="set-search"]')?.focus()
-      );
-    },
+    onOpenSelector: openSelector,
     queue,
     onOpenPlayers: () => setPlayersOpen(true),
     onClearPlayers,
@@ -204,12 +206,7 @@ export function StartggPanel({
     selectedSet: activeSet,
     blocked: loading || Boolean(streamPending),
     selectorAvailable: tournamentLoaded && Boolean(setSelector),
-    openSelector: () => {
-      setSetSelectorOpen(true);
-      requestAnimationFrame(() =>
-        document.querySelector<HTMLInputElement>('[data-tutorial="set-selector"] [data-testid="set-search"]')?.focus()
-      );
-    },
+    openSelector,
     openPlayers: () => setPlayersOpen(true),
     queue,
     confirmation: shortcutConfirmation,
@@ -382,31 +379,33 @@ export function StartggPanel({
         mt="md"
       >
         <div ref={stickyHeader} className="workspace-sticky-header">
-          <WorkspaceMaintenanceBar
-            activeSet={activeSet}
-            assetCatalogSlug={artworkCatalogSlug}
-            importGame={artworkGame}
-            keyboardShortcuts={keyboardShortcuts}
-            reloadWarning={!activeSet?.setId ? t('editor.selectMatch') : streamPending ? t('editor.waitSave') : undefined}
-            loading={loading}
-            reloadingAssets={reloadingAssets}
-            reloadSelectedSetDisabled={reloadSelectedSetDisabled}
-            unloadTournamentDisabled={unloadTournamentDisabled}
-            tournamentLoaded={tournamentLoaded}
-            setScope={setScope}
-            localBaseUrl={localBaseUrl}
-            copiedHandoff={copiedHandoff}
-            onReloadAssets={onReloadAssets}
-            onReloadBracketData={bracket.actions.loadSets}
-            onReloadSelectedSet={onReloadSelectedSet}
-            onUnloadTournament={bracket.actions.unloadTournament}
-            onClearCache={bracket.actions.clearCachedBracketData}
-            onModerationApplied={onModerationApplied}
-            onCopy={onCopy}
-            onTutorialWorkspace={setWorkspace}
-            onOpenSetSelector={() => setSetSelectorOpen(true)}
-            setSelectorDisabled={!tournamentLoaded || !setSelector}
-          />
+          <LoadedTournamentContext.Provider value={bracket.state}>
+            <WorkspaceMaintenanceBar
+              activeSet={activeSet}
+              assetCatalogSlug={artworkCatalogSlug}
+              importGame={artworkGame}
+              keyboardShortcuts={keyboardShortcuts}
+              reloadWarning={!activeSet?.setId ? t('editor.selectMatch') : streamPending ? t('editor.waitSave') : undefined}
+              loading={loading}
+              reloadingAssets={reloadingAssets}
+              reloadSelectedSetDisabled={reloadSelectedSetDisabled}
+              unloadTournamentDisabled={unloadTournamentDisabled}
+              tournamentLoaded={tournamentLoaded}
+              setScope={setScope}
+              localBaseUrl={localBaseUrl}
+              copiedHandoff={copiedHandoff}
+              onReloadAssets={onReloadAssets}
+              onReloadBracketData={bracket.actions.loadSets}
+              onReloadSelectedSet={onReloadSelectedSet}
+              onUnloadTournament={bracket.actions.unloadTournament}
+              onClearCache={bracket.actions.clearCachedBracketData}
+              onModerationApplied={onModerationApplied}
+              onCopy={onCopy}
+              onTutorialWorkspace={setWorkspace}
+              onOpenSetSelector={() => setSetSelectorOpen(true)}
+              setSelectorDisabled={!tournamentLoaded || !setSelector}
+            />
+          </LoadedTournamentContext.Provider>
           <Tabs.List aria-label={t('operator:workspaces.aria')}>
             {workspaces.map((item) => (
               <Tabs.Tab key={item.id} value={item.id} leftSection={<OperatorIcon icon={item.icon} />}>

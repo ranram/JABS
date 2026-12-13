@@ -13,6 +13,7 @@ import { DisplayText } from '../DisplayText';
 import { TopEightCardArtwork, type TopEightEntrantMedia } from './TopEightCardArtwork';
 import type { TopEightMediaLayer, TopEightMediaPlacement } from './topEightMediaPlacement';
 import '../fonts/bundledFonts.css';
+import './topEightVertical.css';
 
 export function topEightTrustedText(draft: TopEightDraft, participants: string): string[] {
   // This list must mirror the text actually rendered with data-export-text.
@@ -103,6 +104,7 @@ export function TopEightCanvas({
       className={`top8-canvas top8-${draft.style}`}
       style={style}
       data-top-eight-style={draft.style}
+      data-top-eight-media-mode={draft.mediaMode}
       data-top-eight-borders={showBorders ? true : undefined}
       aria-label={[draft.headline, draft.tournamentName, draft.gameName].filter((value) => value.trim()).join(' · ')}
     >
@@ -119,7 +121,8 @@ export function TopEightCanvas({
           {logoUrl && <LoadedImage src={logoUrl} className="top8-event-logo" layer="foreground" />}
         </div>
       </header>
-      {shortField && (
+      {draft.style === 'vertical' && <div className="top8-placement-grid top8-vertical-grid">{cards}</div>}
+      {shortField && draft.style !== 'vertical' && (
         <div className="top8-placement-grid top8-short-grid">
           {cards[0]}
           {cards.length > 1 && (
@@ -196,11 +199,13 @@ function TopEightCard({
           <LoadedImage src={media.sponsorLogoUrl} className="top8-sponsor-logo" layer="subject" />
         )}
         <TopEightCardArtwork
+          key={`${style}:${mediaMode}`}
           mode={mediaMode}
           name={entrant.name}
           characters={playerCharacters(entrant)}
           media={media}
           featured={entrant.placement === 1}
+          vertical={style === 'vertical'}
           placement={placement}
           baseScale={mediaMode === 'character' ? topEightMediaBaseScale(style, entrant.placement) : 1}
           selected={selected}

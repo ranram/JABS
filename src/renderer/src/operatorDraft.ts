@@ -85,6 +85,7 @@ export function reconcileDirtyDraft(
     round: changed('round', draft, baseline, live),
     station: changed('station', draft, baseline, live),
     stylingGameId: changed('stylingGameId', draft, baseline, live),
+    cabinets: changed('cabinets', draft, baseline, live),
     customScoreboardId: changed('customScoreboardId', draft, baseline, live),
     customScoreboardRevision: changed('customScoreboardRevision', draft, baseline, live),
     matchFormat: changed('matchFormat', draft, baseline, live),

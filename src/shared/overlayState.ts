@@ -17,7 +17,8 @@ const optionalDisplayText = z.preprocess((value) => {
 const logoAssetId = z
   .string()
   .trim()
-  .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*\.(?:png|jpe?g|webp)$/i, 'Choose a valid local logo asset.');
+  .refine((id) => new TextEncoder().encode(id).length <= 255)
+  .regex(/^[\p{Alphabetic}\p{N}][\p{Alphabetic}\p{N}._ &()\[\]-]*\.(?:png|jpe?g|webp)$/iu, 'Choose a valid local logo asset.');
 
 export const broadcastPresentationSchema = z.object({
   seedsEnabled: z.boolean().optional(),
@@ -109,6 +110,7 @@ export const selectedSetStateSchema = z
       (value) => (typeof value === 'string' ? (canonicalGameId(value) ?? value) : value),
       z.enum(gameIds).optional()
     ),
+    cabinets: z.boolean().optional(),
     customScoreboardId: z
       .string()
       .regex(/^[a-z0-9][a-z0-9-]{0,63}$/)

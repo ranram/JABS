@@ -1,5 +1,6 @@
 {
   "street-fighter-6": {
+    "extendAbove": { "extension": 60, "sourceHeight": 1140 },
     "sides": {
       "left": {
         "path": "M 0 0 L 202 0 L 202 62 L 167 62 L 193 99 L 0 99 Z",
@@ -53,6 +54,7 @@
     "maskId": "street-fighter-6"
   },
   "tekken-8": {
+    "extendAbove": { "extension": 60, "sourceHeight": 1140 },
     "sides": {
       "left": {
         "path": "M 0 0 L 179 0 L 179 69 L 209 110 L 0 110 Z",
@@ -115,6 +117,7 @@
     "maskId": "tekken-8"
   },
   "avatar-legends": {
+    "extendAbove": { "extension": 35, "sourceHeight": 1115 },
     "sides": {
       "left": {
         "path": "M 0 19 H 200 L 231 102 H 0 Z",
@@ -212,6 +215,7 @@
     "maskId": "avatar-legends"
   },
   "marvel-tokon": {
+    "extendAbove": { "extension": 60, "sourceHeight": 1140 },
     "sides": {
       "left": {
         "path": "M 0 0 L 245 0 L 116 114 Z",
@@ -265,6 +269,7 @@
     "maskId": "marvel-tokon"
   },
   "guilty-gear-strive": {
+    "extendAbove": { "extension": 25, "sourceHeight": 1080 },
     "sides": {
       "left": {
         "path": "M 156 123 A 72 72 0 1 1 12 123 A 72 72 0 1 1 156 123 Z",
@@ -327,6 +332,7 @@
     "maskId": "guilty-gear-strive"
   },
   "2xko": {
+    "extendAbove": { "extension": 60, "sourceHeight": 1140 },
     "sides": {
       "left": {
         "path": "M 38 14 H 205 L 234 140 H 38 Z",
@@ -443,6 +449,7 @@
     "maskId": "2xko-player-photo"
   },
   "blazblue-centralfiction": {
+    "extendAbove": { "extension": 60, "sourceHeight": 1140 },
     "sides": {
       "left": {
         "path": "M 0 0 L 199 0 L 199 86 L 181 111 L 155 128 L 130 143 L 94 147 L 68 179 L 0 179 Z",
@@ -523,6 +530,7 @@
     "maskId": "blazblue-centralfiction"
   },
   "fatal-fury-city-of-the-wolves": {
+    "extendAbove": { "extension": 60, "sourceHeight": 1140 },
     "sides": {
       "left": {
         "path": "M 0 0 L 188 0 L 186 103 L 160 132 L 40 132 L 0 180 Z",
@@ -585,6 +593,7 @@
     "maskId": "fatal-fury-city-of-the-wolves"
   },
   "granblue-fantasy-versus-rising": {
+    "extendAbove": { "extension": 60, "sourceHeight": 1140 },
     "sides": {
       "left": {
         "path": "M 0 0 L 145 0 L 187 99 L 101 199 L 0 107 Z",
@@ -647,6 +656,7 @@
     "maskId": "granblue-fantasy-versus-rising"
   },
   "king-of-fighters-xv": {
+    "extendAbove": { "extension": 60, "sourceHeight": 1140 },
     "sides": {
       "left": {
         "path": "M 0 0 L 154 0 L 162 94 L 0 94 Z",
@@ -709,6 +719,7 @@
     "maskId": "king-of-fighters-xv"
   },
   "melty-blood-type-lumina": {
+    "extendAbove": { "extension": 60, "sourceHeight": 1140 },
     "sides": {
       "left": {
         "path": "M 0 0 L 177 0 L 226 49 L 226 117 L 196 161 L 0 213 Z",
@@ -791,6 +802,7 @@
     "maskId": "melty-blood-type-lumina"
   },
   "mortal-kombat-1": {
+    "extendAbove": null,
     "sides": {
       "left": {
         "path": "M 24 75 L 99 75 L 119 94 L 118 146 L 132 172 L 127 193 L 25 193 Z",
@@ -871,6 +883,7 @@
     "maskId": "mortal-kombat-1"
   },
   "ultimate-marvel-vs-capcom-3": {
+    "extendAbove": { "extension": 30, "sourceHeight": 1110 },
     "sides": {
       "left": {
         "path": "M 16 32 H 136 V 208 H 16 Z",
@@ -969,6 +982,7 @@
     "maskId": "ultimate-marvel-vs-capcom-3-side-photo"
   },
   "under-night-in-birth-ii-sys-celes": {
+    "extendAbove": { "extension": 60, "sourceHeight": 1140 },
     "sides": {
       "left": {
         "path": "M 0 0 L 237 0 L 218 85 L 207 128 L 168 128 L 121 154 L 0 100 Z",
@@ -1049,6 +1063,7 @@
     "maskId": "under-night-in-birth-ii-sys-celes"
   },
   "e-s-laf": {
+    "extendAbove": { "extension": 60, "sourceHeight": 1140 },
     "sides": {
       "left": {
         "path": "M 0 0 H 205 V 84 H 172 L 208 159 H 0 Z",
@@ -1071,7 +1086,32 @@
       }
     },
     "protectedAreas": [],
-    "maskId": "e-s-laf",
-    "fixedAperture": true
+    "maskId": "e-s-laf"
+  },
+  "knock-off-battle-for-imagination": {
+    "extendAbove": null,
+    "sides": {
+      "left": {
+        "path": "M 98 55 L 201 62 L 226 92 L 228 153 L 218 160 L 118 165 L 89 67 Z",
+        "bounds": [
+          89,
+          55,
+          139,
+          110
+        ]
+      },
+      "right": {
+        "path": "M 98 55 L 201 62 L 226 92 L 228 153 L 218 160 L 118 165 L 89 67 Z",
+        "bounds": [
+          1692,
+          55,
+          139,
+          110
+        ],
+        "transform": "translate(1920 0) scale(-1 1)"
+      }
+    },
+    "protectedAreas": [],
+    "maskId": "knock-off-battle-for-imagination"
   }
 }

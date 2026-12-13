@@ -37,12 +37,10 @@ export function ScoreboardDetailPill({
 
 export function ScoreboardDetails({
   selectedSet,
-  profile,
-  topInset = 0
+  profile
 }: {
   selectedSet: SelectedSetState;
   profile: GameProfile;
-  topInset?: number;
 }) {
   const { t } = useTranslation(['common', 'overlay']);
   const gameId =
@@ -51,7 +49,7 @@ export function ScoreboardDetails({
     canonicalGameId(selectedSet.gameId) ??
     selectedSet.gameId;
   const layout = scoreboardDetailLayouts[gameId];
-  const top = scoreboardDetailsTop(gameId, topInset);
+  const top = scoreboardDetailsTop(gameId);
   const broadcast = selectedSet.broadcast;
   return (
     <aside className="scoreboard-details" data-game={gameId} aria-label={t('overlay:playerDetails')}>

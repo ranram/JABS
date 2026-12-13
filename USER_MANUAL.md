@@ -10,6 +10,10 @@ You can open Set Selector from any tab. It stays open while you queue matches, s
 
 Changes in **Edit stream state** save automatically. Open **Scoreboard appearance** to choose the style, font, photos, and logos. Use the switches there to show or hide scores, flags, and player details on the built-in scoreboard. Hiding scores leaves the live score intact. Custom scoreboards have their own visibility settings.
 
+For a 4:3 game, choose **[4:3] CRT Frenzy** from the style list under **Scoreboard appearance**. Keep the OBS browser source at 1920 × 1080 and center the 1440 × 1080 game capture behind it. Under **Side panels (4:3 scoreboard)**, choose character art, player photos, or transparent windows. Clear **Show borders** to hide the outlines around the panels, windows, and nameplates. Turn off **Apply theme colors to the background and artwork** to keep the original colors.
+
+For live cameras, place both feeds below the scoreboard in OBS. Crop each to 240 × 576. Set the left feed to X 0 and the right feed to X 1680. Set both to Y 222. The frame stays in front and any window without an image stays transparent.
+
 For a loaded start.gg match, **Phase** and **Round** are separate editable fields. Phase stays hidden for exhibitions. JABS labels identified Top 8 qualification matches **Top 8 Qualifier (W)** or **Top 8 Qualifier (L)**. Otherwise, it keeps the round name from start.gg. You can edit either field. JABS remembers your labels for that match.
 
 **Game** sets the rules and character choices. Use **Scoreboard style** to pick a design. For games outside the built-in lineup, use **Game profile for set** to choose a rules profile.
@@ -22,7 +26,7 @@ To report results to start.gg after clearing, load the match through **Matches �
 
 Tournament seeds come from start.gg. Turn **Show seeds in scoreboards** on or off under **Scoreboard appearance**. Versus Screen has its own seed setting.
 
-For an exhibition, choose a game and enter the players without loading a tournament. Select saved players from the library to reuse their game preferences. If both have start.gg profiles, the Versus Screen can also show their head-to-head history. First-to formats and Topanga Rules are available for exhibitions.
+For an exhibition, choose a game and enter the players without loading a tournament. Select saved players from the library to reuse their game preferences. The Versus Screen can show their local history or look up results if both have start.gg profiles. First-to formats and Topanga Rules are available for exhibitions.
 
 Set the **Exhibition title** under **Display name & station** and choose an **Exhibition logo** under **Scoreboard appearance**. These labels appear whenever the stream match has no linked start.gg set, including after clearing player details.
 
@@ -125,7 +129,7 @@ If start.gg reports a different winner from the final score in JABS, the screen 
 
 Set up the other sources under **Overlays**. For Bracket View, choose a phase and pool. Active Top 8 phases refresh every 30 seconds. Other active pools refresh once a minute. Refresh completed pools by hand.
 
-For Top 8 Matchups, load the opening matches from your event. **Align character eyes** uses framing data from imported artwork when available. Use **Portrait zoom** to adjust how close the crop is.
+For Top 8 Matchups, load the opening matches from your event. Drag character art in the preview to adjust its position. To reuse a crop across outfits, choose **Share framing with…** under the player’s outfit, select the images that share a pose, and choose **Save group**. **Align character eyes** uses framing data from imported artwork when available. Use **Portrait zoom** to adjust how close the crop is.
 
 To use your own font, go to **Settings → Add font…** and choose a TTF or OTF file up to 20 MB. Turn on **Include imported fonts in font lists** to see it in the font picker. Expand **Imported fonts** in Settings to remove a font. Scoreboards that used it return to their default font.
 
@@ -187,7 +191,18 @@ When you select a saved player, changes to their flag, pronouns, social handle, 
 
 In **Players**, choose **Use imported value** to show the imported start.gg value again. Clearing a field hides its value.
 
-Use **Export library** to back up player records, and back up your image folders separately. The export does not include Versus Screen image positions. **Import library** adds new players and keeps existing local records.
+Use **Export library** to back up player profiles, and back up your image folders separately. The export does not include Versus Screen image positions. **Import library** adds new players and keeps existing local records.
+
+### Check a player’s record
+
+Open **Players → Match history** or choose **Match history** on a saved profile. Pick a game to see all saved sets, newest first. Select a player to see their set and game records and win rates. Sets without scores count only toward the set record. Choose an opponent to see just their meetings. Clear the opponent to return to the player’s full record. Clear the player to see all sets for the game. If you only know an older tally, save it as a private matchup note. It stays off the overlay and does not affect the totals.
+
+JABS saves completed singles sets for players it can identify. Correct the score to update the result. Resetting the scores removes the current result. To keep an exhibition result before a rematch, clear the player details and select both profiles again. Deleting a profile also removes its sets. Include the database in your JABS backup to keep match history.
+
+- Choose the pencil beside a set to correct the winner or score. Select **Save result** to update local records and win rates. This leaves the live scoreboard and start.gg unchanged. Importing the event again can replace your correction.
+- **Add set** records a result played elsewhere. Choose a winner and date. You can leave scores blank and edit the result later.
+- On the **Import from start.gg** tab, choose **Import loaded tournament** or paste one tournament URL or slug per line and select **Find events**. JABS selects the current event or the only eligible event in each tournament. Check the events, search the preview by player or round, and link players who have no start.gg ID. Choose **Save to match history** to save the selected events together. Importing the event again updates existing sets. JABS skips teams and identified disqualifications or forfeits.
+- In **Overlays → Versus Screen**, choose local or start.gg results, or turn both off. Local history shows how many sets and games each player has won against the other. For their records against all opponents in this game, choose **Lifetime sets** and **Lifetime games** as comparison rows. Wins appear first. Choose **Set win rate** or **Game win rate** to show percentages. If there are more than four meetings, the list scrolls from newest to oldest.
 
 ### Scoreboard photos and logos
 
@@ -195,10 +210,25 @@ Sponsor logos appear automatically on built-in and custom nameplates when a file
 
 For Street Fighter 6, enable **Show character names** under **Scoreboard appearance**, or beside the custom scoreboard’s visibility switches. Each character name sits below its photo mask, beside the in-game username and icon. These positions stay fixed in custom layouts. The option is hidden for other games and JABS scoreboard styles.
 
+To use live cameras instead of player photos, select **Use camera windows** under **Scoreboard appearance**. JABS shows the two frame outlines and hides the photos and their backdrops. Turn the option off to restore your previous photo settings. This works with built-in and custom scoreboards for games that have photo frames.
+
+1. Under **Download mask (PNG)**, choose **Both players** for one scene with two feeds. For separate scenes, download **Player 1** for the left window and **Player 2** for the right. JABS saves each PNG in Downloads and shows its filename.
+2. In OBS, create a 1920 × 1080 scene for the camera or cameras. Inside that scene, use top-left alignment and enter the size and X and Y positions shown in JABS. Move and resize each feed to frame the player while keeping the scene in place.
+3. Add the camera scene above gameplay and below the scoreboard. Apply the **Image Mask/Blend** filter to the camera scene, select **Alpha Mask (Alpha Channel)** and choose the downloaded PNG. Align the camera scene with the game capture. Camera windows use the original frames even when **Extend above** is enabled for photos.
+
 Enable **Player photos in scoreboards** under **Edit stream state → Scoreboard appearance**. In **Players**, choose a photo mode:
 
 - **Contained** keeps the photo inside its frame.
-- **Extend above** gives SF6 photos and placeholders 60 px of space above the frame. Set **Width** to **1920** and **Height** to **1140** in the OBS Browser Source’s **Properties**. The extra space stays reserved when switching photo modes, so the scoreboard stays in place. With a 1920×1080 source, photos stay contained. Other games use automatic headroom.
+- **Extend above** lets photos and placeholders rise above the frame. In the OBS Browser Source’s **Properties**, set **Width** to **1920** and use the height for your game.
+
+| Game | OBS height |
+| --- | --- |
+| Avatar Legends | 1115 |
+| Ultimate Marvel vs. Capcom 3 | 1110 |
+| Guilty Gear Strive | 1080 |
+| Other games that support Extend above | 1140 |
+
+JABS keeps the extra space when you switch photo modes, so the scoreboard stays in place. If a game needs a taller source and you leave it at 1080, photos stay inside their frames. In Mortal Kombat 1 and Knock Off: The Battle for Imagination, photos always stay inside their frames.
 
 New and replaced photos frame automatically in the preview and OBS. For transparent cutouts, JABS estimates a head-and-shoulders crop. Other photos use the whole image. Unusual poses may need a manual adjustment.
 
@@ -211,7 +241,7 @@ To adjust a photo:
 
 Each game, side, and photo mode keeps its own position, size, and flip settings. **Auto frame** replaces the saved crop with automatic framing and resets those adjustments for the selected side or both sides. **Reset framing** resets position, size, and flip while keeping the current crop.
 
-In Extend above, the dashed line marks the frame’s top. Choose **Fit preview**, or click outside the photo, to see the full image after adjusting it.
+With **Extend above**, the dashed line marks the top of the original frame. The preview shows the extra space while you adjust the photo.
 
 Built-in and custom scoreboards use the same photo areas for each game. Player photos are unavailable for Smash Ultimate.
 
@@ -224,7 +254,7 @@ Selecting one option turns the other off. After adding logo files, choose **Relo
 
 ## Add artwork and photos
 
-Choose a game, then open **Media → Import Game Assets**. In **Browse artwork**, pick a pack directory to preview its images and read its credits. Choose **Download pack** to add the artwork. If you already have part of the pack, **Download missing images** fills in the rest. JABS keeps existing files and adds different artwork as numbered outfits.
+Choose a game, then open **Media → Import Game Assets**. In **Browse artwork**, pick a pack directory to preview its images and read its credits. Choose **Download pack** to add the artwork. If you already have part of the pack, **Download missing images** fills in the rest. JABS fills empty character files with the first outfit. It keeps existing artwork and adds different images as numbered outfits.
 
 If a pack offers **Import eye positions**, use it to save framing data for the matching artwork in your library. JABS uses it to frame faces in Top 8 Matchups and other small portraits. Add a file to the game’s `portraits/` folder when you want JABS to use your own crop. Use **Import from a folder** if you already downloaded and unzipped the pack.
 
@@ -246,7 +276,7 @@ Use the character and outfit selectors at the top of **Overlays** to update the 
 
 In **Overlays → Versus Screen**, choose **Standard** or **Compact** under **Information layout**. Compact uses a narrower panel that starts at the top and ends below its content. Each layout remembers its own display settings and image framing. Standard is the default and keeps existing framing. Turn off **Show scrolling rails** to hide the side bands.
 
-Selecting a game may create empty character files. Replace these with your artwork. Numbered filenames such as `Mario-1.png` and `Mario-2.png` add outfits. See [Game artwork](game-assets/README.md) for naming details.
+Selecting a game may create empty character files. Import a pack or replace these files with your own artwork. Numbered filenames such as `Mario-1.png` and `Mario-2.png` add outfits. See [Game artwork](game-assets/README.md) for naming details.
 
 In Versus Screen, Top 8 Generator, and YouTube Thumbnail Generator, drag either the photo or character art to move it. Click a visible part of the image to select it, or use `Alt+click` when images overlap. **Reset position** restores the selected image's position and size.
 
@@ -256,9 +286,11 @@ With **Mirror character placement** on, Player 2’s character art starts flippe
 
 ### Share framing across artwork variants
 
-In a Versus, Player Stats, or Winner & Champion preview, select the character artwork you want to use as a reference. Choose **Share framing with…**, select variants with the same pose, then choose **Save group**.
+Choose **Vertical** in the Top 8 Generator for eight equal columns. In **Mosaic** and **Neon**, the first four places keep separate framing. Fifth and seventh place share framing for matching artwork. Each layout remembers separate crops for character art, player photos, and both together.
 
-Groups share position and size within each screen and layout. Each image keeps its own flip. If you want to apply the group’s placement to images you already adjusted, check **Use group framing on images you already adjusted**.
+In the Top 8 Generator, Versus, Player Stats, or Winner & Champion preview, select a character image as your reference. Choose **Share framing with…**, select variants with the same pose, then choose **Save group**.
+
+Use **Select all artwork** if every variant has the same pose. Each image keeps its own flip. Each screen and layout keeps its own group framing. If you want to apply the group’s placement to images you already adjusted, check **Use group framing on images you already adjusted**.
 
 To move an image, select the destination group, check the image, and save. To remove a variant, clear its checkbox and save. To ungroup all images at once, select the group and choose **Delete group**. The images stay in your artwork folder and return to individual framing.
 

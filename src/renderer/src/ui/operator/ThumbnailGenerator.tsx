@@ -1,3 +1,5 @@
+import { ShareArtworkFraming } from './ShareArtworkFraming';
+import { useThumbnailFraming } from './useThumbnailFraming';
 import { recordDiagnostic } from '../../diagnostics';
 import { CharacterSelect } from './CharacterSelect';
 import { GeneratorChoiceControl } from './GeneratorChoiceControl';
@@ -6,7 +8,7 @@ import { PanelHeader } from '../PanelHeader';
 import { YoutubeLogoIcon, SlidersHorizontalIcon, UserIcon, MonitorIcon } from '../icons';
 import { PlayerNameInput } from '../players/PlayerNameInput';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Button, ColorInput, Paper, Select, SimpleGrid, Stack, Switch, Text } from '@mantine/core';
+import { Button, ColorInput, Group, Paper, Select, SimpleGrid, Stack, Switch, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { notifications } from '@mantine/notifications';
 import { charactersForAssetCatalog } from '@shared/characterRosters';
@@ -78,6 +80,7 @@ export function ThumbnailGenerator({
     refreshing: mediaRefreshing,
     availableCharacterNames,
     characterAssets,
+    framingGroups,
     logoUrl,
     warning
   } = useThumbnailMedia(draft, assetCatalogRevision, activeSet?.broadcast?.logoAssetId);
@@ -102,7 +105,8 @@ export function ThumbnailGenerator({
     [previewDraft.mediaMode, previewDraft.showSponsorLogo, media]
   );
   const ready = gameContextReady && validateThumbnailDraft(draft);
-  const previewCurrent = (mediaReady || mediaRefreshing) && previewDraft === draft;
+  const framing = useThumbnailFraming(previewDraft, media, framingGroups);
+  const previewCurrent = framing.ready && (mediaReady || mediaRefreshing) && previewDraft === draft;
   const [exporting, setExporting] = useState(false);
   const { selectedLayer, setSelectedLayer } = controller;
   const sectionId = useId();
@@ -161,7 +165,8 @@ export function ThumbnailGenerator({
 
   function resetSelectedPlacement() {
     if (!selectedLayer) return;
-    controller.resetMediaTransform(selectedLayer.player, selectedLayer.layer);
+    if (!previewCurrent) return;
+    framing.change(selectedLayer.player, selectedLayer.layer);
     window.requestAnimationFrame(() => {
       canvasRef.current
         ?.querySelector<HTMLElement>('.keyboard-adjustable-media.is-selected')
@@ -413,23 +418,34 @@ export function ThumbnailGenerator({
                 options={placementOptions}
                 selection={selectedLayer && { index: selectedLayer.player, layer: selectedLayer.layer }}
                 label={t('operator:thumbnail.adjustLayer')}
-                resetLabel={t('operator:thumbnail.resetPlacement')}
+                resetLabel={t('operator:topEight.resetSavedFraming')}
                 onSelect={(selection) =>
                   setSelectedLayer(selection && { player: selection.index as 0 | 1, layer: selection.layer })
                 }
                 onReset={resetSelectedPlacement}
               />
+              {selectedLayer?.layer === 'character' && (
+                <Group justify="flex-end" my="xs">
+                  <ShareArtworkFraming
+                    game={previewDraft.assetCatalogSlug}
+                    player={previewDraft.players[selectedLayer.player]}
+                    disabled={!previewCurrent}
+                  />
+                </Group>
+              )}
+              {framing.failed && <Text size="sm" c="red">{t(`operator:thumbnail.${framing.failed}`)}</Text>}
               <ThumbnailCanvas
+                key={framing.interactionKey}
                 editable={previewCurrent}
                 canvasRef={canvasRef}
                 draft={previewDraft}
                 stylingProfile={stylingProfile}
                 media={visibleMedia}
                 logoUrl={draft.showTournamentLogo ? logoUrl : undefined}
-                placements={controller.mediaPlacements}
+                placements={framing.placements}
                 selectedLayer={selectedLayer}
                 onSelectLayer={(player, layer) => setSelectedLayer({ player, layer })}
-                onPlacementChange={controller.setMediaTransform}
+                onPlacementChange={framing.change}
               />
             </Paper>
           </div>
@@ -450,7 +466,6 @@ function useThumbnailMedia(draft: ThumbnailDraft, assetCatalogRevision: number, 
   const logoUrl = useLogoAssetUrl(draft.logoAssetId ?? railsLogoAssetId);
   return {
     ...resolved,
-    media: resolved.media as [ThumbnailMedia, ThumbnailMedia],
     logoUrl
   };
 }

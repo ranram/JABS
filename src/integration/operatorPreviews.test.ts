@@ -68,7 +68,11 @@ vi.mock('../renderer/src/api', async (importOriginal) => {
       prepareGameCharacters: transport.prepare,
       eventStandings: transport.standings,
       eventStandingsBySlug: transport.standingsBySlug,
-      topEightFraming: async () => ({}),
+      topEightFraming: async () => ({
+        [JSON.stringify(['photo', 'player.png', 'thumbnail:spotlight:combined:0', 'uncropped'])]:
+          { x: 0.5, y: 0.5, scale: 2, flipped: true }
+      }),
+      saveTopEightFraming: vi.fn(),
       playerPhotoAssetUrl: async () => `data:image/png;base64,photo${transport.revision}`,
       sponsorLogoAssetUrl: async () => `data:image/png;base64,sponsor${transport.revision}`,
       logoAssetUrl: transport.logo,
@@ -257,8 +261,9 @@ it('imports standings and refreshes generator artwork', async () => {
         .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
       await vi.advanceTimersByTimeAsync(100);
     });
-    const placements = selector === '.top8-canvas' ? top.placementsWithFraming() : thumbnail.mediaPlacements;
-    expect(placements[0].photo.x).toBeCloseTo(0.012);
+    if (selector === '.top8-canvas') expect(top.placementsWithFraming()[0].photo.x).toBeCloseTo(0.012);
+    else expect(view.container.querySelector<HTMLElement>('.thumbnail-canvas .player-media-photo')!.style.transform)
+      .toContain('translate3d(0.6cqw,');
   }
   const initialLookups = transport.identity.mock.calls.length;
   await act(async () => {
@@ -303,7 +308,6 @@ it('imports standings and refreshes generator artwork', async () => {
   await act(async () => {
     // Each combined layer keeps its own saved placement.
     top.setMediaTransform(0, 'photo', { x: 0.5, y: 0.5, scale: 2, flipped: true });
-    thumbnail.setMediaTransform(0, 'photo', { x: 0.5, y: 0.5, scale: 2, flipped: true });
     await vi.advanceTimersByTimeAsync(300);
   });
   assertArtwork(2);
@@ -327,7 +331,6 @@ it('imports standings and refreshes generator artwork', async () => {
     );
   }
   expect(top.placementsWithFraming()[0].photo.scale).toBe(2);
-  expect(thumbnail.mediaPlacements[0].photo.scale).toBe(2);
   expect(transport.identity).toHaveBeenCalledTimes(identityReads);
   await act(async () => {
     top.setMediaMode('character');

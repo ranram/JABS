@@ -116,7 +116,7 @@ export function QuickAddPlayer({ onClose }: { onClose(): void }) {
                 disabled={busy}
                 onChange={(event) => setHandle(event.currentTarget.value)}
               />
-              <Group justify="flex-end">
+              <Group className="modal-action-footer" justify="flex-end">
                 <Button type="submit" loading={busy} disabled={!name.trim()}>
                   {t('players.save')}
                 </Button>

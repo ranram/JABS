@@ -35,6 +35,9 @@ export const appearancePresetSchema = z
   .strict();
 export const appearancePreferencesSchema = z
   .object({
+    fourThree: z.enum(['open', 'character', 'photo']).optional(),
+    fourThreeTint: z.boolean().optional(),
+    fourThreeBorders: z.boolean().optional(),
     scoreboardFont: scoreboardFontSchema.optional(),
     scoreboardTextScale: z.number().int().min(100).max(130).optional(),
     showImportedFonts: z.boolean().optional(),

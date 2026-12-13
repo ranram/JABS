@@ -313,7 +313,10 @@ export function SetActionsModal({
             <ControlWarning message={reportWarning} />
           </Paper>
 
-          <Group grow preventGrowOverflow={false}>
+          <Text size="xs" c="dimmed">
+            {t('operator:setActions.safety')}
+          </Text>
+          <Group className="modal-action-footer" grow preventGrowOverflow={false}>
             <DestructiveButton
               disabled={quickScoreLoading}
               onClick={() => {
@@ -334,9 +337,6 @@ export function SetActionsModal({
               {t('operator:setActions.confirm')}
             </Button>
           </Group>
-          <Text size="xs" c="dimmed">
-            {t('operator:setActions.safety')}
-          </Text>
         </Stack>
       ) : null}
     </Modal>

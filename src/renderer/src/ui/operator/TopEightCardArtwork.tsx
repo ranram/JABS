@@ -1,6 +1,6 @@
 import { useRef, type CSSProperties, type PointerEvent, type Ref } from 'react';
 import { defaultMediaTransform, type MediaTransform } from '@shared/mediaPlacement';
-import type { TopEightMediaMode } from '@shared/topEight';
+import type { TopEightMediaMode, TopEightStyleId } from '@shared/topEight';
 import type { CharacterArtworkFrame, CharacterPortrait } from '../../characterPortraits';
 import { PlayerMediaLayers } from '../PlayerMediaLayers';
 import { CatalogImage } from '../CatalogImage';
@@ -9,6 +9,7 @@ import { AdjustableMediaImage, type MediaImageControls } from './AdjustableMedia
 import { pickMediaImage } from '../combinedMedia/imageHitTest';
 import {
   clampTopEightMediaTransform,
+  sharesTopEightArtworkFraming,
   topEightFramingKey,
   topEightPortraitLayer,
   type TopEightFramingKeys,
@@ -39,23 +40,27 @@ export function topEightCardFramingKeys(
   media: TopEightEntrantMedia,
   characterCount: number,
   mode: TopEightMediaMode,
-  featured: boolean
+  placement: number,
+  style: TopEightStyleId
 ): TopEightFramingKeys {
   const { lead, pair, photo, layered, rail } = artworkLayout(media, characterCount, mode);
   const keys: TopEightFramingKeys = {};
+  const shared = sharesTopEightArtworkFraming(style, placement);
+  const slot = shared ? `${style}:${mode}` : placement === 1 ? 'featured' : 'finalist';
+  const suffix = !shared && mode === 'combined' ? ':combined' : '';
   if (lead) {
     const frame = media.leadFrame ?? {
       source: media.leadAssetId ? { kind: 'render' as const, id: media.leadAssetId } : undefined
     };
     const layout = layered ? (pair ? 'paired-lead' : 'photo-lead') : rail.length ? 'rail-lead' : 'lead';
-    keys.character = topEightFramingKey(frame, `${layout}:${featured ? 'featured' : 'finalist'}`);
+    keys.character = topEightFramingKey(frame, `${layout}:${slot}${layout === 'photo-lead' ? '' : suffix}`);
   }
   if (pair) {
     const layout = lead ? 'paired-secondary' : photo ? 'photo-secondary' : 'solo-secondary';
-    keys[topEightPortraitLayer(pair.character)] = topEightFramingKey(pair, `${layout}:${featured ? 'featured' : 'finalist'}`);
+    keys[topEightPortraitLayer(pair.character)] = topEightFramingKey(pair, `${layout}:${slot}${suffix}`);
   }
   for (const portrait of rail) {
-    keys[topEightPortraitLayer(portrait.character)] = topEightFramingKey(portrait, `portrait-rail:${rail.length}`);
+    keys[topEightPortraitLayer(portrait.character)] = topEightFramingKey(portrait, `portrait-rail:${rail.length}${shared ? `:${slot}` : suffix}`);
   }
   return keys;
 }
@@ -66,6 +71,7 @@ type Props = {
   media?: TopEightEntrantMedia;
   mode: TopEightMediaMode;
   featured: boolean;
+  vertical?: boolean;
   baseScale: number;
   placement: TopEightMediaPlacement;
   selected?: TopEightMediaLayer;
@@ -79,6 +85,7 @@ export function TopEightCardArtwork({
   media,
   mode,
   featured,
+  vertical = false,
   baseScale,
   placement,
   selected,
@@ -120,7 +127,7 @@ export function TopEightCardArtwork({
     const cutout = layered && kind !== 'portrait' && artwork.hasCutout;
     const { crop } = artwork;
     const zoom =
-      !featured && crop && (kind === 'lead' || kind === 'secondary')
+      !vertical && !featured && crop && (kind === 'lead' || kind === 'secondary')
         ? Math.max(1.2, Math.min(1.75, 1.92 / crop.visibleHeight))
         : 1;
     return (
@@ -143,6 +150,7 @@ export function TopEightCardArtwork({
             if (controls) imageControls.current.set(layer, controls);
             else imageControls.current.delete(layer);
           }}
+          vertical={vertical}
           portrait={kind === 'portrait'}
         />
         {selected === layer && onSelect && (
@@ -222,6 +230,7 @@ function FramedImage({
   onSelect,
   onChange,
   controlsRef,
+  vertical,
   portrait
 }: {
   artwork: CharacterArtworkFrame;
@@ -233,9 +242,10 @@ function FramedImage({
   onChange?(next: MediaTransform): void;
   controlsRef: Ref<MediaImageControls>;
   portrait: boolean;
+  vertical: boolean;
 }) {
   const { url } = artwork;
-  const style = artworkStyle(artwork, portrait);
+  const style = artworkStyle(artwork, portrait, vertical);
   if (onSelect && onChange) {
     return (
       <AdjustableMediaImage
@@ -265,15 +275,15 @@ function FramedImage({
   );
 }
 
-function artworkStyle({ crop, focus }: CharacterArtworkFrame, portrait: boolean): CSSProperties | undefined {
+function artworkStyle({ crop, focus }: CharacterArtworkFrame, portrait: boolean, vertical: boolean): CSSProperties | undefined {
   if (crop) {
     // Size to the panel height so wide placement cards keep room above and below the eyes.
-    const side = portrait ? 'min(max(100cqw, 100cqh), 1.4 * min(100cqw, 100cqh))' : 'min(100cqh, 1.25 * 100cqw)';
+    const side = portrait ? 'min(max(100cqw, 100cqh), 1.4 * min(100cqw, 100cqh))' : vertical ? 'min(100cqh, 2.2 * 100cqw)' : 'min(100cqh, 1.25 * 100cqw)';
     return {
       width: `calc(${side} * ${crop.width})`,
       height: `calc(${side} * ${crop.height})`,
       left: `calc(50% - ${side} * ${crop.width * crop.x})`,
-      top: `calc(50% - ${side} * ${crop.height * crop.y})`,
+      top: `calc(${vertical && !portrait ? 'var(--top8-vertical-eye-line, 34%)' : '50%'} - ${side} * ${crop.height * crop.y})`,
       objectFit: 'fill',
       transformOrigin: `${crop.x * 100}% ${crop.y * 100}%`
     };

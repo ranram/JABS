@@ -1,3 +1,4 @@
+import { downloadBlob } from '../../downloadBlob';
 import { toBlob } from 'html-to-image';
 import { applyTextShadow, captureWrappedText, drawWrappedText, type ExportTextRun } from './exportText';
 
@@ -628,18 +629,6 @@ function blobDataUrl(blob: Blob): Promise<string> {
     reader.onerror = () => reject(new Error('JABS could not prepare the base PNG composition.'));
     reader.readAsDataURL(blob);
   });
-}
-
-function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.style.display = 'none';
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
 export function safeGraphicFilename(value: string, suffix: string): string {

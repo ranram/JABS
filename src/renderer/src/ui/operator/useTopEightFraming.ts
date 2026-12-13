@@ -10,16 +10,16 @@ export type TopEightFramingSnapshot = { game: string; revision: number; framing:
 
 export function useTopEightFraming(
   game: string,
-  revision: number,
-  draftSnapshot: RefObject<TopEightFramingSnapshot | undefined>
+  revision = 0,
+  draftSnapshot?: RefObject<TopEightFramingSnapshot | undefined>
 ) {
-  const [snapshot, setSnapshot] = useState(() => draftSnapshot.current);
+  const [snapshot, setSnapshot] = useState(() => draftSnapshot?.current);
   const [failed, setFailed] = useState<'framingLoadFailed' | 'framingSaveFailed'>();
 
   useEffect(() => {
     let active = true;
     setFailed(undefined);
-    const cached = draftSnapshot.current;
+    const cached = draftSnapshot?.current;
     if (cached?.game === game && cached.revision === revision) {
       setSnapshot(cached);
       return;
@@ -31,7 +31,7 @@ export function useTopEightFraming(
         (framing) => {
           if (!active) return;
           const next = { game, revision, framing };
-          draftSnapshot.current = next;
+          if (draftSnapshot) draftSnapshot.current = next;
           setSnapshot(next);
         },
         () => {
@@ -46,6 +46,15 @@ export function useTopEightFraming(
   }, [draftSnapshot, game, revision]);
 
   function save(key: string, transform: MediaTransform | null) {
+    if (!draftSnapshot) {
+      setSnapshot((current) => {
+        if (!current || current.game !== game) return current;
+        const framing = { ...current.framing };
+        if (transform) framing[key] = transform;
+        else delete framing[key];
+        return { ...current, framing };
+      });
+    }
     pendingWrite = pendingWrite
       .then(() => api.saveTopEightFraming(game, key, transform))
       .then(

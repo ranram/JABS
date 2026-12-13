@@ -17,7 +17,10 @@ use std::sync::RwLock;
 use tokio::sync::broadcast;
 
 const SURFACE_ID: &str = "versus-screen";
-const STAT_ROWS: [&str; 6] = ["age", "sponsor", "seed", "nickname", "main", "pronouns"];
+const STAT_ROWS: [&str; 10] = [
+    "age", "sponsor", "seed", "nickname", "main", "pronouns",
+    "lifetimeSets", "lifetimeGames", "setWinRate", "gameWinRate",
+];
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -75,6 +78,8 @@ pub struct VersusScreenState {
     pub show_sponsor_logos: bool,
     #[serde(default = "default_true")]
     pub show_head_to_head: bool,
+    #[serde(default)]
+    pub show_local_head_to_head: bool,
     #[serde(default = "default_true")]
     pub show_scrolling_rails: bool,
     #[serde(default = "default_stat_rows")]
@@ -448,7 +453,7 @@ fn validate(state: &VersusScreenState) -> bool {
 }
 
 fn validate_active(state: &VersusScreenState) -> bool {
-    state.styling_game_id.as_deref().is_none_or(crate::state::is_supported_game_id)
+    !(state.show_local_head_to_head && state.show_head_to_head) && state.styling_game_id.as_deref().is_none_or(crate::state::is_supported_game_id)
         && state
             .logo_asset_id
             .as_deref()
@@ -485,6 +490,7 @@ fn default_state() -> Result<VersusScreenState, String> {
         show_tournament_logo: true,
         show_sponsor_logos: true,
         show_head_to_head: true,
+        show_local_head_to_head: false,
         show_scrolling_rails: true,
         stat_rows: default_stat_rows(),
         media_mode: default_media_mode(),

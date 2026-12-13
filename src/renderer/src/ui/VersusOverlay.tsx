@@ -120,6 +120,7 @@ function VersusPresentationContent({
           {...controls}
         />
         <VersusMatchCard
+          profiles={profiles}
           set={selectedSet}
           settings={settings}
           stylingProfile={profile}

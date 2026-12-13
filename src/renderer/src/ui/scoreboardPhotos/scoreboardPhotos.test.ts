@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { notifications } from '@mantine/notifications';
+import * as native from '../../nativeCommand';
 import { photoTransport, photo } from './scoreboardPhotoTestHarness';
 import { act, createElement as h } from 'react';
 import { MantineProvider } from '@mantine/core';
@@ -8,7 +10,6 @@ import type { LibraryPlayer } from '@shared/playerLibrary';
 import type { SelectedSetState } from '@shared/models';
 import {
   scoreboardPhotoLayout,
-  scoreboardPhotoTop,
   scoreboardPhotoPlacement,
   scoreboardPhotoSettingsSchema,
   scoreboardPhotoSchema,
@@ -19,13 +20,11 @@ import { deferred, mountView } from '../../hooks/hookTestHarness';
 import { invalidateCatalogConsumers } from '../../hooks/useCatalogRevision';
 import { ScoreboardPlayerPhotos } from './ScoreboardPlayerPhotos';
 import { CustomScoreboardCanvas } from '../CustomScoreboardCanvas';
-import { ScoreboardSource } from './ScoreboardSource';
 import { PlayerHeadshotEditor } from '../players/PlayerHeadshotEditor';
 import { PlayerPhotoFraming, PlayerPhotoFramingControls } from '../players/PlayerPhotoFraming';
 import { ScoreboardPhotoControls } from './ScoreboardPhotoControls';
 
 const transport = photoTransport();
-
 it('does no photo work while disabled and uses placeholders for missing or failed photos when enabled', async () => {
   const selectedSet = createTestOverlayState('2xko').selectedSet;
   selectedSet.broadcast = {
@@ -38,6 +37,7 @@ it('does no photo work while disabled and uses placeholders for missing or faile
   expect(scoreboardPhotoSettingsSchema.parse({ enabled: true, updatedAt: '1' })).toMatchObject({
     logoBackdrop: false,
     sponsorBackdrop: false,
+    cameraWindows: false,
     showCharacterNames: false
   });
   expect(
@@ -80,6 +80,7 @@ it('does no photo work while disabled and uses placeholders for missing or faile
     framing: 'contained',
     logoBackdrop: true,
     sponsorBackdrop: false,
+    cameraWindows: false,
     showCharacterNames: false,
     updatedAt: '1'
   });
@@ -88,6 +89,30 @@ it('does no photo work while disabled and uses placeholders for missing or faile
   expect(logos).toHaveLength(2);
   for (const logo of logos) expect(logo.getAttribute('href')).toBe(logoUrl);
   expect(transport.resolve).toHaveBeenCalledTimes(1);
+  const cameraSwitch = () =>
+    [...controls.container.querySelectorAll<HTMLInputElement>('input')].find((input) =>
+      input.closest('.mantine-Checkbox-root')?.textContent?.includes('Use camera windows')
+    )!;
+  await act(async () => cameraSwitch().click());
+  await controls.rerender();
+  await view.rerender();
+  expect(view.container.querySelectorAll('.scoreboard-camera-windows path')).toHaveLength(2);
+  expect(view.container.querySelector('image, [data-scoreboard-photo-background]')).toBeNull();
+  vi.stubGlobal('__TAURI_INTERNALS__', {});
+  const filename = 'JABS-2xko-player-photo-cameras (1).png';
+  const saveMask = vi.spyOn(native, 'invokeNative').mockResolvedValue(filename);
+  const notice = vi.spyOn(notifications, 'show').mockReturnValue('camera');
+  for (const [label, side] of [['Both players', 'both'], ['Player 1', 'left'], ['Player 2', 'right']] as const) {
+    const download = [...controls.container.querySelectorAll('button')].find((button) => button.textContent === label)!;
+    await act(async () => download.click());
+    expect(saveMask).toHaveBeenLastCalledWith('save_camera_mask', { maskId: '2xko-player-photo', side });
+    expect(notice).toHaveBeenLastCalledWith(expect.objectContaining({ message: expect.stringContaining(filename) }));
+  }
+  vi.unstubAllGlobals();
+  await act(async () => cameraSwitch().click());
+  await controls.rerender();
+  await view.rerender();
+  expect(view.container.querySelectorAll('[data-scoreboard-photo-logo]')).toHaveLength(2);
   const sponsorSwitch = () =>
     [...controls.container.querySelectorAll<HTMLInputElement>('input')].find((input) =>
       input.closest('.mantine-Checkbox-root')?.textContent?.includes('Sponsor logos behind players')
@@ -98,6 +123,7 @@ it('does no photo work while disabled and uses placeholders for missing or faile
     framing: 'contained',
     logoBackdrop: false,
     sponsorBackdrop: true,
+    cameraWindows: false,
     showCharacterNames: false,
     updatedAt: '2'
   });
@@ -110,6 +136,7 @@ it('does no photo work while disabled and uses placeholders for missing or faile
     framing: 'contained',
     logoBackdrop: true,
     sponsorBackdrop: false,
+    cameraWindows: false,
     showCharacterNames: false,
     updatedAt: '2'
   });
@@ -123,6 +150,7 @@ it('does no photo work while disabled and uses placeholders for missing or faile
     framing: 'contained',
     logoBackdrop: false,
     sponsorBackdrop: false,
+    cameraWindows: false,
     showCharacterNames: false,
     updatedAt: '2'
   });
@@ -150,25 +178,6 @@ it('does no photo work while disabled and uses placeholders for missing or faile
   expect(view.container.querySelector('svg')).toBeNull();
   expect(transport.resolve).toHaveBeenCalledTimes(calls);
 });
-it('keeps Fatal Shift portraits aligned to the game HUD in extend-above mode', async () => {
-  const gameId = 'e-s-laf';
-  transport.enabled = true;
-  transport.framing = 'extendAbove';
-  transport.resolve.mockResolvedValue({ photos: [photo('one'), photo('two')] });
-  const selectedSet = createTestOverlayState(gameId).selectedSet;
-  const onTopInsetChange = vi.fn();
-  const view = await mountView(() => h(ScoreboardPlayerPhotos, { selectedSet, onTopInsetChange }));
-  try {
-    const layer = view.container.querySelector(`[data-scoreboard-photo-layout="${gameId}"]`)!;
-    expect(layer.querySelectorAll('mask path')).toHaveLength(2);
-    expect(layer.querySelectorAll('[data-photo-framing="contained"]')).toHaveLength(2);
-    expect(layer.querySelector('[data-photo-extension]')).toBeNull();
-    expect(onTopInsetChange).toHaveBeenLastCalledWith(0);
-  } finally {
-    await view.unmount();
-  }
-});
-
 it('keeps identities through swaps and late loads without reloading media for scores, styling, or game geometry', async () => {
   transport.enabled = true;
   transport.resolve.mockResolvedValue({ photos: [photo('one'), photo('two')] });
@@ -507,7 +516,7 @@ it('saves independent photo adjustments by game, side and mode', async () => {
   expect(current.scoreboardPhoto!.autoFrame).toBe(true);
   const contained = structuredClone(current.scoreboardPhoto!.placements);
   current.scoreboardPhoto!.extendedPlacements = {
-    '2xko': { right: { x: 0, y: -0.25, scale: 1, flipped: false } }
+    '2xko': { right: { x: 0, y: 0.25, scale: 1, flipped: false } }
   };
   gameKey = '2xko';
   await act(async () =>
@@ -530,7 +539,7 @@ it('saves independent photo adjustments by game, side and mode', async () => {
   expect(extension.getAttribute('width')).toBe(String(width));
   expect(scoreboardPhotoPlacement(current.scoreboardPhoto!, '2xko', 'right', 'extendAbove').x).toBe(0);
   await press('ArrowUp');
-  expect(current.scoreboardPhoto!.extendedPlacements!['2xko'].right!.y).toBeLessThan(0);
+  expect(current.scoreboardPhoto!.extendedPlacements!['2xko'].right!.y).toBeLessThan(0.25);
   expect(current.scoreboardPhoto!.placements).toEqual(contained);
   const editingPreview = view.container.querySelector<SVGSVGElement>('.headshot-framing-preview')!;
   vi.spyOn(editingPreview, 'getBoundingClientRect').mockImplementation(
@@ -548,7 +557,7 @@ it('saves independent photo adjustments by game, side and mode', async () => {
   imageTarget.releasePointerCapture = vi.fn();
   const fixedViewBox = editingPreview.getAttribute('viewBox');
   const beforeDrag = current.scoreboardPhoto!.extendedPlacements!['2xko'].right!.y;
-  const dragHeight = (editingPreview.getBoundingClientRect().width * 126) / 196;
+  const dragHeight = (editingPreview.getBoundingClientRect().width * (126 + 60)) / 196;
   await act(async () => {
     imageTarget.dispatchEvent(new PointerEvent('pointerdown', { button: 0, pointerId: 2, clientY: 0, bubbles: true }));
     imageTarget.dispatchEvent(new PointerEvent('pointermove', { pointerId: 2, clientY: -10, bubbles: true }));
@@ -566,9 +575,6 @@ it('saves independent photo adjustments by game, side and mode', async () => {
   await act(async () => imageTarget.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true })));
   await view.rerender();
   expect(editingPreview.getAttribute('viewBox')).toBe(fixedViewBox);
-  const fit = [...view.container.querySelectorAll('button')].find((button) => button.textContent === 'Fit preview')!;
-  await act(async () => fit.click());
-  expect(editingPreview.getAttribute('viewBox')).not.toBe(fixedViewBox);
   const extended = structuredClone(current.scoreboardPhoto!.extendedPlacements);
   await act(async () =>
     view.container.querySelector<HTMLInputElement>('[aria-label="Photo framing"] input[value=contained]')!.click()
@@ -578,105 +584,3 @@ it('saves independent photo adjustments by game, side and mode', async () => {
   expect(current.scoreboardPhoto!.extendedPlacements).toEqual(extended);
   expect(scoreboardPhotoPlacement(current.scoreboardPhoto!, '2xko', 'left')).toEqual(left);
 });
-
-it.each(['street-fighter-6', '2xko'] as const)(
-  '%s photo extension preserves the required headroom and custom frame placement',
-  async (gameId) => {
-    let sourceHeight = 1140;
-    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1920);
-    vi.spyOn(window, 'innerHeight', 'get').mockImplementation(() => sourceHeight);
-    const fixed = gameId === 'street-fighter-6';
-    const selectedSet = createTestOverlayState(gameId).selectedSet;
-    const layout = scoreboardPhotoLayout(selectedSet)!;
-    const prepared = {
-      ...photo('one'),
-      extendedPlacements: { [gameId]: { left: { x: 0, y: -0.2, scale: 1.3, flipped: false } } }
-    };
-    transport.enabled = true;
-    transport.logoBackdrop = true;
-    const logoUrl = 'data:image/png;base64,event-logo';
-    transport.resolve.mockResolvedValue({ photos: [prepared, fixed ? null : photo('two')] });
-    const inset = vi.fn();
-    const view = await mountView(() => h(ScoreboardPlayerPhotos, { selectedSet, logoUrl, onTopInsetChange: inset }));
-    const scoreboard = createTestCustomScoreboard();
-    scoreboard.regions.infoRight.y = 900;
-    const custom = await mountView(() =>
-      h(ScoreboardSource, {
-        selectedSet,
-        children: h(
-          'main',
-          { className: 'overlay' },
-          h(CustomScoreboardCanvas, { scoreboard, frameUrl: 'frame.png', selectedSet })
-        )
-      })
-    );
-    const name = () => custom.container.querySelector<HTMLElement>('[data-custom-scoreboard-region=playerOneName]')!;
-    const bottom = () => custom.container.querySelector<HTMLElement>('[data-custom-scoreboard-region=infoRight]')!;
-    const bottomTop = bottom().style.top;
-    const source = () => custom.container.querySelector<HTMLElement>('.scoreboard-source')!;
-    const sourceRoom = source().style.getPropertyValue('--scoreboard-source-headroom');
-    expect(name().style.top).toBe('0%');
-    expect(custom.container.querySelectorAll('.custom-scoreboard-frame')).toHaveLength(1);
-    const bar = () => view.container.querySelector<SVGSVGElement>('.scoreboard-player-photos')!;
-    expect(bar().dataset.photoTopInset).toBe('0');
-    expect(bar().style.top).toBe('');
-    expect(view.container.querySelector('[data-photo-extension]')).toBeNull();
-    transport.framing = 'extendAbove';
-    await view.rerender();
-    await custom.rerender();
-    const top = scoreboardPhotoTop({ ...prepared, width: 600, height: 900 }, layout, 'left');
-    expect(Boolean(custom.container.querySelector('.scoreboard-source.has-photo-headroom'))).toBe(fixed);
-    expect(source().style.getPropertyValue('--scoreboard-source-headroom')).toBe(sourceRoom);
-    expect(sourceRoom).toBe(fixed ? '3.125vw' : '0vw');
-    expect(Number.parseFloat(name().style.top)).toBeCloseTo(fixed ? 0 : Math.ceil(-top) / 10.8);
-    expect(bottom().style.top).toBe(bottomTop);
-    expect(custom.container.querySelectorAll('.custom-scoreboard-frame-top')).toHaveLength(fixed ? 0 : 1);
-    expect(top).toBeLessThan(0);
-    expect(inset).toHaveBeenLastCalledWith(fixed ? 0 : Math.ceil(-top));
-    expect(Number.parseFloat(bar().style.top)).toBeCloseTo(fixed ? 0 : Math.ceil(-top) / 10.8);
-    const extension = view.container.querySelector('[data-photo-extension]')!;
-    if (fixed) {
-      expect(top).toBe(-60);
-      for (const side of ['left', 'right'] as const) {
-        const layer = view.container.querySelector(`[data-scoreboard-photo-side=${side}]`)!;
-        const extension = layer.querySelector('[data-photo-extension]')!;
-        const viewport = layer.querySelector('svg')!;
-        const [, y, , height] = layout.sides[side].bounds;
-        expect(Number(extension.getAttribute('height'))).toBe(60);
-        expect(Number(viewport.getAttribute('y'))).toBe(y - 60);
-        expect(Number(viewport.getAttribute('height'))).toBe(height + 60);
-      }
-    }
-    expect(Number(extension.getAttribute('y'))).toBeCloseTo(top);
-    expect(Number(extension.closest('mask')!.getAttribute('y'))).toBeCloseTo(top);
-    for (const side of ['left', 'right'] as const) {
-      const layer = view.container.querySelector(`[data-scoreboard-photo-side=${side}]`)!;
-      const logo = layer.querySelector('[data-scoreboard-photo-logo]')!;
-      const clipId = logo.parentElement!.getAttribute('clip-path')!.slice(5, -1);
-      const clip = [...layer.querySelectorAll('clipPath')].find((element) => element.id === clipId)!;
-      expect(clip.querySelector('path')!.getAttribute('d')).toBe(layout.sides[side].path);
-      expect(clip.querySelector('[data-photo-extension]')).toBeNull();
-      expect(layer.querySelector('mask [data-photo-extension]')).not.toBeNull();
-    }
-    transport.framing = 'contained';
-    await view.rerender();
-    expect(inset).toHaveBeenLastCalledWith(0);
-    await custom.rerender();
-    expect(name().style.top).toBe('0%');
-    expect(bottom().style.top).toBe(bottomTop);
-    expect(custom.container.querySelector('.custom-scoreboard-frame-top')).toBeNull();
-    expect(Boolean(custom.container.querySelector('.scoreboard-source.has-photo-headroom'))).toBe(fixed);
-    expect(bar().style.top).toBe('');
-    expect(view.container.querySelector('[data-photo-extension]')).toBeNull();
-    if (fixed) {
-      sourceHeight = 1080;
-      await act(async () => window.dispatchEvent(new Event('resize')));
-      expect(custom.container.querySelector('.scoreboard-source.has-photo-headroom')).toBeNull();
-      transport.framing = 'extendAbove';
-      await custom.rerender();
-      expect(custom.container.querySelector('.scoreboard-source.has-photo-headroom')).toBeNull();
-      expect(custom.container.querySelector('[data-photo-extension]')).toBeNull();
-      expect(name().style.top).toBe('0%');
-    }
-  }
-);

@@ -45,7 +45,7 @@ export function ShortcutConfirmation({
   return (
     <Modal opened={Boolean(kind)} onClose={onCancel} title={title} size="sm" closeOnClickOutside={false}>
       <Text size="sm">{message}</Text>
-      <Group justify="flex-end" mt="md">
+      <Group className="modal-action-footer" justify="flex-end" mt="md">
         <Button variant="default" data-autofocus onClick={onCancel}>
           {t('shortcutConfirm.no')}
         </Button>

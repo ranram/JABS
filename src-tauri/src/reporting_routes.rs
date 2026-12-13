@@ -121,6 +121,7 @@ pub(crate) struct QuickReportBody {
     outcome: Option<crate::state::ReportOutcome>,
     set_id: String,
     game_id: String,
+    asset_catalog_slug: Option<String>,
     expected: ReportBaseline,
     player_one_score: u32,
     player_two_score: u32,
@@ -204,7 +205,17 @@ async fn perform_quick_report(runtime: &RuntimeState, body: QuickReportBody, eve
         Ok(reported) => reported,
         Err(error) => return reporting_error(error),
     };
+    current.asset_catalog_slug = body.asset_catalog_slug;
+    current.reported_outcome = body.outcome;
+    current.state = Some(reported.state.clone());
+    current.upstream_reset = Some(false);
     runtime.refresh_reported_results();
+    if let Err(error) = crate::match_history::record_quick(&runtime.database, &current) {
+        return report_conflict("report-save-conflict", serde_json::json!({
+            "error": error, "reportedSetId": reported.id, "reportedSetState": reported.state
+        }));
+    }
+    runtime.player_library_revision.send_modify(|n| *n += 1);
     secure_json(Json(serde_json::json!({
         "reportedSetId": reported.id,
         "reportedSetState": reported.state,

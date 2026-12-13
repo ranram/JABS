@@ -468,6 +468,30 @@ fn online_packs_preserve_local_art_and_track_exact_files_across_outfits() {
         ]
     ));
 
+    // A different character's artwork must not divert the first outfit past
+    // the empty default that JABS created from the roster.
+    let mixed = path.join("mixed");
+    let characters = mixed.join("street-fighter-6/characters");
+    fs::create_dir_all(&characters).unwrap();
+    let ken = raster(&characters.join("Ken.png"), 90);
+    crate::catalogs::prepare_character_files(&mixed, plan.game.id(), &["Ryu".into()]).unwrap();
+    let preview = merge::OnlineLibrary::read(&mixed, plan.game.id(), |size| size > 0, None)
+        .unwrap()
+        .placements(pack)
+        .unwrap();
+    assert!(matches!(
+        preview[..],
+        [
+            merge::OnlinePlacement::Save { outfit: 0, replace: true, .. },
+            merge::OnlinePlacement::Save { outfit: 1, replace: false, .. }
+        ]
+    ));
+    let result = merge::install_online(&mixed, &test_database(), &plan, Kind::Render, &pack).unwrap();
+    assert_eq!(result.installed, 2);
+    assert_eq!(fs::read(characters.join("Ryu.png")).unwrap(), alternate);
+    assert_eq!(fs::read(characters.join("Ryu-1.png")).unwrap(), outfit);
+    assert_eq!(fs::read(characters.join("Ken.png")).unwrap(), ken);
+
     let result = merge::install_online(&root, &test_database(), &plan, Kind::Render, &pack).unwrap();
     assert_eq!(result.installed, 2);
     assert_eq!(fs::read(art.join("Ryu.png")).unwrap(), original);

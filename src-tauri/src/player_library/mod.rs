@@ -2,7 +2,7 @@ mod lookup;
 mod model;
 pub mod routes;
 pub mod startgg;
-mod storage;
+pub(crate) mod storage;
 pub use model::*;
 
 pub const SCHEMA: &str = "

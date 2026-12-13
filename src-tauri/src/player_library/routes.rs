@@ -23,7 +23,7 @@ pub fn router() -> Router<Arc<RuntimeState>> {
         .route("/api/players/import-event", post(import_event))
         .route("/api/players/{id}", get(detail).delete(delete))
 }
-fn respond(result: Result<Value, String>) -> Response {
+pub(crate) fn respond(result: Result<Value, String>) -> Response {
     match result {
         Ok(value) => secure_json(Json(value)),
         Err(error) => secure_json((

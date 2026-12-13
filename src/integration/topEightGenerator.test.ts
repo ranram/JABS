@@ -126,6 +126,34 @@ it('keeps a series link on import and recalls framing for the same artwork in la
   await act(async () => reset.click());
   await importEvent('third');
   expect(featured().style.transform).toContain('scale(1)');
+  const vertical = view.container.querySelector<HTMLInputElement>('input[value="vertical"]')!;
+  await act(async () => vertical.click());
+  await act(async () => vi.advanceTimersByTimeAsync(300));
+  expect(controller.draft.style).toBe('vertical');
+  expect([...view.container.querySelectorAll('.top8-vertical-grid > .top8-card')].map(
+    (card) => card.querySelector('.top8-name-row')?.textContent
+  )).toEqual(Array.from({ length: 8 }, (_, index) => `third player ${index + 1}`));
+  expect(footerLink()).toBe('https://start.gg/tournament/third/event/singles');
+  await act(async () => controller.setEntrant(1, { character: 'Ryu', characters: ['Ryu'], characterAssetId: 'Ryu.png' }));
+  await act(async () => vi.advanceTimersByTimeAsync(300));
+  const verticalArt = () => [...view.container.querySelectorAll<HTMLImageElement>('.top8-vertical-grid .top8-character-art')];
+  expect(verticalArt()).toHaveLength(2);
+  await act(async () => verticalArt()[0].dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true })));
+  const sharedFraming = verticalArt()[0].style.transform;
+  expect(sharedFraming).toContain('scale(1.04)');
+  expect(verticalArt()[1].style.transform).toBe(sharedFraming);
+  await act(async () => controller.setMediaMode('combined'));
+  expect(verticalArt()[0].style.transform).toContain('scale(1)');
+  await act(async () => controller.setMediaMode('character'));
+  expect(verticalArt()[1].style.transform).toBe(sharedFraming);
+
+  const photoMove = { x: 0, y: 0.25, scale: 1.2, flipped: false };
+  await act(async () => controller.setMediaMode('combined'));
+  await act(async () => controller.setMediaTransform(0, 'photo', photoMove));
+  await act(async () => controller.setMediaMode('photo'));
+  expect(controller.placementsWithFraming()[0].photo).toEqual({ x: 0, y: 0, scale: 1, flipped: false });
+  await act(async () => controller.setMediaMode('combined'));
+  expect(controller.placementsWithFraming()[0].photo).toEqual(photoMove);
 }, 15_000);
 
 it('saves selected defaults to the linked player and recalls them in a later Top 8', async () => {

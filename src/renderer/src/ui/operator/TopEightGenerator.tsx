@@ -1,6 +1,7 @@
 import { recordDiagnostic } from '../../diagnostics';
 import { CharacterSelect } from './CharacterSelect';
 import { GeneratorChoiceControl } from './GeneratorChoiceControl';
+import { ShareArtworkFraming } from './ShareArtworkFraming';
 import { GeneratorNavigation } from './GeneratorNavigation';
 import { PanelHeader } from '../PanelHeader';
 import { FloppyDiskIcon, OperatorIcon, TrophyIcon, SlidersHorizontalIcon, UsersIcon, MonitorIcon } from '../icons';
@@ -15,7 +16,15 @@ import { gameAssetCatalogSlug } from '@shared/gameAssetCatalog';
 import { characterTeamSelection, maxCharactersForGame, playerCharacters } from '@shared/characterTeams';
 
 import type { CountryOption, LogoAsset } from '@shared/models';
-import { topEightPortraitLayer, type TopEightMediaLayer } from './topEightMediaPlacement';
+import { defaultMediaTransform } from '@shared/mediaPlacement';
+import {
+  isTopEightGroupFramingKey,
+  resolveTopEightFramingGroup,
+  sharesTopEightArtworkFraming,
+  topEightPortraitLayer,
+  type TopEightFramingKeys,
+  type TopEightMediaLayer
+} from './topEightMediaPlacement';
 import { normalizeEventSlug } from '@shared/startgg';
 import {
   hasSupportedTopEightPlacements,
@@ -88,6 +97,7 @@ export function TopEightGenerator({
     refreshing: mediaRefreshing,
     availableCharacterNames,
     characterAssets,
+    framingGroups,
     mediaWarning
   } = useTopEightMedia(draft, assetCatalogRevision);
   const canvasDraft = useMemo(
@@ -125,9 +135,33 @@ export function TopEightGenerator({
     [media, previewDraft.mediaMode]
   );
   const framing = useTopEightFraming(draft.assetCatalogSlug, controller.framingRevision, controller.framingSnapshot);
-  const framingKeys = useMemo(() => previewDraft.entrants.map((entrant, index) =>
-    topEightCardFramingKeys(visibleMedia[index] ?? {}, playerCharacters(entrant).length, previewDraft.mediaMode, entrant.placement === 1)
-  ), [previewDraft.entrants, previewDraft.mediaMode, visibleMedia]);
+  const artworkKeys = useMemo(() => previewDraft.entrants.map((entrant, index) =>
+    topEightCardFramingKeys(
+      visibleMedia[index] ?? {},
+      playerCharacters(entrant).length,
+      previewDraft.mediaMode,
+      entrant.placement,
+      previewDraft.style
+    )
+  ), [previewDraft.entrants, previewDraft.mediaMode, previewDraft.style, visibleMedia]);
+  const savedFraming = { ...framing.framing };
+  const framingKeys = artworkKeys.map((keys, index) => {
+    if (!framingGroups?.length) return keys;
+    const { style, entrants } = previewDraft;
+    const placement = entrants[index].placement;
+    const slot = sharesTopEightArtworkFraming(style, placement) ? undefined : `${style}:${placement}`;
+    const resolved: TopEightFramingKeys = {};
+    for (const layer of Object.keys(keys) as TopEightMediaLayer[]) {
+      const key = keys[layer];
+      if (!key) continue;
+      const group = resolveTopEightFramingGroup(
+        key, framingGroups, savedFraming, controller.mediaEdit(index, layer, key), slot
+      );
+      resolved[layer] = group.key;
+      if (group.initial) savedFraming[group.key] = group.initial;
+    }
+    return resolved;
+  });
   const participantCount = canvasDraft.participantCount ?? 0;
   const participants = participantCount > 0 ? t('operator:topEight.participants', { count: participantCount }) : '';
   const stylingProfile = profiles.find((candidate) => candidate.id === previewDraft.stylingGameId) ?? profile;
@@ -155,6 +189,7 @@ export function TopEightGenerator({
   const [exporting, setExporting] = useState(false);
   const { selectedLayer, setSelectedLayer } = controller;
   const selectedFramingKey = selectedLayer && framingKeys[selectedLayer.entrant]?.[selectedLayer.layer];
+  const selectedArtwork = selectedLayer?.layer === 'character' ? previewDraft.entrants[selectedLayer.entrant] : undefined;
   const sectionId = useId();
   const canvasRef = useRef<HTMLElement>(null);
   const automaticStandingsRequest = useRef<
@@ -231,7 +266,9 @@ export function TopEightGenerator({
   function resetSelectedPlacement() {
     if (!selectedLayer || !previewCurrent) return;
     controller.resetMediaTransform(selectedLayer.entrant, selectedLayer.layer, selectedFramingKey);
-    if (selectedFramingKey) framing.save(selectedFramingKey, null);
+    if (selectedFramingKey) {
+      framing.save(selectedFramingKey, isTopEightGroupFramingKey(selectedFramingKey) ? defaultMediaTransform() : null);
+    }
     window.requestAnimationFrame(() => {
       canvasRef.current
         ?.querySelector<HTMLElement>('.keyboard-adjustable-media.is-selected')
@@ -479,6 +516,11 @@ export function TopEightGenerator({
             }
             onReset={resetSelectedPlacement}
           />
+          {selectedArtwork && (
+            <Group justify="flex-end" my="xs">
+              <ShareArtworkFraming game={previewDraft.assetCatalogSlug} player={selectedArtwork} disabled={!previewCurrent} />
+            </Group>
+          )}
           <TopEightCanvas
             editable={previewCurrent}
             canvasRef={canvasRef}
@@ -488,7 +530,7 @@ export function TopEightGenerator({
             stylingProfile={stylingProfile}
             media={visibleMedia}
             logoUrl={logoUrl}
-            placements={controller.placementsWithFraming(framingKeys, framing.framing)}
+            placements={controller.placementsWithFraming(framingKeys, savedFraming)}
             selectedLayer={selectedLayer}
             onSelectLayer={(entrant, layer) => setSelectedLayer({ entrant, layer })}
             onPlacementChange={(index, layer, transform) => {

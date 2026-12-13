@@ -124,6 +124,10 @@ it('exports the themed thumbnail VS artwork as a foreground image', async () => 
   });
   const { context } = mockRasterExport();
   const draft = createThumbnailDraft();
+  draft.tournamentName = '';
+  draft.headline = 'Grand Finals';
+  draft.players[0] = { ...draft.players[0], name: 'Ranram', sponsor: 'Guineos' };
+  draft.players[1] = { ...draft.players[1], name: 'Nain Jr', sponsor: 'FSG' };
   const view = await mountView(() =>
     h(ThumbnailCanvas, {
       draft,
