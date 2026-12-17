@@ -224,6 +224,19 @@ fn correct_result(
     Ok(())
 }
 
+fn delete_result(c: &Connection, game: &str, row: &ResultRow) -> Result<(), String> {
+    let changed = c.execute(
+        "DELETE FROM match_history WHERE id=?1 AND game=?2 AND winner=?3 AND loser=?4
+         AND high IS ?5 AND low IS ?6 AND played=?7 AND event=?8 AND round=?9 AND online IS ?10",
+        params![row.id, game, row.winner, row.loser, row.high, row.low, row.played,
+                row.event, row.round, row.online],
+    ).map_err(db_error)?;
+    if changed != 1 {
+        return Err("That match has changed.".into());
+    }
+    Ok(())
+}
+
 async fn write(
     State(rt): State<Arc<RuntimeState>>,
     headers: HeaderMap,
@@ -240,26 +253,26 @@ async fn write(
             .map_err(|_| "Database unavailable.")?;
         let tx = c.transaction().map_err(db_error)?;
         let row = &mut input.result;
-        if !input.delete && (row.id.starts_with("live:") || row.id.starts_with("gg:")) {
+        if input.delete {
+            let previous = input.previous.as_ref().ok_or("Missing original result.")?;
+            if previous.id != row.id {
+                return Err("That match has changed.".into());
+            }
+            delete_result(&tx, &input.game, previous)?;
+        } else if row.id.starts_with("live:") || row.id.starts_with("gg:") {
             let previous = input.previous.as_ref().ok_or("Missing original result.")?;
             correct_result(&tx, &input.game, previous, row)?;
         } else {
-            if row.id.is_empty() && !input.delete {
+            if row.id.is_empty() {
                 row.id = format!("manual:{}", new_id(&tx)?);
-            } else if !row.id.starts_with("manual:")
-                || tx
-                    .execute(
-                        "DELETE FROM match_history WHERE id=?1 AND source='manual'",
-                        [&row.id],
-                    )
-                    .map_err(db_error)?
-                    != 1
-            {
-                return Err("This manual result no longer exists.".into());
+            } else if row.id.starts_with("manual:") {
+                let previous = input.previous.as_ref().filter(|r| r.id == row.id)
+                    .ok_or("Missing original result.")?;
+                delete_result(&tx, &input.game, previous)?;
+            } else {
+                return Err("Invalid manual result.".into());
             }
-            if !input.delete {
-                row.save(&tx, &input.game, "manual", false)?;
-            }
+            row.save(&tx, &input.game, "manual", false)?;
         }
         tx.commit().map_err(db_error)?;
         rt.player_library_revision.send_modify(|n| *n += 1);

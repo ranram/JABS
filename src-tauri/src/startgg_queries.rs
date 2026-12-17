@@ -3,6 +3,7 @@ query EventsByTournament($slug: String!) {
   tournament(slug: $slug) {
     events {
       isOnline
+      teamRosterSize { minPlayers maxPlayers }
       id
       name
       videogame { id name }

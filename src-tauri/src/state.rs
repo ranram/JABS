@@ -347,7 +347,7 @@ impl OverlayStore {
         crate::catalogs::validate_player_location(&mut next.selected_set.player_two)?;
         let payload = serde_json::to_string(&next)
             .map_err(|_| "Unable to serialize local stream state.".to_owned())?;
-        persist_stream_state(database, &next, &payload)?;
+        persist_stream_state(database, &current.selected_set, &next, &payload)?;
         self.record_matchup_change(&current.selected_set, &next.selected_set);
         *current = next;
         let _ = self.updates.send(payload.clone());
@@ -464,7 +464,7 @@ impl OverlayStore {
             .map_err(|_| UpdateSelectedSetError::Invalid("Unable to serialize local stream state.".to_owned()))?;
         let mut presentation = self.presentation.lock()
             .map_err(|_| UpdateSelectedSetError::Invalid("Stream settings are unavailable.".to_owned()))?;
-        persist_stream_state(database, &next, &payload)
+        persist_stream_state(database, &current.selected_set, &next, &payload)
             .map_err(rejected(Reason::Storage))?;
         presentation.record_edit(&current.selected_set, &next.selected_set);
         self.record_matchup_change(&current.selected_set, &next.selected_set);
@@ -534,7 +534,7 @@ impl OverlayStore {
         validate_state(&next).map_err(invalid)?;
         let payload = serde_json::to_string(&next)
             .map_err(|_| invalid("Unable to serialize local stream state.".to_owned()))?;
-        persist_stream_state(database, &next, &payload).map_err(invalid)?;
+        persist_stream_state(database, &current.selected_set, &next, &payload).map_err(invalid)?;
         self.record_matchup_change(&current.selected_set, &next.selected_set);
         *current = next;
         let _ = self.updates.send(payload.clone());
@@ -667,7 +667,7 @@ impl OverlayStore {
         validate_state(&next)?;
         let payload = serde_json::to_string(&next)
             .map_err(|_| "Unable to serialize local stream state.".to_owned())?;
-        persist_stream_state(database, &next, &payload)?;
+        persist_stream_state(database, &current.selected_set, &next, &payload)?;
         self.record_matchup_change(&current.selected_set, &next.selected_set);
         *current = next;
         let _ = self.updates.send(payload.clone());
@@ -679,6 +679,7 @@ impl OverlayStore {
 
 fn persist_stream_state(
     database: &Database,
+    previous: &SelectedSet,
     state: &OverlayState,
     state_payload: &str,
 ) -> Result<(), String> {
@@ -691,7 +692,7 @@ fn persist_stream_state(
         state_payload,
         &state.selected_set.updated_at,
         set_override,
-        Some(&state.selected_set),
+        crate::match_history::result_changed(previous, &state.selected_set).then_some(&state.selected_set),
     )
 }
 

@@ -1,7 +1,7 @@
 import { ActionIcon, Badge, Button, Group, Table, Text, Tooltip } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import type { MatchList } from '@shared/matchHistory';
-import { OperatorIcon, PencilSimpleIcon, UsersIcon } from '../icons';
+import { OperatorIcon, PencilSimpleIcon, TrashSimpleIcon, UsersIcon } from '../icons';
 import type { Choice } from './MatchPlayerPicker';
 
 export type RecordEntry = MatchList[number] & { winnerName?: string };
@@ -11,7 +11,7 @@ type Props = {
   player?: string;
   paired: boolean;
   compare(opponent: Choice, winner?: Choice): void;
-  edit(entry: RecordEntry): void;
+  edit(entry: RecordEntry, remove?: boolean): void;
 };
 
 export function MatchRecordTable({ rows, player, paired, compare, edit }: Props) {
@@ -43,7 +43,7 @@ export function MatchRecordTable({ rows, player, paired, compare, edit }: Props)
             {!paired && <Table.Th w="19%">{t('matches.rival')}</Table.Th>}
             <Table.Th>{t('matches.eventColumn')}</Table.Th>
             <Table.Th w={148}>{t('matches.date')}</Table.Th>
-            <Table.Th w={paired ? 88 : 185} ta="right">
+            <Table.Th w={paired ? 88 : 210} ta="right">
               {t('matches.actions')}
             </Table.Th>
           </Table.Tr>
@@ -112,6 +112,18 @@ export function MatchRecordTable({ rows, player, paired, compare, edit }: Props)
                     <Tooltip label={action} withArrow>
                       <ActionIcon variant="default" size="md" aria-label={action} onClick={() => edit(entry)}>
                         <OperatorIcon icon={PencilSimpleIcon} size={15} />
+                      </ActionIcon>
+                    </Tooltip>
+                    <Tooltip label={t('matches.delete')} withArrow>
+                      <ActionIcon
+                        variant="light"
+                        bd="1px solid var(--mantine-color-red-outline)"
+                        color="red"
+                        size="md"
+                        aria-label={t('matches.delete')}
+                        onClick={() => edit(entry, true)}
+                      >
+                        <OperatorIcon icon={TrashSimpleIcon} size={15} />
                       </ActionIcon>
                     </Tooltip>
                     {!paired && (

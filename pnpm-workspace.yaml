@@ -7,6 +7,9 @@ minimumReleaseAgeIgnoreMissingTime: false
 minimumReleaseAgeStrict: true
 # Install the reviewed security patch without waiting for the release-age window.
 minimumReleaseAgeExclude:
+  # Advisory fixes for GHSA-p4f5-76q4-ffq7 and GHSA-rfgr-cjwv-66j6.
+  - "vite@6.4.6"
+  - "semver@6.3.2"
   # Reviewed security fix for GHSA-834v-8h66-3h79.
   - "happy-dom@21.0.4"
   - "vitest@4.1.12"
@@ -25,6 +28,7 @@ blockExoticSubdeps: true
 
 # Narrow security backport for an advisory in the active dependency graph.
 overrides:
+  "semver@^6": "6.3.2"
   "nanoid@^3": "3.3.19"
   "source-map-js@^1": "1.2.2"
   "ws@^8": "8.23.0"

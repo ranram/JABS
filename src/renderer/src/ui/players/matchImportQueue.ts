@@ -4,6 +4,15 @@ import { normalizeTournamentSlug } from '@shared/startgg';
 import { api, LocalApiError } from '../../api';
 
 export type EventChoice = StartggEvent & { slug: string; videogame: NonNullable<StartggEvent['videogame']> };
+const smashTeamFormat =
+  /\b(?:doubles|double trouble|dobles|2\s*(?:vs?\.?|x|×)\s*2|squad[\s_-]*strike|squads|duos|parejas)\b/i;
+
+export function eligibleForImport(event: StartggEvent) {
+  if (event.videogame?.id !== '1386') return true;
+  const name = event.name.normalize('NFD').replace(/\p{M}/gu, '').replaceAll('_', ' ');
+  return !event.isTeam && !smashTeamFormat.test(name);
+}
+
 export function tournamentSlugs(text: string) {
   return [
     ...new Set(

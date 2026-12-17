@@ -39,7 +39,12 @@ pub async fn events(runtime: &RuntimeState, slug: &str) -> Result<Value, ApiErro
                 "name": optional_text(game.get("name")).unwrap_or_else(|| "Unknown game".to_owned())
             }))
         });
-        Some(json!({ "id": id, "name": name, "videogame": videogame }))
+        let roster = &node["teamRosterSize"];
+        let team = ["minPlayers", "maxPlayers"].iter().any(|key| roster[*key].as_u64().unwrap_or(0) > 1);
+        Some(json!({
+            "id": id, "name": name, "videogame": videogame,
+            "isTeam": team
+        }))
     }).collect::<Vec<_>>();
     if let Some(nodes) = data["tournament"]["events"].as_array() {
         crate::match_history::remember_events(&runtime.database, nodes);

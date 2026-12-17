@@ -101,7 +101,7 @@ impl OverlayStore {
         next.selected_set.updated_at = next_timestamp(&current.selected_set.updated_at)?;
         let payload = serde_json::to_string(&next)
             .map_err(|_| "Unable to serialize local stream state.".to_owned())?;
-        persist_stream_state(database, &next, &payload)?;
+        persist_stream_state(database, &current.selected_set, &next, &payload)?;
         self.record_matchup_change(&current.selected_set, &next.selected_set);
         *current = next;
         let _ = self.updates.send(payload.clone());

@@ -121,3 +121,43 @@ fn exhibition_scores_update_one_result_and_reset_only_the_current_meeting() {
         json!({"wins":0,"losses":1,"gameWins":0,"gameLosses":0,"scored":0})
     );
 }
+
+#[test]
+fn local_score_survives_confirmation_and_deletion_checks_the_original_result() {
+    use crate::state::{ReportOutcome, ReportOutcomeKind};
+    let db = Database::open(Path::new(":memory:")).unwrap();
+    let mut set = OverlayStore::load(&db).unwrap().selected_set().unwrap();
+    set.set_id = Some("123".into());
+    set.best_of = 5;
+    set.player_one.player_id = Some("101".into());
+    set.player_two.player_id = Some("202".into());
+    set.player_one.entrant_id = "11".into();
+    set.player_two.entrant_id = "22".into();
+    set.player_one.score = 1;
+    let game = &set.game_id;
+    let c = db.connection.lock().unwrap();
+    let page = || game_page(&c, GameHistory { game: game.clone(), page: 1, size: 6 }).unwrap();
+    record_live(&c, &set).unwrap();
+    assert_eq!(page()["total"], 0);
+    set.player_one.score = 3;
+    set.player_two.score = 1;
+    record_live(&c, &set).unwrap();
+    let original: ResultRow = serde_json::from_value(page()["rows"][0]["result"].clone()).unwrap();
+    assert_eq!((original.high, original.low), (Some(3), Some(1)));
+    set.reported_outcome = Some(ReportOutcome { kind: ReportOutcomeKind::WinLoss, winner_id: "11".into() });
+    record_live(&c, &set).unwrap();
+    assert_eq!(page()["rows"][0]["result"], json!(original));
+    set.player_one.score = 2;
+    record_live(&c, &set).unwrap();
+    assert_eq!(page()["rows"][0]["result"]["high"], 2);
+    assert!(delete_result(&c, game, &original).is_err());
+    set.player_two.score = 3;
+    record_live(&c, &set).unwrap();
+    let latest: ResultRow = serde_json::from_value(page()["rows"][0]["result"].clone()).unwrap();
+    assert_eq!(latest.high, None);
+    delete_result(&c, game, &latest).unwrap();
+    assert_eq!(page()["total"], 0);
+    let mut changed = set.clone();
+    changed.updated_at = "later".into();
+    assert!(!result_changed(&set, &changed));
+}

@@ -2,6 +2,7 @@
 import { MantineProvider } from '@mantine/core';
 import { act, createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
+import type { StartggEvent } from '@shared/models';
 import type { LibraryPlayer } from '@shared/playerLibrary';
 import { mountView } from '../../hooks/hookTestHarness';
 import { initializeI18n, i18n } from '../../i18n';
@@ -12,8 +13,15 @@ import { MatchHistory } from './MatchHistory';
 import { PlayersMenu } from './PlayersMenu';
 
 const transport = vi.hoisted(() => ({
-  videogames: vi.fn(async () => ({ games: [{ id: '334', name: 'Samurai Shodown' }], cached: false })),
-  events: vi.fn(async () => ({
+  videogames: vi.fn(async () => ({
+    games: [
+      { id: '334', name: 'Samurai Shodown' },
+      { id: '43868', name: 'Street Fighter 6' },
+      { id: '1386', name: 'Smash Ultimate' }
+    ],
+    cached: false
+  })),
+  events: vi.fn(async (): Promise<{ events: StartggEvent[] }> => ({
     events: [
       { id: '1', name: 'Side event', videogame: { id: '14', name: 'Other sport' } },
       { id: '2', name: 'Singles', videogame: { id: '334', name: 'Samurai Shodown' } }
@@ -38,6 +46,7 @@ const transport = vi.hoisted(() => ({
   importMatches: vi.fn(async () => ({ count: 32 })),
   gameHistory: vi.fn(async () => ({ page: 1, total: 0, rows: [] as unknown[] })),
   matches: vi.fn(),
+  saveMatch: vi.fn(async () => ({ saved: true })),
   matchNote: vi.fn(async () => ({ note: '' })),
   searchPlayers: vi.fn(async () => ({ players: [], total: 0 })),
   lookupLibraryPlayer: vi.fn(),
@@ -173,16 +182,16 @@ it('restricts imports to fighting games, derives the game and keeps the preview 
     await advance();
     expect(transport.events).toHaveBeenCalledTimes(1);
     expect(
-      [...panel().querySelectorAll<HTMLInputElement>('input:not([type=hidden])')].slice(0, 2).map((el) => el.value)
+      [...panel().querySelectorAll<HTMLInputElement>('input:not([type=hidden])')].slice(1, 3).map((el) => el.value)
     ).toEqual(['Singles', 'Samurai Shodown']);
-    expect(panel().querySelectorAll<HTMLInputElement>('input:not([type=hidden])')[1].readOnly).toBe(true);
+    expect(panel().querySelectorAll<HTMLInputElement>('input:not([type=hidden])')[2].readOnly).toBe(true);
     expect(panel().textContent).not.toContain('Preview import');
     expect(transport.importMatches).not.toHaveBeenCalled();
     expect(transport.matchPage).toHaveBeenCalledWith('2', 1, 20);
     expect(panel().querySelectorAll('tbody tr')).toHaveLength(8);
     await click('button', 'Cancel');
     expect(panel().querySelector('tbody')).toBeNull();
-    await act(async () => panel().querySelectorAll<HTMLInputElement>('input:not([type=hidden])')[0].click());
+    await act(async () => panel().querySelectorAll<HTMLInputElement>('input:not([type=hidden])')[1].click());
     await click('[role=option]', 'Singles');
     await advance();
     expect(transport.matchPage).toHaveBeenCalledTimes(2);
@@ -238,6 +247,36 @@ it('restricts imports to fighting games, derives the game and keeps the preview 
       expect.objectContaining({ players: expect.objectContaining({ a: { name: 'Carol', remote: '3' } }) }),
       expect.objectContaining({ players: sample.players })
     ]);
+
+    const smash = { id: '1386', name: 'Smash Ultimate' };
+    const sf6 = { id: '43868', name: 'Street Fighter 6' };
+    const other = { id: '334', name: 'Samurai Shodown' };
+    transport.events
+      .mockResolvedValueOnce({
+        events: [
+          { id: '41', name: 'Main', videogame: sf6 },
+          { id: '42', name: 'Side', videogame: other },
+          { id: '45', name: 'Double elimination', videogame: smash },
+          { id: '46', name: 'Dobles', videogame: smash },
+          { id: '47', name: 'Squad Strike', videogame: smash },
+          { id: '48', name: 'Singles', videogame: smash },
+          { id: '49', name: 'Pairs', videogame: smash, isTeam: true }
+        ]
+      })
+      .mockResolvedValueOnce({
+        events: [
+          { id: '43', name: 'Main', videogame: sf6 },
+          { id: '44', name: 'Amateur', videogame: sf6 }
+        ]
+      });
+    transport.matchPage.mockClear();
+    const games = panel().querySelector<HTMLInputElement>('input:not([type=hidden])')!;
+    await act(async () => games.click());
+    await click('[role=option]', 'Street Fighter 6');
+    await click('[role=option]', 'Smash Ultimate');
+    await click('button', 'Find events');
+    for (let i = 0; i < 7; i++) await advance();
+    expect(transport.matchPage.mock.calls.map((args: unknown[]) => args[0])).toEqual(['41', '45', '48', '43', '44']);
   } finally {
     vi.useRealTimers();
   }
@@ -313,5 +352,10 @@ it('opens the correct opponent from a loss and keeps the score in player order',
   await act(async () => table().querySelector<HTMLButtonElement>('button[aria-label="Head-to-head with ranram"]')!.click());
   expect(transport.matches).toHaveBeenLastCalledWith('street-fighter-6', 'juno-id', 'ranram-id');
   expect(document.body.textContent).toContain('Sets (W/L)  1–0 (100%)');
+  transport.matches.mockResolvedValueOnce([]);
+  await act(async () => table().querySelector<HTMLButtonElement>('button[aria-label="Delete set"]')!.click());
+  expect(transport.saveMatch).not.toHaveBeenCalled();
+  await act(async () => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Confirm deletion')!.click());
+  expect(transport.saveMatch).toHaveBeenCalledWith('street-fighter-6', loss.result, true, loss.result);
   await all.unmount();
 });

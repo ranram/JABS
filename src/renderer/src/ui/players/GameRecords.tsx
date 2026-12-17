@@ -11,7 +11,7 @@ type Props = {
   pageSize: number;
   revision: number;
   library: number;
-  edit(entry: RecordEntry): void;
+  edit(entry: RecordEntry, remove?: boolean): void;
   compare(rival: Choice, winner?: Choice): void;
 };
 

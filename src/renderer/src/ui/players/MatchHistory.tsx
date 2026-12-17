@@ -19,7 +19,8 @@ import { defaultGameId, gameProfiles } from '@shared/gameProfiles';
 import type { SelectedSetState } from '@shared/models';
 
 import { GameSelect } from '../operator/GameSelect';
-import { DownloadSimpleIcon, IconLabel, ListChecksIcon, OperatorIcon, TrophyIcon } from '../icons';
+import { DownloadSimpleIcon, IconLabel, ListChecksIcon, OperatorIcon, TrashSimpleIcon, TrophyIcon } from '../icons';
+import { DestructiveButton } from '../DestructiveButton';
 import '../panelHeader.css';
 import {
   historyGame,
@@ -51,7 +52,7 @@ export function MatchHistory({
   initial?: Choice;
   onClose: () => void;
 }) {
-  const { t } = useTranslation('operator');
+  const { t, i18n } = useTranslation('operator');
   const [game, setGame] = useState<string>(active ? historyGameForSet(active) : defaultGameId);
   const [one, setOne] = useState<Choice | undefined>(initial);
   const [opponent, setTwo] = useState<Choice>();
@@ -129,12 +130,12 @@ export function MatchHistory({
       label: original.opponent
     });
 
-  function begin(entry?: RecordEntry) {
+  function begin(entry?: RecordEntry, remove = false) {
     if (!entry && (!one || !two)) return;
     setOriginal(entry);
-    setConfirm(false);
-
+    setConfirm(remove);
     setError('');
+    if (remove) return;
     setEdit(
       entry?.result ?? {
         id: '',
@@ -150,12 +151,14 @@ export function MatchHistory({
     );
   }
   async function save(remove = false) {
-    if (!edit) return;
+    const result = remove ? original?.result : edit;
+    if (!result) return;
     setBusy(true);
     setError('');
     try {
-      await api.saveMatch(game, edit, remove, original?.result);
+      await api.saveMatch(game, result, remove, original?.result);
       setEdit(undefined);
+      setConfirm(false);
       reload((n) => n + 1);
     } catch {
       setError(t('matches.failed'));
@@ -163,6 +166,12 @@ export function MatchHistory({
       setBusy(false);
     }
   }
+  function cancelDelete() {
+    if (busy) return;
+    setConfirm(false);
+    setError('');
+  }
+  const pending = confirm && original?.result;
   return (
     <Modal
       opened
@@ -179,6 +188,45 @@ export function MatchHistory({
         if (!busy) onClose();
       }}
     >
+      {pending && first && second && (
+        <Modal
+          opened
+          centered
+          size="md"
+          title={<Text fw={700}>{t('matches.delete')}</Text>}
+          onClose={cancelDelete}
+          closeOnClickOutside={false}
+        >
+          <Stack gap="md">
+            <Paper withBorder p="sm" radius="md">
+              <Text fw={700} style={{ overflowWrap: 'anywhere' }}>
+                {pending.winner === first.value ? first.label : second.label}
+                {pending.high === null ? ' vs. ' : `  ${pending.high}–${pending.low}  `}
+                {pending.winner === first.value ? second.label : first.label}
+              </Text>
+              <Text size="sm" c="dimmed" mt={4} style={{ overflowWrap: 'anywhere' }}>
+                {[pending.event, pending.round, new Date(pending.played * 1000).toLocaleDateString(i18n.language)]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
+            </Paper>
+            <Text size="sm">{t('matches.deleteHint')}</Text>
+            {error && <Alert color="red">{error}</Alert>}
+            <Group justify="end" gap="xs">
+              <Button variant="default" data-autofocus disabled={busy} onClick={cancelDelete}>
+                {t('matches.cancel')}
+              </Button>
+              <DestructiveButton
+                leftSection={<OperatorIcon icon={TrashSimpleIcon} />}
+                loading={busy}
+                onClick={() => void save(true)}
+              >
+                {t('players.confirmDelete')}
+              </DestructiveButton>
+            </Group>
+          </Stack>
+        </Modal>
+      )}
       <Tabs value={importing ? 'import' : 'records'} onChange={(v) => setImporting(v === 'import')}>
         <Tabs.List mb="md">
           <Tabs.Tab value="records" leftSection={<OperatorIcon icon={TrophyIcon} />} disabled={busy}>
@@ -232,7 +280,7 @@ export function MatchHistory({
                 />
               </div>
             )}
-            {error && <Alert color="red">{error}</Alert>}
+            {error && !confirm && <Alert color="red">{error}</Alert>}
             {edit && first && second ? (
               <Paper withBorder p="md">
                 <Stack>
@@ -290,17 +338,7 @@ export function MatchHistory({
                     />
                   </SimpleGrid>
                   <Group className="modal-action-footer" justify="end">
-                    {edit.id && !linked && (
                       <Button
-                        variant="light"
-                        color="red"
-                        disabled={busy}
-                        onClick={() => (confirm ? void save(true) : setConfirm(true))}
-                      >
-                        {confirm ? t('players.confirmDelete') : t('matches.delete')}
-                      </Button>
-                    )}
-                    <Button
                       variant="default"
                       disabled={busy}
                       onClick={() => {

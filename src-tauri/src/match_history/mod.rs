@@ -151,6 +151,22 @@ fn profile(
     Ok(Some(id))
 }
 
+// Presentation-only saves must not recreate deleted results or overwrite corrections.
+pub fn result_changed(before: &SelectedSet, after: &SelectedSet) -> bool {
+    let player_changed = |a: &crate::state::Player, b: &crate::state::Player| {
+        a.local_player_id != b.local_player_id || a.player_id != b.player_id
+            || a.entrant_id != b.entrant_id || a.score != b.score
+    };
+    before.set_id != after.set_id || before.event_id != after.event_id
+        || before.game_id != after.game_id || before.asset_catalog_slug != after.asset_catalog_slug
+        || before.videogame_id != after.videogame_id || before.winner() != after.winner()
+        || before.upstream_reset != after.upstream_reset
+        || before.upstream_double_dq != after.upstream_double_dq
+        || before.reported_outcome != after.reported_outcome
+        || player_changed(&before.player_one, &after.player_one)
+        || player_changed(&before.player_two, &after.player_two)
+}
+
 pub fn record_live(c: &Connection, s: &SelectedSet) -> Result<(), String> {
     record_result(c, s, true)
 }
@@ -247,7 +263,8 @@ fn record_result(c: &Connection, s: &SelectedSet, on_air: bool) -> Result<(), St
         .optional()
         .map_err(db_error)?
         .unwrap_or_else(|| OffsetDateTime::now_utc().unix_timestamp());
-    let scored = h > l && s.reported_outcome.is_none();
+    // A winner-only refresh can confirm a local score, but never reverse it.
+    let scored = h > l;
     let online = c
         .query_row(
             "SELECT online FROM event_modes WHERE id=?1",

@@ -44,7 +44,7 @@ impl OverlayStore {
         let payload = serde_json::to_string(&next)
             .map_err(|_| invalid("Unable to serialize local stream state.".to_owned()))?;
         // With no set ID, persistence updates the stream without replacing its old set override.
-        persist_stream_state(database, &next, &payload).map_err(invalid)?;
+        persist_stream_state(database, &current.selected_set, &next, &payload).map_err(invalid)?;
         self.record_matchup_change(&current.selected_set, &next.selected_set);
         *current = next;
         let _ = self.updates.send(payload.clone());

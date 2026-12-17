@@ -273,6 +273,7 @@ export type AppHealth = {
 };
 
 export type StartggEvent = {
+  isTeam?: boolean;
   id: string;
   name: string;
   videogame?: {

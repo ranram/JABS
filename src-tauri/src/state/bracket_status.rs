@@ -67,7 +67,7 @@ impl OverlayStore {
         validate_state(&next)?;
         let payload = serde_json::to_string(&next)
             .map_err(|_| "Unable to serialize local stream state.".to_owned())?;
-        persist_stream_state(database, &next, &payload)?;
+        persist_stream_state(database, &current.selected_set, &next, &payload)?;
         *current = next;
         let _ = self.updates.send(payload);
         Ok(reset_id)

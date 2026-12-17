@@ -6,7 +6,7 @@ import { loadGameCatalog } from '../operator/GameSelect';
 import { MatchImportPreview } from './MatchImportPreview';
 import { LoadedTournamentContext } from './LoadedTournamentContext';
 import type { MatchPage } from '@shared/matchHistory';
-import { combine, paced, readEvent, tournamentSlugs, type EventChoice } from './matchImportQueue';
+import { combine, eligibleForImport, paced, readEvent, tournamentSlugs, type EventChoice } from './matchImportQueue';
 import { api } from '../../api';
 import type { Choice } from './MatchPlayerPicker';
 
@@ -22,6 +22,19 @@ export function MatchImport({
   const { t } = useTranslation('operator');
   const [input, setInput] = useState(slug ?? '');
 
+  const [gameIds, setGameIds] = useState<string[]>([]);
+  const [options, setOptions] = useState<{ value: string; label: string }[]>([]);
+  async function openGames() {
+    if (options.length) return;
+    try {
+      const { games } = await loadGameCatalog();
+      setOptions(
+        games.map(({ id, name }) => ({ value: id, label: name })).sort((a, b) => a.label.localeCompare(b.label))
+      );
+    } catch {
+      setError(t('matches.failed'));
+    }
+  }
   const loaded = useContext(LoadedTournamentContext);
   const [events, setEvents] = useState<EventChoice[]>([]);
   const [ids, setIds] = useState<string[]>([]);
@@ -88,7 +101,7 @@ export function MatchImport({
     const slugs = tournamentSlugs(text);
     setProgress(t('matches.find'));
     const catalog = await loadGameCatalog();
-    const games = new Set(catalog.games.map((g) => g.id));
+    const games = new Set(catalog.games.map((g) => g.id).filter((id) => !gameIds.length || gameIds.includes(id)));
     const choices = new Map<string, EventChoice>();
     const selected = new Set<string>();
     const unavailable: string[] = [];
@@ -99,11 +112,13 @@ export function MatchImport({
       try {
         const tournament = useLoaded ? loaded! : await paced(signal, wait, () => api.events(slug));
         const eligible = tournament.events.flatMap((e) =>
-          e.videogame && games.has(e.videogame.id) ? [{ ...e, slug, videogame: e.videogame }] : []
+          e.videogame && games.has(e.videogame.id) && eligibleForImport(e)
+            ? [{ ...e, slug, videogame: e.videogame }]
+            : []
         );
         for (const event of eligible) choices.set(event.id, event);
         if (!eligible.length) unavailable.push(slug + ' · ' + t('matches.noEvents'));
-        if (eligible.length === 1) selected.add(eligible[0].id);
+        if (gameIds.length || eligible.length === 1) eligible.forEach((event) => selected.add(event.id));
         else if (useLoaded && eligible.some((e) => e.id === loaded?.selectedEventId))
           selected.add(loaded!.selectedEventId);
       } catch (e) {
@@ -146,6 +161,23 @@ export function MatchImport({
   }
   return (
     <Stack>
+      <MultiSelect
+        searchable
+        clearable
+        limit={50}
+        label={t('matches.importGames')}
+        description={t('matches.importHint')}
+        data={options}
+        value={gameIds}
+        disabled={busy}
+        onDropdownOpen={() => void openGames()}
+        onChange={(values) => {
+          setGameIds(values);
+          setEvents([]);
+          setSkipped([]);
+          reset();
+        }}
+      />
       <Textarea
         label={t('matches.tournament')}
         rows={3}
