@@ -117,7 +117,7 @@ function PlayerStatsScreen({ slot }: { slot: StatsPlayer }) {
                   </span>{' '}
                 </>
               )}
-              <GrandFinalsPlayerTag fromLosers={fromLosers} side={slot === 1 ? 'left' : 'right'}>
+              <GrandFinalsPlayerTag fromLosers={fromLosers} side="left">
                 <DisplayText text={name} />
               </GrandFinalsPlayerTag>
             </strong>

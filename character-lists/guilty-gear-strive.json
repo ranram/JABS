@@ -1,6 +1,10 @@
 {
   "characters": [
     {
+      "name": "Ragna the Bloodedge",
+      "aliases": ["Ragna"]
+    },
+    {
       "name": "Lucy",
       "aliases": []
     },

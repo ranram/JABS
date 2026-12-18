@@ -130,6 +130,7 @@ export const generatedCharacterRosters = {
     "Jubilee"
   ],
   "guilty-gear-strive": [
+    "Ragna the Bloodedge",
     "Lucy",
     "Unika",
     "Robo-Ky",

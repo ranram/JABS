@@ -34,6 +34,7 @@ export const generatedCharacterAliases: Readonly<Record<string, Readonly<Record<
     "mightythor": "Thor (Jane Foster)"
   },
   "guilty-gear-strive": {
+    "ragna": "Ragna the Bloodedge",
     "jam": "Jam Kuradoberi",
     "dizzy": "Queen Dizzy",
     "elphelt": "Elphelt Valentine",
