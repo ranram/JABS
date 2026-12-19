@@ -90,7 +90,7 @@ export function useGeneratorMedia<TDraft>({
   const contentKey = JSON.stringify([assetCatalogSlug, identityKey, characterKey, artworkVariant]);
   const characterMediaKey = JSON.stringify([catalogKey, characterKey, artworkVariant]);
   const characterAssets = characterCatalog?.slug === assetCatalogSlug ? characterCatalog.assets : emptyCharacterAssets;
-  const availableCharacterNames = useMemo(() => characterAssets.map((asset) => asset.character), [characterAssets])
+  const availableCharacterNames = useMemo(() => characterAssets.map((asset) => asset.character), [characterAssets, assetRevision])
   const currentCharacterMedia = characterMedia?.key === characterMediaKey ? characterMedia : undefined;
 
   useEffect(() => {

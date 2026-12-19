@@ -7,6 +7,9 @@ mod appearance_preferences;
 mod backup;
 mod bracket_screen;
 mod catalogs;
+mod roster_feed;
+const ROSTER_JSON: &str = include_str!("../resources/character_rosters.json");
+const ALIASES_JSON: &str = include_str!("../resources/character_aliases.json");
 mod commentators;
 mod custom_scoreboards;
 mod database;
@@ -212,6 +215,7 @@ pub fn run() {
                 eprintln!("JABS diagnostics could not be initialized.");
             }
             app_updates::register(app)?;
+            roster_feed::start(&app_data_dir);
             let database_path = migrated_database_path(&app_data_dir)?;
             let database =
                 database::Database::open(&database_path).map_err(|error| {

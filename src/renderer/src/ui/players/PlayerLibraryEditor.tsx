@@ -1,6 +1,7 @@
 import { CharacterSelect } from '../operator/CharacterSelect';
 import { DestructiveButton } from '../DestructiveButton';
 import { PlayerLibraryField } from './PlayerLibraryField';
+import { useAssetRevision } from '../../hooks/useCatalogRevision';
 import { charactersForAssetCatalog } from '@shared/characterRosters';
 import { maxCharactersForGame } from '@shared/characterTeams';
 import { DisplayFlagSelect } from '../operator/DisplayFlagSelect';
@@ -49,6 +50,7 @@ export function PlayerLibraryEditor({ player, selectedSet, onChange }: Props) {
   const notify = useOperatorNotifications();
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const cabinetGame = selectedSet?.cabinets ? selectedSet.assetCatalogSlug ?? selectedSet.gameId : undefined;
+  const assetRevision = useAssetRevision();
   const [gameKey, setGameKey] = useState(
     cabinetGame ?? (selectedSet && scoreboardPhotoLayout(selectedSet)?.gameId) ?? player.games[0]?.gameKey ?? ''
   );
@@ -93,7 +95,7 @@ export function PlayerLibraryEditor({ player, selectedSet, onChange }: Props) {
     return () => {
       active = false;
     };
-  }, [gameKey, notify, t]);
+  }, [gameKey, notify, t, assetRevision]);
   const game = player.games.find((game) => game.gameKey === gameKey);
   const updateGame = (patch: Partial<PlayerGamePreferences>) => {
     const next = { gameKey, characters: [], characterAssetId: null, portraitAssetId: null, ...game, ...patch };
@@ -126,7 +128,7 @@ export function PlayerLibraryEditor({ player, selectedSet, onChange }: Props) {
         (character) => character,
         locale
       ),
-    [gameKey, assets, game?.characters, locale]
+    [gameKey, assets, game?.characters, locale, assetRevision]
   );
   const lead = assets.find((asset) => asset.character === game?.characters[0]);
   const artwork = [

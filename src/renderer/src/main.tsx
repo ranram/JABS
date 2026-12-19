@@ -15,6 +15,8 @@ import './ui/scoreboardThemes/knockOff.css';
 import './controlDeck.css';
 import { trackObsSourceActivity } from './hooks/obsSourceActivity';
 import { trackRendererErrors } from './diagnostics';
+import { api, invalidateCatalogRasterCache } from './api';
+import { applyRosterSnapshot } from '@shared/characterRosters';
 import { restoreBackupPreferences } from './ui/backup/backupPreferences';
 
 const stopErrorTracking = trackRendererErrors();
@@ -24,7 +26,16 @@ if (window.location.pathname.startsWith('/overlay')) {
   const stopTracking = trackObsSourceActivity();
   import.meta.hot?.dispose(stopTracking);
 }
-void restoreBackupPreferences().then(initializeI18n).then(() => {
+async function loadRosters(latest: boolean) {
+  try {
+    if (applyRosterSnapshot(await api.characterRosters(latest))) invalidateCatalogRasterCache();
+  } catch {
+    // The compiled list and the last accepted snapshot remain usable offline.
+  }
+}
+
+void Promise.all([restoreBackupPreferences().then(initializeI18n), loadRosters(false)]).then(() => {
+  void loadRosters(true);
   createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       <MantineProvider theme={jabsTheme} defaultColorScheme="dark">

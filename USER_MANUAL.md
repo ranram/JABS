@@ -277,6 +277,8 @@ Use the character and outfit selectors at the top of **Overlays** to update the 
 
 In **Overlays → Versus Screen**, choose **Standard** or **Compact** under **Information layout**. Compact uses a narrower panel that starts at the top and ends below its content. Each layout remembers its own display settings and image framing. Standard is the default and keeps existing framing. Turn off **Show scrolling rails** to hide the side bands.
 
+JABS checks for new character names and aliases when it opens. If you’re offline, it uses the last saved roster or the one bundled with the app. Artwork stays on your computer.
+
 Selecting a game may create empty character files. Import a pack or replace these files with your own artwork. Numbered filenames such as `Mario-1.png` and `Mario-2.png` add outfits. See [Game artwork](game-assets/README.md) for naming details.
 
 In Versus Screen, Top 8 Generator, and YouTube Thumbnail Generator, drag either the photo or character art to move it. Click a visible part of the image to select it, or use `Alt+click` when images overlap. **Reset position** restores the selected image's position and size.

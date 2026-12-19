@@ -44,6 +44,8 @@ export const requestOperations = {
   '/api/assets/catalog-summary': 'asset-catalog',
   '/api/assets/player-media': 'player-media',
   '/api/assets/identity-media': 'identity-media',
+  '/api/character-rosters': 'character-rosters',
+  '/api/character-rosters/latest': 'character-rosters-latest',
   '/api/assets/game-characters': 'game-characters',
   '/api/assets/game-characters/prepare': 'game-characters-prepare',
   '/api/custom-scoreboards': 'custom-scoreboards',

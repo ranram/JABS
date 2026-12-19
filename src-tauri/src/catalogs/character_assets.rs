@@ -3,15 +3,10 @@ use serde::Serialize;
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     path::{Path, PathBuf},
-    sync::OnceLock,
 };
 
-const ROSTER_JSON: &str = include_str!("../../resources/character_rosters.json");
-const ALIASES_JSON: &str = include_str!("../../resources/character_aliases.json");
-
 pub(super) fn aliases() -> &'static HashMap<String, HashMap<String, String>> {
-    static ALIASES: OnceLock<HashMap<String, HashMap<String, String>>> = OnceLock::new();
-    ALIASES.get_or_init(|| serde_json::from_str(ALIASES_JSON).expect("compiled character aliases must be valid"))
+    &crate::roster_feed::current().aliases
 }
 
 #[derive(Serialize)]
@@ -57,10 +52,7 @@ pub(crate) fn selected_character_artwork(
 }
 
 pub(super) fn rosters() -> &'static HashMap<String, Vec<String>> {
-    static ROSTERS: OnceLock<HashMap<String, Vec<String>>> = OnceLock::new();
-    ROSTERS.get_or_init(|| {
-        serde_json::from_str(ROSTER_JSON).expect("compiled character catalog must be valid")
-    })
+    &crate::roster_feed::current().rosters
 }
 
 pub fn is_character_for_game(game_id: &str, character: &str) -> bool {
@@ -75,16 +67,12 @@ pub fn canonical_character_for_catalog(
     game_id: &str,
     character: &str,
 ) -> Option<String> {
+    if rosters().contains_key(game_id) {
+        return crate::roster_feed::canonical(game_id, character).map(str::to_owned);
+    }
     let normalized = normalize_character_label(character);
     if normalized.is_empty() {
         return None;
-    }
-    if let Some(characters) = rosters().get(game_id) {
-        return characters
-            .iter()
-            .find(|candidate| normalize_character_label(candidate) == normalized)
-            .cloned()
-            .or_else(|| aliases().get(game_id)?.get(&normalized).cloned());
     }
     list_game_character_assets(root_directory, game_id)
         .ok()?
@@ -345,7 +333,7 @@ pub(super) fn character_asset(
 }
 
 pub(crate) fn normalize_character_label(value: &str) -> String {
-    normalize_label(&value.replace('&', " and "))
+    crate::roster_feed::normalize(value)
 }
 
 fn character_names_match(left: &str, right: &str) -> bool {

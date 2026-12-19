@@ -96,7 +96,7 @@ export function TopEightMatchupsControls({
           ...assets.map(({ character }) => character)
         ])
       ].sort(),
-    [assets, state?.assetCatalogSlug]
+    [assets, state?.assetCatalogSlug, catalogRevision]
   );
   function updatePlayer(index: number, patch: Partial<TopEightMatchupsState['matchups'][number]['players'][number]>) {
     void update((current) => ({

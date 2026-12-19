@@ -1,9 +1,30 @@
+import { z } from 'zod';
 import { canonicalGameId, type GameId } from './gameProfiles';
 import { generatedCharacterRosters } from './generatedCharacterRosters';
 import { generatedCharacterAliases } from './generatedCharacterAliases';
 
+export const rosterSnapshotSchema = z.object({
+  schema: z.literal(1),
+  version: z.number().int().nonnegative(),
+  rosters: z.record(z.string(), z.array(z.string().min(1).max(100)).min(1).max(512)),
+  aliases: z.record(z.string(), z.record(z.string(), z.string()))
+});
+
+let active: z.infer<typeof rosterSnapshotSchema> | undefined;
+
+export function applyRosterSnapshot(next: z.infer<typeof rosterSnapshotSchema>): boolean {
+  if (next.version <= (active?.version ?? 0)) return false;
+  for (const [game, bundled] of Object.entries(generatedCharacterRosters)) {
+    const names = next.rosters[game];
+    if (!names || !next.aliases[game] || !bundled.every((name) => names.includes(name))) return false;
+    if (Object.values(next.aliases[game]).some((name) => !names.includes(name))) return false;
+  }
+  active = next;
+  return true;
+}
+
 export function charactersForGame(gameId: GameId): readonly string[] {
-  return generatedCharacterRosters[gameId];
+  return active?.rosters[gameId] ?? generatedCharacterRosters[gameId];
 }
 
 export function isCharacterForGame(gameId: GameId, character: string): boolean {
@@ -35,7 +56,8 @@ export function matchCharacterName(gameId: GameId, rawName: string | undefined):
   const needle = normalizeCharacterName(rawName);
   if (!needle) return undefined;
   const roster = charactersForGame(gameId);
+  const aliases = active?.aliases ?? generatedCharacterAliases;
   return roster.find((candidate) => normalizeCharacterName(candidate) === needle)
-    ?? (Object.hasOwn(generatedCharacterAliases[gameId] ?? {}, needle)
-      ? generatedCharacterAliases[gameId][needle] : undefined);
+    ?? (Object.hasOwn(aliases[gameId] ?? {}, needle)
+      ? aliases[gameId][needle] : undefined);
 }

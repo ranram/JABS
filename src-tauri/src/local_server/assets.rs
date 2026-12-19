@@ -1,13 +1,26 @@
 use super::{reject_untrusted_mutation, secure_json, serve_raster};
 use crate::runtime::RuntimeState;
 use axum::{
-    Json,
+    Json, Router,
+    routing::{get, post},
     extract::{Path, Query, State},
     http::{HeaderMap, StatusCode},
     response::Response,
 };
 use serde::Deserialize;
 use std::sync::Arc;
+
+pub(super) fn router() -> Router<Arc<RuntimeState>> {
+    Router::new()
+        .route("/api/assets/reload", post(reload))
+        .route("/api/assets/check", post(check))
+        .route("/api/character-rosters", get(|| async {
+            secure_json(Json(crate::roster_feed::current()))
+        }))
+        .route("/api/character-rosters/latest", get(|| async {
+            secure_json(Json(crate::roster_feed::snapshot(true).await))
+        }))
+}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]

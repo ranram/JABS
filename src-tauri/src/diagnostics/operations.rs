@@ -22,6 +22,8 @@ pub enum Operation {
     CustomScoreboards,
     DiagnosticReport,
     ExhibitionGame,
+    CharacterRosters,
+    CharacterRostersLatest,
     GameCharacters,
     GameCharactersPrepare,
     GameProfiles,

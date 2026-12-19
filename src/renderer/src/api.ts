@@ -14,6 +14,7 @@ import {
   gameCharacterAssetsResponseSchema,
   type CharacterFramingGroupEdit
 } from '@shared/characterAssets';
+import { rosterSnapshotSchema } from '@shared/characterRosters';
 import { recordDiagnostic, setOverlayDiagnosticTransport, type DiagnosticEvent } from './diagnostics';
 import {
   libraryLookupSchema,
@@ -215,6 +216,11 @@ export async function websocketUrl(): Promise<string> {
 }
 
 export const api = {
+  characterRosters: (latest: boolean) =>
+    request(latest ? '/api/character-rosters/latest' : '/api/character-rosters', undefined, {
+      decoder: rosterSnapshotSchema,
+      timeoutMs: latest ? 9000 : 1500
+    }),
   lifetimeRecords: (game: string, one: string, two: string) =>
     request('/api/matches/records?' + new URLSearchParams({ game, one, two }), undefined, {
       decoder: lifetimeRecordsSchema
