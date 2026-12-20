@@ -100,9 +100,13 @@ export function LiveControlsPanel({
           {' · '}
           {selectedSet.setId ? (
             <Text component="span" inherit fw={700} c="var(--mantine-color-text)">
-              {selectedSet.startggBestOf
+              {selectedSet.startggBestOf && !selectedSet.offlineFormatConfirmed
                 ? t('operator:live.startggFormat', { format: t('common:match.bestOf', { count: selectedSet.startggBestOf }) })
-                : t('operator:editor.startggFormatUnavailable')}
+                : selectedSet.offlineFormatConfirmed
+                  ? matchLabel
+                  : selectedSet.offlineFormatConfirmed === false
+                    ? t('operator:editor.offlineFormat')
+                    : t('operator:editor.startggFormatUnavailable')}
             </Text>
           ) : selectedSet.matchFormat === 'topanga' ? (
             <Popover width={280} position="bottom-start" withArrow shadow="md" trapFocus returnFocus>

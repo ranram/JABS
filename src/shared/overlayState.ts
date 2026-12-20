@@ -123,6 +123,7 @@ export const selectedSetStateSchema = z
     matchFormat: z.enum(['best-of', 'first-to', 'topanga']).optional().default('best-of'),
     bestOf: bestOfLengthSchema.default(3),
     startggBestOf: bestOfLengthSchema.optional(),
+    offlineFormatConfirmed: z.boolean().optional(),
     showFirstTo: z.boolean().optional(),
     broadcast: broadcastPresentationSchema.optional(),
     gameHistory: z.array(setGameResultSchema).max(99).optional(),

@@ -29,6 +29,7 @@ export const queueEntrySchema = z.object({
   scoreboardScores: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]).optional(),
   bestOf: z.number().int().positive().optional(),
   startggBestOf: bestOfLengthSchema.optional(),
+  offlineFormatConfirmed: z.boolean().optional(),
   round: z.string().optional(),
   phase: z.string().optional(),
   resultStatus: z.enum(['completed', 'reported']).optional()

@@ -18,6 +18,8 @@ vi.mock('../renderer/src/hooks/useScoreboardPhotos', () => ({
 
 const transport = vi.hoisted(() => ({
   state: vi.fn(),
+  inspect: vi.fn(),
+  saveOfflineFormat: vi.fn(),
   selectGame: vi.fn(),
   clear: vi.fn(),
   clearPlayers: vi.fn(),
@@ -121,9 +123,10 @@ vi.mock('../renderer/src/api', async (importOriginal) => {
         ],
         pageInfo: { page: 1, totalPages: 1, total: 1, perPage: 20 }
       }),
+      saveOfflineFormat: transport.saveOfflineFormat,
       inspectStartggSet: async () => ({
         source: 'live',
-        selectedSet: bracketSet
+        selectedSet: transport.inspect() ?? bracketSet
       }),
       selectStartggSet: async () => ({
         source: 'live',
@@ -531,3 +534,75 @@ it('plays best-of, first-to and Topanga exhibitions and clears the game after un
   expect(transport.notice).not.toHaveBeenCalledWith(expect.objectContaining({ color: 'red' }));
   await view.unmount();
 }, 15_000);
+
+it('changes an in-person BO3 to BO5 and FT2 in the stream format dropdown', async () => {
+  await initializeI18n();
+  await i18n.changeLanguage('en');
+  vi.useFakeTimers();
+  vi.stubGlobal('WebSocket', class extends EventTarget { close() {} });
+  let live = createTestOverlayState();
+  Object.assign(live.selectedSet, { setId: '100', eventId: '50', startggBestOf: 3, bestOf: 3, offlineFormatConfirmed: false });
+  transport.state.mockImplementation(async () => live);
+  transport.characters.mockResolvedValue({ assets: [] });
+  transport.prepare.mockResolvedValue({ rosterAvailable: true, created: 0 });
+  transport.save.mockImplementation(async (selectedSet: SelectedSetState) => (live = { selectedSet }));
+  const view = await mountView(() => h(MantineProvider, { env: 'test' }, h(OperatorDashboard)));
+  const input = view.container.querySelector<HTMLInputElement>('[data-testid="editor-best-of"]')!;
+  for (const [choice, bestOf] of [['Best of 5', 5], ['First to 2', 3]] as const) {
+    await act(async () => input.click());
+    const menu = document.getElementById(input.getAttribute('aria-controls')!)!;
+    const options = [...menu.querySelectorAll<HTMLElement>('[role="option"]')];
+    expect(options.map((item) => item.textContent)).toEqual(['Best of 3', 'Best of 5', 'First to 2', 'First to 3']);
+    await act(async () => options.find((item) => item.textContent === choice)!.click());
+    await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+    expect(live.selectedSet).toMatchObject({ bestOf, startggBestOf: 3, offlineFormatConfirmed: true });
+    expect(input.value).toBe(choice);
+  }
+  await view.unmount();
+});
+
+it('changes Quick Score to BO5 without changing the stream', async () => {
+  await initializeI18n();
+  await i18n.changeLanguage('en');
+  vi.useFakeTimers();
+  vi.stubGlobal('WebSocket', class extends EventTarget { close() {} });
+  let live = createTestOverlayState();
+  delete live.selectedSet.assetCatalogSlug;
+  transport.clear.mockImplementation(async () => live);
+  transport.save.mockImplementation(async (selectedSet: SelectedSetState) => (live = { selectedSet }));
+  transport.state.mockImplementation(async () => live);
+  transport.characters.mockResolvedValue({ assets: [] });
+  transport.prepare.mockResolvedValue({ rosterAvailable: true, created: 0 });
+  transport.selectGame.mockImplementation(async (selection: ExhibitionGameSelection) => {
+    live = { selectedSet: { ...live.selectedSet, ...selection } };
+    return live;
+  });
+  transport.inspect.mockReturnValueOnce({
+    ...createTestOverlayState('tekken-8').selectedSet,
+    setId: 'set', eventId: 'event', startggBestOf: 3, bestOf: 3, offlineFormatConfirmed: false,
+    playerOne: { entrantId: 'p1', name: 'Bracket Alpha', score: 0 },
+    playerTwo: { entrantId: 'p2', name: 'Bracket Beta', score: 0 }
+  });
+  const view = await mountView(() => h(MantineProvider, { env: 'test' }, h(OperatorDashboard)));
+  await act(async () => [...view.container.querySelectorAll('button')].find(b => b.textContent === 'Load tournament')!.click());
+  await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+  await act(async () => view.container.querySelector<HTMLButtonElement>('[data-testid="set-set"]')!.click());
+  await act(async () => document.querySelector<HTMLButtonElement>('.score-choice')!.click());
+  const input = document.querySelector<HTMLInputElement>('[data-testid="quick-best-of"]')!;
+  await act(async () => input.click());
+  const menu = document.getElementById(input.getAttribute('aria-controls')!)!;
+  const options = [...menu.querySelectorAll<HTMLElement>('[role="option"]')];
+  expect(options.map(item => item.textContent)).toEqual(['Best of 3', 'Best of 5']);
+  await act(async () => options[1].click());
+  expect(transport.saveOfflineFormat).toHaveBeenCalledWith('event', 5);
+  expect(input.value).toBe('Best of 5');
+  const increase = document.querySelector<HTMLButtonElement>('[aria-label="Increase Bracket Alpha score"]')!;
+  const report = document.querySelector<HTMLButtonElement>('[data-testid="quick-report-startgg-result"]')!;
+  for (let i = 0; i < 3; i++) {
+    expect(report.disabled).toBe(true);
+    await act(async () => increase.click());
+  }
+  expect(report.disabled).toBe(false);
+  expect(live.selectedSet.playerOne.score).toBe(0);
+  await view.unmount();
+});

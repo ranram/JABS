@@ -54,7 +54,9 @@ export function multistreamMatches(
       broadcast: live?.broadcast,
       phase: entry.phase,
       round: entry.round,
-      bestOf: entry.startggBestOf ?? entry.bestOf ?? defaultBestOfForGame(gameId, entry),
+      bestOf: (entry.offlineFormatConfirmed ? entry.bestOf : entry.startggBestOf) ??
+        entry.bestOf ?? defaultBestOfForGame(gameId, entry),
+      offlineFormatConfirmed: entry.offlineFormatConfirmed,
       startggBestOf: entry.startggBestOf,
       playerOne: player(0),
       playerTwo: player(1),

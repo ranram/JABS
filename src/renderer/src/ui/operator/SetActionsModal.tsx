@@ -1,5 +1,5 @@
 import { CharacterSelect } from './CharacterSelect';
-import { Alert, Button, Group, Modal, Paper, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Alert, Button, Group, Modal, Paper, Select, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { useMemo, type ReactNode } from 'react';
 import { scoreLimitForMatch } from '@shared/gameProfiles';
@@ -51,6 +51,7 @@ type SetActionsModalProps = {
   onClose(): void;
   onSendToStream(setId: string): void;
   onBeginQuickScore(): void;
+  onChangeFormat(bestOf: number): void;
   onChangeScore(side: 'one' | 'two', score: number): void;
   onChangeCharacters(side: 'one' | 'two', characters: string[]): void;
   onResetScores(): void;
@@ -75,6 +76,7 @@ export function SetActionsModal({
   onClose,
   onSendToStream,
   onBeginQuickScore,
+  onChangeFormat,
   onChangeScore,
   onChangeCharacters,
   onResetScores,
@@ -213,13 +215,31 @@ export function SetActionsModal({
       ) : quickScore ? (
         <Stack gap="md" className="quick-score-sheet">
           <Group justify="space-between" align="flex-end" wrap="wrap">
-            <TextInput
-              label={t('operator:editor.matchLength')}
-              value={quickScore.startggBestOf
-                ? t('common:match.bestOf', { count: quickScore.startggBestOf })
-                : t('operator:editor.startggFormatUnavailable')}
-              readOnly
-            />
+            {quickScore.offlineFormatConfirmed !== undefined && quickScore.state !== '3' ? (
+              <Select
+                data-testid="quick-best-of"
+                label={t('operator:editor.matchLength')}
+                description={t('operator:editor.offlineFormat')}
+                data={[3, 5].map((count) => ({
+                  value: String(count),
+                  label: t('common:match.bestOf', { count }),
+                  disabled: Math.max(quickScore.playerOne.score, quickScore.playerTwo.score) > Math.ceil(count / 2)
+                }))}
+                value={quickScore.offlineFormatConfirmed ? String(quickScore.bestOf) : null}
+                placeholder={t('common:match.bestOf', { count: quickScore.bestOf })}
+                disabled={quickScoreLoading}
+                allowDeselect={false}
+                onChange={(value) => { if (value) onChangeFormat(Number(value)); }}
+              />
+            ) : (
+              <TextInput
+                label={t('operator:editor.matchLength')}
+                value={quickScore.startggBestOf
+                  ? t('common:match.bestOf', { count: quickScore.startggBestOf })
+                  : t('operator:editor.startggFormatUnavailable')}
+                readOnly
+              />
+            )}
             <Text size="sm" c="dimmed">
               {[
                 phaseContext(quickScore),

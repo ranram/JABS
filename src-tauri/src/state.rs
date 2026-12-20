@@ -91,6 +91,9 @@ pub struct SelectedSet {
     /// The best-of length configured on start.gg, if available.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub startgg_best_of: Option<u32>,
+    /// Present for open in-person sets. True when the operator chose the format.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offline_format_confirmed: Option<bool>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub show_first_to: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -245,6 +248,7 @@ impl OverlayStore {
             || Ok(default_state()),
             |state: &mut OverlayState| {
                 migrate_match_format(&mut state.selected_set);
+                state.selected_set.restore_offline_format(database);
                 normalize_character_teams(&mut state.selected_set);
                 validate_state(state)?;
                 censor_untrusted_selected_set(&mut state.selected_set);
@@ -379,11 +383,13 @@ impl OverlayStore {
         };
         submitted.upstream_double_dq = None;
         submitted.startgg_best_of = None;
+        let confirm_format = submitted.offline_format_confirmed == Some(true);
+        submitted.offline_format_confirmed = None;
         if submitted.set_id == current.selected_set.set_id {
             if submitted.set_id.is_some() {
                 submitted.state = current.selected_set.state.clone();
                 submitted.upstream_double_dq = current.selected_set.upstream_double_dq;
-                submitted.best_of = current.selected_set.best_of;
+                submitted.apply_live_format(&current.selected_set, confirm_format);
                 submitted.match_format = current.selected_set.match_format.clone();
                 submitted.startgg_best_of = current.selected_set.startgg_best_of;
             }
@@ -693,6 +699,12 @@ fn persist_stream_state(
         &state.selected_set.updated_at,
         set_override,
         crate::match_history::result_changed(previous, &state.selected_set).then_some(&state.selected_set),
+        state.selected_set.event_id.as_deref()
+            .filter(|_| state.selected_set.offline_format_confirmed == Some(true)
+                && previous.set_id == state.selected_set.set_id
+                && (previous.offline_format_confirmed != Some(true)
+                    || previous.best_of != state.selected_set.best_of))
+            .map(|id| (id, state.selected_set.best_of)),
     )
 }
 
@@ -730,6 +742,7 @@ fn default_state() -> OverlayState {
             match_format: Some("best-of".to_owned()),
             best_of: 3,
             startgg_best_of: None,
+            offline_format_confirmed: None,
             show_first_to: false,
             broadcast: Some(BroadcastPresentation::default()),
             game_history: Some(Vec::new()),

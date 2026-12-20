@@ -143,6 +143,7 @@ pub(super) fn apply_player_preferences(
                 saved.match_format = fresh.match_format.clone();
                 saved.best_of = fresh.best_of;
                 saved.startgg_best_of = fresh.startgg_best_of;
+                saved.offline_format_confirmed = fresh.offline_format_confirmed;
                 let score_limit = fresh.best_of / 2 + 1;
                 let restore_scores = saved.player_one.score <= score_limit && saved.player_two.score <= score_limit;
                 if !restore_scores {

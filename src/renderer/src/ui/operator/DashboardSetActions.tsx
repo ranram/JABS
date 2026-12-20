@@ -35,6 +35,7 @@ export function DashboardSetActions({ quickScore: q, ...props }: Props) {
         props.onSendToStream(id);
       }}
       onBeginQuickScore={() => void q.begin()}
+      onChangeFormat={q.changeFormat}
       onChangeScore={q.changeScore}
       onChangeCharacters={q.changeCharacters}
       onResetScores={q.resetScores}

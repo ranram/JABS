@@ -20,6 +20,8 @@ For a loaded start.gg match, **Phase** and **Round** are separate editable field
 
 With a start.gg match loaded, use **Format on stream** to show Best of or First to. For example, Best of 5 can display as First to 3. JABS remembers your choice while the app is open. Reporting follows the round format from start.gg when one is available.
 
+For an in-person set, use **Edit stream state → Format on stream** to choose **Best of 3** or **First to 2** (two wins), or **Best of 5** or **First to 3** (three wins). In **Quick Score**, choose **Best of 3** or **Best of 5** under **Match format**. This changes the scoring target without changing the live match. Both controls override the start.gg length for in-person scoring. JABS saves this choice locally for later sets in the same event. Change it when the bracket switches formats.
+
 Choose **Clear player details** in the editor header to prepare a match manually. Both slots return to **Player 1** and **Player 2**, with player details, scores, and game history cleared. Game and broadcast settings stay in place. Clearing pauses the queue and detaches the current start.gg set. Saved player profiles, queued matches, and the previous set's saved progress are preserved.
 
 To report results to start.gg after clearing, load the match through **Matches → Set Selector**. Entering players manually will not link a match to the ongoing tournament.

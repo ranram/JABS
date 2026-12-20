@@ -96,6 +96,8 @@ export function localizedReadinessReason(readiness: StartggReportReadiness): str
       return i18n.t('operator:readiness.exhibitionLocalOnly');
     case 'entrants-missing':
       return i18n.t('operator:readiness.entrantsMissing');
+    case 'offline-format-required':
+      return i18n.t('operator:readiness.offlineFormatRequired');
     case 'format-unavailable':
       return i18n.t('operator:readiness.formatUnavailable');
     case 'score-incomplete':

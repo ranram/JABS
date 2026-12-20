@@ -121,6 +121,19 @@ export function useQuickScoreActions({
     setBaseline((current) => (current ? restoreModeratedSet(current, response.selectedSet) : current));
   }
 
+  async function changeFormat(bestOf: number) {
+    if (loading || !scoreState?.eventId || scoreState.offlineFormatConfirmed === undefined) return;
+    setLoading(true);
+    try {
+      await startgg.saveOfflineFormat(scoreState.eventId, bestOf);
+      setScoreState({ ...scoreState, bestOf, offlineFormatConfirmed: true });
+    } catch (error) {
+      setMessage(errorMessage(error, t('messages.quickLoadFailed')), 'error');
+    } finally {
+      setLoading(false);
+    }
+  }
+
   function changeScore(side: 'one' | 'two', score: number): void {
     setScoreState((current) => (current ? setQuickScoreValue(current, side, score) : current));
   }
@@ -241,6 +254,7 @@ export function useQuickScoreActions({
     close,
     begin,
     refreshModerated,
+    changeFormat,
     changeScore,
     changeCharacters,
     resetScores,

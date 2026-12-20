@@ -30,6 +30,8 @@ impl OverlayStore {
         selected.game_history = Some(Vec::new());
         // A manually prepared match must not report against the previous start.gg set.
         selected.set_id = None;
+        selected.startgg_best_of = None;
+        selected.offline_format_confirmed = None;
         selected.report_baseline = None;
         selected.event_id = None;
         selected.tournament_slug = None;

@@ -165,6 +165,7 @@ export type SelectedSetState = {
   matchFormat?: 'best-of' | 'first-to' | 'topanga';
   bestOf: number;
   startggBestOf?: number;
+  offlineFormatConfirmed?: boolean;
   showFirstTo?: boolean;
   broadcast?: BroadcastPresentation;
   gameHistory?: SetGameResult[];

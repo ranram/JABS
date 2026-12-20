@@ -12,6 +12,26 @@ pub(crate) struct RoundFormatsQuery {
     page: u32,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct OfflineFormat {
+    event_id: String,
+    best_of: u32,
+}
+
+pub(crate) async fn save(
+    State(runtime): State<Arc<RuntimeState>>,
+    headers: axum::http::HeaderMap,
+    Json(body): Json<OfflineFormat>,
+) -> Response {
+    if let Some(response) = crate::local_server::reject_untrusted_mutation(&headers) {
+        return response;
+    }
+    crate::local_server::state_result(runtime.database
+        .save_offline_format(&body.event_id, body.best_of)
+        .map(|_| json!({ "bestOf": body.best_of })))
+}
+
 pub(crate) async fn get(
     State(runtime): State<Arc<RuntimeState>>,
     Query(query): Query<RoundFormatsQuery>,

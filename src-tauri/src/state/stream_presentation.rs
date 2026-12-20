@@ -172,6 +172,41 @@ mod tests {
     }
 
     #[test]
+    fn offline_format_is_saved_per_event_and_controls_reporting() {
+        let database = Database::open(Path::new(":memory:")).unwrap();
+        let store = OverlayStore::load(&database).unwrap();
+        let assets = Path::new("/jabs-no-test-assets");
+        let mut selected = store.selected_set().unwrap();
+        selected.set_id = Some("100".into());
+        selected.event_id = Some("50".into());
+        crate::match_history::remember_events(&database, &[
+            serde_json::json!({"id": "50", "isOnline": false}),
+            serde_json::json!({"id": "51", "isOnline": true}),
+        ]);
+        selected.startgg_best_of = Some(3);
+        selected.restore_offline_format(&database);
+        assert_eq!(selected.offline_format_confirmed, Some(false));
+        assert!(database.save_offline_format("51", 5).is_err());
+        assert!(database.save_offline_format("50", 7).is_err());
+        store.replace_selected_set(&database, assets, assets, selected).unwrap();
+        assert_eq!(database.offline_format("50"), None);
+        for (length, wins) in [(3, 2), (5, 3)] {
+            let mut edit = store.selected_set().unwrap();
+            edit.best_of = length;
+            edit.offline_format_confirmed = Some(true);
+            store.update_selected_set(&database, assets, assets, edit).unwrap();
+            assert_eq!(database.offline_format("50"), Some(length));
+            assert_eq!(database.offline_format("51"), None);
+            assert!(report_readiness(&store.selected_set().unwrap(), None).is_err());
+            store.set_score(&database, "one", wins).unwrap();
+            assert_eq!(report_readiness(&store.selected_set().unwrap(), None).unwrap().winner_score, wins);
+        }
+        database.save_offline_format("50", 3).unwrap();
+        assert_eq!(database.offline_format("50"), Some(3));
+        assert_eq!(store.selected_set().unwrap().best_of, 5);
+    }
+
+    #[test]
     fn stream_edits_follow_the_session_and_keep_the_startgg_scoring_rules() {
         let database = Database::open(Path::new(":memory:")).unwrap();
         let store = OverlayStore::load(&database).unwrap();

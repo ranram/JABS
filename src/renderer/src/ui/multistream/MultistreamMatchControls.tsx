@@ -38,7 +38,8 @@ export function MultistreamMatchControls({
   onQueuedReport(outcome?: ReportOutcome): void;
 }) {
   const { t } = useTranslation(['operator', 'common']);
-  const reportSet = live ?? { ...match, startggBestOf: match.startggBestOf ?? match.bestOf };
+  const reportSet = live ?? (match.offlineFormatConfirmed !== undefined
+    ? match : { ...match, startggBestOf: match.startggBestOf ?? match.bestOf });
   const { outcome, choose, clear } = useReportOutcome(reportSet);
   const ready = queueEntrantKnown(entry, 0) && queueEntrantKnown(entry, 1);
   const disabled = busy || scoring.busy || !ready || live?.state === '3';

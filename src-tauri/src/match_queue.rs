@@ -68,6 +68,8 @@ pub struct Entry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub startgg_best_of: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offline_format_confirmed: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scoreboard_scores: Option<[u32; 2]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub round: Option<String>,
@@ -118,6 +120,7 @@ impl Entry {
             scoreboard_players: Some([set.player_one.clone(), set.player_two.clone()]),
             best_of: Some(set.best_of),
             startgg_best_of: set.startgg_best_of,
+            offline_format_confirmed: set.offline_format_confirmed,
             scoreboard_scores: Some([set.player_one.score, set.player_two.score]),
             round: set.round.clone(),
             phase: set.phase.clone(),

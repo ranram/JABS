@@ -116,6 +116,18 @@ export function StreamEditorPanel({
   const changePlayerTwo = useCallback((playerTwo: SelectedSetState['playerTwo']) => {
     patchRef.current({ playerTwo });
   }, []);
+  const offline = !isExhibition && draft.state !== '3' && draft.offlineFormatConfirmed !== undefined;
+  const lengths = offline ? [...new Set([3, 5, draft.bestOf])] : [draft.bestOf];
+  const streamFormats = [
+    ...lengths.map((count) => ({
+      value: `best-of:${count}`,
+      label: t('common:match.bestOf', { count })
+    })),
+    ...lengths.map((count) => ({
+      value: `first-to:${count}`,
+      label: t('common:match.firstTo', { count: Math.ceil(count / 2) })
+    }))
+  ];
   const bestOfOptions = isEventPreview ? roundFormats?.formats ?? [] : bestOfOptionsForGame(draft.gameId);
   const matchLengthOptions: Array<{ value: string; label: string }> = bestOfOptions.map((count) => ({
     value: `best-of:${count}`,
@@ -197,25 +209,33 @@ export function StreamEditorPanel({
       <Select
         data-testid="editor-best-of"
         label={t(isEventPreview ? 'operator:editor.previewFormat' : isExhibition ? 'operator:editor.matchLength' : 'operator:editor.formatOnStream')}
-        data={isExhibition ? matchLengthOptions : [
-          { value: 'best-of', label: t('common:match.bestOf', { count: draft.bestOf }) },
-          { value: 'first-to', label: t('common:match.firstTo', { count: Math.ceil(draft.bestOf / 2) }) }
-        ]}
-        value={isEventPreview && !matchLengthOptions.some(({ value }) => value === matchLengthValue)
-          ? null
-          : isExhibition ? matchLengthValue : draft.showFirstTo ? 'first-to' : 'best-of'}
+        data={isExhibition ? matchLengthOptions : streamFormats}
+        value={isExhibition
+          ? isEventPreview && !matchLengthOptions.some(({ value }) => value === matchLengthValue)
+            ? null : matchLengthValue
+          : offline && !draft.offlineFormatConfirmed
+            ? null : `${draft.showFirstTo ? 'first-to' : 'best-of'}:${draft.bestOf}`}
         disabled={isEventPreview && matchLengthOptions.length === 0}
-        placeholder={isEventPreview
+        placeholder={offline && draft.startggBestOf
+          ? t(draft.showFirstTo ? 'common:match.firstTo' : 'common:match.bestOf', {
+              count: draft.showFirstTo ? Math.ceil(draft.bestOf / 2) : draft.bestOf
+            })
+          : offline ? t('common:actions.select') : isEventPreview
           ? matchLengthOptions.length
             ? t('common:actions.select')
             : previewFormatStatus ?? t('operator:editor.noRoundFormats')
           : undefined}
-        description={isEventPreview && matchLengthOptions.length > 0 ? previewFormatStatus : undefined}
+        description={offline ? t('operator:editor.offlineFormat') : isEventPreview && matchLengthOptions.length > 0 ? previewFormatStatus : undefined}
         allowDeselect={false}
         onChange={(value) => {
           if (!value) return;
           if (!isExhibition) {
-            onPatch({ showFirstTo: value === 'first-to' ? true : undefined });
+            const [display, length] = value.split(':');
+            const bestOf = Number(length);
+            onPatch({
+              showFirstTo: display === 'first-to' ? true : undefined,
+              ...(offline && [3, 5].includes(bestOf) ? { bestOf, offlineFormatConfirmed: true } : {})
+            });
             return;
           }
           const [matchFormat, length] = value.split(':') as [NonNullable<SelectedSetState['matchFormat']>, string];

@@ -72,7 +72,10 @@ pub fn report_readiness(
             loser_score: loser.score,
         });
     }
-    if selected_set.startgg_best_of != Some(selected_set.best_of) {
+    if selected_set.startgg_best_of != Some(selected_set.best_of)
+        && !(selected_set.offline_format_confirmed == Some(true)
+            && matches!(selected_set.best_of, 3 | 5))
+    {
         return Err("Check the set’s Best of format on start.gg and reload the set to report a score.".to_owned());
     }
     let target = score_limit(selected_set);
@@ -100,6 +103,29 @@ pub fn report_readiness(
 }
 
 impl SelectedSet {
+    pub(super) fn restore_offline_format(&mut self, database: &Database) {
+        let Some(id) = self.event_id.as_deref() else { return };
+        if self.set_id.is_none() || self.state.as_deref() == Some("3")
+            || database.event_is_online(id) != Some(false)
+        {
+            return;
+        }
+        self.offline_format_confirmed = Some(database.offline_format(id) == Some(self.best_of));
+    }
+
+    pub(super) fn apply_live_format(&mut self, live: &Self, confirm_format: bool) {
+        self.event_id = live.event_id.clone();
+        self.offline_format_confirmed = live.offline_format_confirmed;
+        if live.offline_format_confirmed.is_some()
+            && live.state.as_deref() != Some("3") && confirm_format
+            && matches!(self.best_of, 3 | 5)
+        {
+            self.offline_format_confirmed = Some(true);
+        } else {
+            self.best_of = live.best_of;
+        }
+    }
+
     pub(crate) fn winner(&self) -> Option<&'static str> {
         if self.upstream_reset == Some(true) {
             return None;

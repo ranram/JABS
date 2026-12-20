@@ -244,13 +244,20 @@ impl QueueStore {
             if let Some(format) = set.get("startggBestOf") {
                 let confirmed = format.as_u64().and_then(|value| u32::try_from(value).ok())
                     .filter(|value| crate::state::valid_startgg_best_of(*value));
-                let best_of = confirmed.unwrap_or_else(|| crate::match_formats::default_best_of(
+                let offline = match set["offlineBestOf"].as_u64() {
+                    Some(n @ (3 | 5)) => Some(n as u32),
+                    _ => None,
+                };
+                let best_of = offline.or(confirmed).unwrap_or_else(|| crate::match_formats::default_best_of(
                     game_id.unwrap_or_default(),
                     set["phase"].as_str().or(entry.phase.as_deref()),
                     set["phaseGroup"].as_str(),
                     set["round"].as_str().or(entry.round.as_deref()),
                 ));
                 changed |= entry.startgg_best_of != confirmed || entry.best_of != Some(best_of);
+                let offline_confirmed = set["offlineFormatConfirmed"].as_bool();
+                changed |= entry.offline_format_confirmed != offline_confirmed;
+                entry.offline_format_confirmed = offline_confirmed;
                 entry.startgg_best_of = confirmed;
                 entry.best_of = Some(best_of);
             }

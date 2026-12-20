@@ -138,7 +138,7 @@ pub async fn serve(listener: TcpListener, port: u16, runtime: Arc<RuntimeState>)
         .route("/api/startgg/cache", delete(clear_startgg_cache))
         .route("/api/startgg/stream-queue", get(startgg_stream_queue))
         .route("/api/startgg/phases", get(startgg_phases))
-        .route("/api/startgg/round-formats", get(crate::startgg::round_formats::get))
+        .route("/api/startgg/round-formats", get(crate::startgg::round_formats::get).post(crate::startgg::round_formats::save))
         .route("/api/startgg/event-standings", post(startgg_event_standings))
         .route("/api/startgg/phase-groups", get(startgg_phase_groups))
         .route("/api/startgg/sets", get(startgg_sets))
@@ -978,6 +978,9 @@ pub(crate) async fn inspect_set_for_event(runtime: &RuntimeState, body: Selected
                     "state": selected_set.state,
                     "doubleDq": selected_set.upstream_double_dq,
                     "startggBestOf": selected_set.startgg_best_of,
+                    "offlineBestOf": selected_set.offline_format_confirmed
+                        .filter(|confirmed| *confirmed).map(|_| selected_set.best_of),
+                    "offlineFormatConfirmed": selected_set.offline_format_confirmed,
                     "phase": selected_set.phase,
                     "phaseGroup": selected_set.phase_group,
                     "round": selected_set.round,

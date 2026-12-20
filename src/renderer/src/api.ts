@@ -524,6 +524,10 @@ export const api = {
     request<StartggStreamQueueResult>(`/api/startgg/stream-queue?tournamentSlug=${encodeURIComponent(tournamentSlug)}`),
   phases: (eventId: string) =>
     request<StartggPhasesResult>(`/api/startgg/phases?eventId=${encodeURIComponent(eventId)}`),
+  saveOfflineFormat: (eventId: string, bestOf: number) =>
+    request<{ bestOf: number }>('/api/startgg/round-formats', {
+      method: 'POST', body: JSON.stringify({ eventId, bestOf })
+    }),
   roundFormats: (eventId: string, page: number, signal?: AbortSignal) => {
     const query = new URLSearchParams({ eventId, page: String(page) });
     return request(

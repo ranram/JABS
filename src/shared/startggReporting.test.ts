@@ -142,6 +142,10 @@ describe('start.gg report readiness', () => {
       expect(startggReportReadiness({
         ...completed, playerOne: { ...completed.playerOne, score: target - 1 }
       })).toMatchObject({ ready: false, reasonCode: 'score-incomplete' });
+      const offline = { ...completed, startggBestOf: undefined, offlineFormatConfirmed: true };
+      expect(startggReportReadiness(offline).ready).toBe(bestOf === 3 || bestOf === 5);
+      expect(startggReportReadiness({ ...offline, offlineFormatConfirmed: false }).ready).toBe(false);
+      expect(startggReportReadiness({ ...offline, startggBestOf: 7 }).ready).toBe([3, 5, 7].includes(bestOf));
       expect(startggReportReadiness({ ...completed, startggBestOf: undefined })).toMatchObject({
         ready: false, reasonCode: 'format-unavailable'
       });

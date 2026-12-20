@@ -43,6 +43,7 @@ export type StartggQuickReportInput = {
  * implemented through the desktop loopback service.
  */
 export interface StartggGateway {
+  saveOfflineFormat(eventId: string, bestOf: number): Promise<{ bestOf: number }>;
   clearStartggCache(): Promise<{ cleared: true }>;
   events(tournamentSlug: string): Promise<StartggEventsResult>;
   streamQueue(tournamentSlug: string): Promise<StartggStreamQueueResult>;
