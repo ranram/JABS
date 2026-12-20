@@ -456,10 +456,16 @@ pub async fn selected_set(
         round.as_deref(),
     );
     let state = set.get("state").and_then(normalized_id);
+    let event = set.get("event");
+    let event_id = event.and_then(|event| event.get("id")).and_then(normalized_id);
+    let offline = event.is_some_and(|event| event["isOnline"] == false)
+        && event_id.is_some() && startgg_best_of.is_none() && state.as_deref() != Some("3");
+    let saved_format = event_id.as_deref().filter(|_| offline)
+        .and_then(|id| runtime.database.offline_format(id));
     let double_dq = completed_double_dq(state.as_deref(), &slots);
     let best_of = imported_best_of(
         startgg_best_of,
-        fallback_best_of,
+        saved_format.unwrap_or(fallback_best_of),
         player_one.score,
         player_two.score,
         state.as_deref() == Some("3") && double_dq != Some(true),
@@ -484,7 +490,7 @@ pub async fn selected_set(
         upstream_double_dq: double_dq,
         upstream_reset: None,
         set_id: Some(set_id),
-        event_id: set.get("event").and_then(|event| event.get("id")).and_then(normalized_id).or_else(|| optional_context(input.event_id)),
+        event_id: event_id.or_else(|| optional_context(input.event_id)),
         tournament_slug: optional_context(input.tournament_slug),
         tournament_name: set.get("event").and_then(|event| event.get("tournament"))
             .and_then(|tournament| optional_text(tournament.get("name")))
@@ -509,6 +515,7 @@ pub async fn selected_set(
         match_format: Some("best-of".to_owned()),
         best_of,
         startgg_best_of,
+        offline_format_confirmed: offline.then_some(saved_format == Some(best_of)),
         show_first_to: false,
         broadcast: Some(BroadcastPresentation::default()),
         game_history,

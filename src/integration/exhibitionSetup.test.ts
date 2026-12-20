@@ -531,3 +531,32 @@ it('plays best-of, first-to and Topanga exhibitions and clears the game after un
   expect(transport.notice).not.toHaveBeenCalledWith(expect.objectContaining({ color: 'red' }));
   await view.unmount();
 }, 15_000);
+
+it('saves an in-person format even when the operator confirms the suggested length', async () => {
+  await initializeI18n();
+  await i18n.changeLanguage('en');
+  vi.useFakeTimers();
+  vi.stubGlobal('WebSocket', class extends EventTarget { close() {} });
+  let live = createTestOverlayState();
+  Object.assign(live.selectedSet, { setId: '100', eventId: '50', bestOf: 3, offlineFormatConfirmed: false });
+  transport.state.mockImplementation(async () => live);
+  transport.characters.mockResolvedValue({ assets: [] });
+  transport.prepare.mockResolvedValue({ rosterAvailable: true, created: 0 });
+  transport.save.mockImplementation(async (selectedSet: SelectedSetState) => (live = { selectedSet }));
+  const view = await mountView(() => h(MantineProvider, { env: 'test' }, h(OperatorDashboard)));
+  const label = [...view.container.querySelectorAll('label')].find(
+    (item) => item.textContent === 'In-person event default'
+  )!;
+  const input = document.getElementById(label.htmlFor) as HTMLInputElement;
+  expect(input.value).toBe('');
+  for (const bestOf of [3, 5]) {
+    await act(async () => input.click());
+    const menu = document.getElementById(input.getAttribute('aria-controls')!)!;
+    const options = [...menu.querySelectorAll<HTMLElement>('[role="option"]')];
+    expect(options.map((item) => item.textContent)).toEqual(['Best of 3', 'Best of 5']);
+    await act(async () => options.find((item) => item.textContent === `Best of ${bestOf}`)!.click());
+    await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+    expect(live.selectedSet).toMatchObject({ bestOf, offlineFormatConfirmed: true });
+  }
+  await view.unmount();
+});

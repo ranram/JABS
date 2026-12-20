@@ -172,6 +172,30 @@ mod tests {
     }
 
     #[test]
+    fn offline_format_is_saved_per_event_and_controls_reporting() {
+        let database = Database::open(Path::new(":memory:")).unwrap();
+        let store = OverlayStore::load(&database).unwrap();
+        let assets = Path::new("/jabs-no-test-assets");
+        let mut selected = store.selected_set().unwrap();
+        selected.set_id = Some("100".into());
+        selected.event_id = Some("50".into());
+        selected.offline_format_confirmed = Some(false);
+        store.replace_selected_set(&database, assets, assets, selected).unwrap();
+        assert_eq!(database.offline_format("50"), None);
+        for (length, wins) in [(3, 2), (5, 3)] {
+            let mut edit = store.selected_set().unwrap();
+            edit.best_of = length;
+            edit.offline_format_confirmed = Some(true);
+            store.update_selected_set(&database, assets, assets, edit).unwrap();
+            assert_eq!(database.offline_format("50"), Some(length));
+            assert_eq!(database.offline_format("51"), None);
+            assert!(report_readiness(&store.selected_set().unwrap(), None).is_err());
+            store.set_score(&database, "one", wins).unwrap();
+            assert_eq!(report_readiness(&store.selected_set().unwrap(), None).unwrap().winner_score, wins);
+        }
+    }
+
+    #[test]
     fn stream_edits_follow_the_session_and_keep_the_startgg_scoring_rules() {
         let database = Database::open(Path::new(":memory:")).unwrap();
         let store = OverlayStore::load(&database).unwrap();

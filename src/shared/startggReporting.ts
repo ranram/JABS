@@ -29,6 +29,7 @@ export type StartggReportReadiness =
         | 'set-missing'
         | 'exhibition-local-only'
         | 'entrants-missing'
+        | 'offline-format-required'
         | 'format-unavailable'
         | 'score-incomplete'
         | 'history-mismatch';
@@ -82,7 +83,16 @@ export function startggReportReadiness(selectedSet: SelectedSetState, outcome?: 
       }
     };
   }
-  if (selectedSet.startggBestOf !== selectedSet.bestOf) {
+  if (selectedSet.offlineFormatConfirmed === false && selectedSet.startggBestOf === undefined) {
+    return {
+      ready: false,
+      reasonCode: 'offline-format-required',
+      reason: 'Choose Best of 3 or Best of 5 in the stream editor before reporting.'
+    };
+  }
+  const offlineFormat = selectedSet.startggBestOf === undefined &&
+    selectedSet.offlineFormatConfirmed && [3, 5].includes(selectedSet.bestOf);
+  if (!offlineFormat && selectedSet.startggBestOf !== selectedSet.bestOf) {
     return {
       ready: false,
       reasonCode: 'format-unavailable',

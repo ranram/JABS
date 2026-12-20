@@ -16,7 +16,7 @@ pub(crate) async fn queued_sets(
         variables.insert(format!("id{index}"), json!(id));
         fields.push(format!(
             r#"s{index}: set(id: $id{index}) {{
-            id state winnerId event {{ id }}
+            id state winnerId event {{ id isOnline }}
             setGamesType bestOf fullRoundText
             phaseGroup {{ displayIdentifier phase {{ name }} }}
             slots {{ entrant {{ id name participants {{ id gamerTag prefix player {{ id }} user {{ location {{ country }} }} }} }}
@@ -31,6 +31,7 @@ pub(crate) async fn queued_sets(
     );
     let data: Value = request(runtime, &query, Value::Object(variables)).await?;
     let mut summaries = Vec::new();
+    let offline_format = runtime.database.offline_format(event_id);
     for index in 0..ids.len() {
         let node = &data[format!("s{index}")];
         if node
@@ -45,6 +46,9 @@ pub(crate) async fn queued_sets(
         if let Some(mut summary) = set_summary(node)? {
             let configured = node.as_object().and_then(startgg_best_of);
             summary["startggBestOf"] = json!(configured);
+            if node["event"]["isOnline"] == false {
+                summary["offlineBestOf"] = json!(offline_format);
+            }
             summaries.push(summary);
         }
     }

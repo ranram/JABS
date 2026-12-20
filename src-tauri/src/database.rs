@@ -27,6 +27,10 @@ impl Database {
                payload TEXT NOT NULL,
                updated_at TEXT NOT NULL
              );
+             CREATE TABLE IF NOT EXISTS offline_formats (
+               event_id TEXT PRIMARY KEY NOT NULL,
+               best_of INTEGER NOT NULL CHECK(best_of IN (3,5))
+             );
              CREATE TABLE IF NOT EXISTS set_overrides (
                set_id TEXT PRIMARY KEY NOT NULL,
                payload TEXT NOT NULL,
@@ -310,7 +314,14 @@ impl Database {
         updated_at: &str,
         set_override: Option<(&str, &str)>,
     ) -> Result<(), String> {
-        self.save_match_state(state_payload, updated_at, set_override, None)
+        self.save_match_state(state_payload, updated_at, set_override, None, None)
+    }
+
+    pub(crate) fn offline_format(&self, event_id: &str) -> Option<u32> {
+        self.connection.lock().ok()?.query_row(
+            "SELECT best_of FROM offline_formats WHERE event_id = ?1",
+            [event_id], |row| row.get(0),
+        ).ok()
     }
 
     pub fn save_match_state(
@@ -319,6 +330,7 @@ impl Database {
         updated_at: &str,
         set_override: Option<(&str, &str)>,
         selected: Option<&crate::state::SelectedSet>,
+        offline_format: Option<(&str, u32)>,
     ) -> Result<(), String> {
         let mut connection = self.connection.lock()
             .map_err(|_| "Local database is unavailable.".to_owned())?;
@@ -341,6 +353,12 @@ impl Database {
                    updated_at = excluded.updated_at",
                 params![set_id, selected_payload, updated_at],
             ).map_err(|_| "Unable to save set details.".to_owned())?;
+        }
+        if let Some((event_id, best_of)) = offline_format {
+            transaction.execute(
+                "INSERT OR REPLACE INTO offline_formats(event_id, best_of) VALUES (?1, ?2)",
+                params![event_id, best_of],
+            ).map_err(|_| "Unable to save the event format.".to_owned())?;
         }
         if let Some(selected) = selected {
             crate::match_history::record_live(&transaction, selected)?;

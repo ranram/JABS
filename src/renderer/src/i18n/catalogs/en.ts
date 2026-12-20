@@ -1388,6 +1388,7 @@ export const en = {
       loadingRoundFormats: 'Loading round formats…',
       noRoundFormats: 'No round formats available',
       roundFormatsFailed: 'Couldn’t load all round formats',
+      offlineFormat: 'In-person event default',
       startggFormatUnavailable: 'Unavailable on start.gg',
       displayName: 'Display name',
       round: 'Round',
@@ -1523,6 +1524,7 @@ export const en = {
       exhibitionLocalOnly: 'Exhibition scores stay in JABS and cannot be reported to start.gg.',
       entrantsMissing: 'Both start.gg entrant IDs are required to report a result.',
       scoreIncomplete: 'Complete the local score first. This best-of-{{bestOf}} ends at {{target}} wins.',
+      offlineFormatRequired: 'Choose Best of 3 or Best of 5 in the stream editor before reporting.',
       formatUnavailable: 'Check the set’s Best of format on start.gg and reload the set to report a score.',
       historyMismatch:
         'Recorded game history does not match the live score. Correct or reset the score before reporting.'

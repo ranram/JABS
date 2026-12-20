@@ -194,6 +194,21 @@ export function StreamEditorPanel({
           readOnly
         />
       )}
+      {!isExhibition && draft.offlineFormatConfirmed !== undefined && (
+        <Select
+          label={t('operator:editor.offlineFormat')}
+          data={[3, 5].map((count) => ({
+            value: String(count),
+            label: t('common:match.bestOf', { count })
+          }))}
+          value={draft.offlineFormatConfirmed ? String(draft.bestOf) : null}
+          placeholder={t('common:actions.select')}
+          allowDeselect={false}
+          onChange={(value) => {
+            if (value) onPatch({ bestOf: Number(value), offlineFormatConfirmed: true });
+          }}
+        />
+      )}
       <Select
         data-testid="editor-best-of"
         label={t(isEventPreview ? 'operator:editor.previewFormat' : isExhibition ? 'operator:editor.matchLength' : 'operator:editor.formatOnStream')}

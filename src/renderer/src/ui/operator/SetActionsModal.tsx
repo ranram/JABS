@@ -217,7 +217,9 @@ export function SetActionsModal({
               label={t('operator:editor.matchLength')}
               value={quickScore.startggBestOf
                 ? t('common:match.bestOf', { count: quickScore.startggBestOf })
-                : t('operator:editor.startggFormatUnavailable')}
+                : quickScore.offlineFormatConfirmed
+                  ? t('common:match.bestOf', { count: quickScore.bestOf })
+                  : t('operator:editor.startggFormatUnavailable')}
               readOnly
             />
             <Text size="sm" c="dimmed">

@@ -1418,6 +1418,7 @@ export const es419 = {
       loadingRoundFormats: 'Cargando formatos de las rondas…',
       noRoundFormats: 'No hay formatos de ronda disponibles',
       roundFormatsFailed: 'No se pudieron cargar todos los formatos de ronda',
+      offlineFormat: 'Formato predeterminado del evento presencial',
       startggFormatUnavailable: 'No disponible en start.gg',
       displayName: 'Nombre visible',
       round: 'Ronda',
@@ -1555,6 +1556,7 @@ export const es419 = {
       entrantsMissing: 'Se requieren los ID de ambos participantes de start.gg para reportar un resultado.',
       scoreIncomplete:
         'Completa primero el marcador local. Este mejor de {{bestOf}} termina al llegar a {{target}} victorias.',
+      offlineFormatRequired: 'Elige Mejor de 3 o Mejor de 5 en el editor de transmisión antes de reportar el resultado.',
       formatUnavailable: 'Revisa el formato de la partida en start.gg y vuelve a cargarla para reportar el marcador.',
       historyMismatch:
         'El historial de juegos no coincide con el marcador en vivo. Corrige o reinicia el marcador antes de reportar.'
